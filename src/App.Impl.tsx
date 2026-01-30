@@ -36,68 +36,67 @@ import Bond from "./features/bond/ui/bond";
 import TeamManagement from "./Dashboard/TeamManagement";
 import Broadcasts from "./Dashboard/Broadcasts";
 import Blockchain from "./Dashboard/Blockchain";
-import Create from "./Dashboard/Blockchain/Create";
 
 function App() {
-    return (
-        <Routes>
-            <Route element={<Layout />}>
-                <Route path="/" element={<Home />} />
-                <Route path="/home" element={<Home />} />
-                <Route path="/dashboard/Admin" element={<AdministratorsTable />} />
-                <Route path="/listing" element={<ListingsPage />} />
-                <Route path="/currencies" element={<CurrencyPage />} />
-                <Route path="/services" element={<ServicesPage />} />
-                <Route path="/service-plans/:id" element={<ServicePlansPage />} />
-                <Route path="/company-kyc" element={<CompanyKyc />} />
-                <Route path="/bond" element={<Bond />} />
-                <Route path="/Tradingpairs" element={<TradingPairs />} />
-                <Route path="/ProductContact" element={<ProductContact />} />
-                <Route
-                    path="/ProductContact/:id"
-                    element={<ProductContractDetailsPage />}
-                />
-                <Route
-                    path="/TradePairDetailsPage/:id"
-                    element={<TradePairDetailsPage />}
-                />
-                <Route path="/AllUsers" element={<AllUsers />} />
-                {/* ✅ ORIGINAL: Legacy route without API integration */}
-                <Route path="/AllUsersDetails/:id" element={<UserDetailsPage />} />
-                {/* ✅ NEW: Enhanced route with GET_USER_BY_UID API integration */}
-                {/* <Route path="/AllUsersDetailsImpl/:id" element={<UserDetailsPageImpl />} /> */}
-                <Route path="/FlaggedUsers" element={<FlaggedUsers />} />
-                <Route path="/Permissions" element={<Permissions />} />
-                <Route
-                    path="/FlaggedUsersDetails"
-                    element={<FlaggedUserDetailsPage />}
-                />
-                <Route path="/TradingMonitoring" element={<TradingMonitoring />} />
-                <Route path="/TradingAnalytics" element={<TradingAnalytics />} />
-                <Route path="/Documents" element={<Document />} />
-                <Route path="/ApiDev" element={<ApiDev />} />
-                <Route path="/MarketMarker" element={<MarketMarker />} />
-                <Route path="/PrivateMarket" element={<PrivateMarket />} />
-                <Route
-                    path="/PrivateMarketDetail/:id"
-                    element={<PrivateDetailPage />}
-                />
-                <Route path="/overview" element={<OverView />} />
-                <Route path="/WalletMonitoring" element={<WalletMonitoring />} />
-                <Route path="/FundMovement" element={<FundMovement />} />
-                <Route path="/Message" element={<Messaging />} />
-                {/* <Route path="/Setting" element={<Setting />} /> */}
-                <Route path="/TeamManagement" element={<TeamManagement />} />
-                <Route path="/Broadcasts" element={<Broadcasts />} />
-                <Route path="/Blockchains" element={<Blockchain />} />
-                <Route path="/Blockchain/Create" element={<Create />} />
-            </Route>
+  return (
+    <Routes>
+      <Route element={<Layout />}>
+        <Route path="/" element={<Home />} />
+        <Route path="/home" element={<Home />} />
+        <Route path="/dashboard/Admin" element={<AdministratorsTable />} />
+        <Route path="/listing" element={<ListingsPage />} />
+        <Route path="/currencies" element={<CurrencyPage />} />
+        <Route path="/services" element={<ServicesPage />} />
+        <Route path="/service-plans/:id" element={<ServicePlansPage />} />
+        <Route path="/company-kyc" element={<CompanyKyc />} />
+        <Route path="/bond" element={<Bond />} />
+        <Route path="/Tradingpairs" element={<TradingPairs />} />
+        <Route path="/ProductContact" element={<ProductContact />} />
+        <Route
+          path="/ProductContact/:id"
+          element={<ProductContractDetailsPage />}
+        />
+        <Route
+          path="/TradePairDetailsPage/:id"
+          element={<TradePairDetailsPage />}
+        />
+        <Route path="/AllUsers" element={<AllUsers />} />
+        {/* ✅ ORIGINAL: Legacy route without API integration */}
+        <Route path="/AllUsersDetails/:id" element={<UserDetailsPage />} />
+        {/* ✅ NEW: Enhanced route with GET_USER_BY_UID API integration */}
+        {/* <Route path="/AllUsersDetailsImpl/:id" element={<UserDetailsPageImpl />} /> */}
+        <Route path="/FlaggedUsers" element={<FlaggedUsers />} />
+        <Route path="/Permissions" element={<Permissions />} />
+        <Route
+          path="/FlaggedUsersDetails"
+          element={<FlaggedUserDetailsPage />}
+        />
+        <Route path="/TradingMonitoring" element={<TradingMonitoring />} />
+        <Route path="/TradingAnalytics" element={<TradingAnalytics />} />
+        <Route path="/Documents" element={<Document />} />
+        <Route path="/ApiDev" element={<ApiDev />} />
+        <Route path="/MarketMarker" element={<MarketMarker />} />
+        <Route path="/PrivateMarket" element={<PrivateMarket />} />
+        <Route
+          path="/PrivateMarketDetail/:id"
+          element={<PrivateDetailPage />}
+        />
+        <Route path="/overview" element={<OverView />} />
+        <Route path="/WalletMonitoring" element={<WalletMonitoring />} />
+        <Route path="/FundMovement" element={<FundMovement />} />
+        <Route path="/Message" element={<Messaging />} />
+        {/* <Route path="/Setting" element={<Setting />} /> */}
+        <Route path="/TeamManagement" element={<TeamManagement />} />
+        <Route path="/Broadcasts" element={<Broadcasts />} />
+        <Route path="/Blockchains" element={<Blockchain />} />
+        {/* <Route path="/Blockchain/Create" element={<Create />} /> */}
+      </Route>
 
-            <Route path="" element={<Public />}>
-                <Route path="login" element={<Login />} />
-            </Route>
-        </Routes>
-    );
+      <Route path="" element={<Public />}>
+        <Route path="login" element={<Login />} />
+      </Route>
+    </Routes>
+  );
 }
 
 export default App;
