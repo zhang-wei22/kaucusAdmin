@@ -1,0 +1,16 @@
+export const ROUTES = {
+  HOME: "/",
+  LOGIN: "login",
+  EMAIL_VERIFICATION: "email-verification",
+  DASHBOARD: "dashboard",
+  CREATE_ACCOUNT: "create-account",
+  FORGET_PASSWORD: "forget-password",
+  SET_NEW_PASSWORD: "set-new-password",
+  TRADING_FEE: "trading-fee",
+  PRIVACY_POLICY: "privacy-policy",
+  TERMS_OF_SERVICE: "terms-of-service",
+  ADMIN_CURRENCY: "/admin/dashboard/currencies",
+  ADMIN_ANALYSIS: "/admin/dashboard/analysis",
+  ADMIN_DASHBOARD: "/admin",
+  TRADE: "/trade",
+};

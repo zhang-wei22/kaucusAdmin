@@ -1,0 +1,60 @@
+<svg width="768" height="667" viewBox="0 0 768 667" fill="none" xmlns="http://www.w3.org/2000/svg">
+<mask id="mask0_2074_2493" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="0" y="-101" width="768" height="768">
+<rect width="768" height="768" transform="translate(0 -101)" fill="url(#paint0_radial_2074_2493)"/>
+</mask>
+<g mask="url(#mask0_2074_2493)">
+<g clipPath="url(#clip0_2074_2493)">
+<g clipPath="url(#clip1_2074_2493)">
+<line x1="0.5" y1="-101" x2="0.5" y2="667" stroke="#E9EAEB"/>
+<line x1="48.5" y1="-101" x2="48.5" y2="667" stroke="#E9EAEB"/>
+<line x1="96.5" y1="-101" x2="96.5" y2="667" stroke="#E9EAEB"/>
+<line x1="144.5" y1="-101" x2="144.5" y2="667" stroke="#E9EAEB"/>
+<line x1="192.5" y1="-101" x2="192.5" y2="667" stroke="#E9EAEB"/>
+<line x1="240.5" y1="-101" x2="240.5" y2="667" stroke="#E9EAEB"/>
+<line x1="288.5" y1="-101" x2="288.5" y2="667" stroke="#E9EAEB"/>
+<line x1="336.5" y1="-101" x2="336.5" y2="667" stroke="#E9EAEB"/>
+<line x1="384.5" y1="-101" x2="384.5" y2="667" stroke="#E9EAEB"/>
+<line x1="432.5" y1="-101" x2="432.5" y2="667" stroke="#E9EAEB"/>
+<line x1="480.5" y1="-101" x2="480.5" y2="667" stroke="#E9EAEB"/>
+<line x1="528.5" y1="-101" x2="528.5" y2="667" stroke="#E9EAEB"/>
+<line x1="576.5" y1="-101" x2="576.5" y2="667" stroke="#E9EAEB"/>
+<line x1="624.5" y1="-101" x2="624.5" y2="667" stroke="#E9EAEB"/>
+<line x1="672.5" y1="-101" x2="672.5" y2="667" stroke="#E9EAEB"/>
+<line x1="720.5" y1="-101" x2="720.5" y2="667" stroke="#E9EAEB"/>
+</g>
+<rect x="0.5" y="-100.5" width="767" height="767" stroke="#E9EAEB"/>
+<g clipPath="url(#clip2_2074_2493)">
+<line y1="42.5" x2="768" y2="42.5" stroke="#E9EAEB"/>
+<line y1="90.5" x2="768" y2="90.5" stroke="#E9EAEB"/>
+<line y1="138.5" x2="768" y2="138.5" stroke="#E9EAEB"/>
+<line y1="186.5" x2="768" y2="186.5" stroke="#E9EAEB"/>
+<line y1="234.5" x2="768" y2="234.5" stroke="#E9EAEB"/>
+<line y1="282.5" x2="768" y2="282.5" stroke="#E9EAEB"/>
+<line y1="330.5" x2="768" y2="330.5" stroke="#E9EAEB"/>
+<line y1="378.5" x2="768" y2="378.5" stroke="#E9EAEB"/>
+<line y1="426.5" x2="768" y2="426.5" stroke="#E9EAEB"/>
+<line y1="474.5" x2="768" y2="474.5" stroke="#E9EAEB"/>
+<line y1="522.5" x2="768" y2="522.5" stroke="#E9EAEB"/>
+<line y1="570.5" x2="768" y2="570.5" stroke="#E9EAEB"/>
+<line y1="618.5" x2="768" y2="618.5" stroke="#E9EAEB"/>
+<line y1="666.5" x2="768" y2="666.5" stroke="#E9EAEB"/>
+</g>
+<rect x="0.5" y="-100.5" width="767" height="767" stroke="#E9EAEB"/>
+</g>
+</g>
+<defs>
+<radialGradient id="paint0_radial_2074_2493" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(384 384) rotate(90) scale(384 384)">
+<stop/>
+<stop offset="1" stop-opacity="0"/>
+</radialGradient>
+<clipPath id="clip0_2074_2493">
+<rect width="768" height="768" fill="white" transform="translate(0 -101)"/>
+</clipPath>
+<clipPath id="clip1_2074_2493">
+<rect y="-101" width="768" height="768" fill="white"/>
+</clipPath>
+<clipPath id="clip2_2074_2493">
+<rect y="-101" width="768" height="768" fill="white"/>
+</clipPath>
+</defs>
+</svg>

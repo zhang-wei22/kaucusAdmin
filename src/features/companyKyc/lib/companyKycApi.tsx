@@ -1,0 +1,41 @@
+import ApiClient from "@/exchange/client";
+import type { CompanyKycQueryParams } from "./companyKyc.types";
+
+// Fetch company KYC list
+export const LIST_COMPANY_KYC = async (
+  params: CompanyKycQueryParams
+): Promise<any[] | null> => {
+  try {
+    const { data } = await new ApiClient("broker").get(
+      `/admin/company-kyc?page=${params.page}&limit=${params.limit}`
+    );
+
+    return Array.isArray(data) ? data : data?.data ?? [];
+  } catch (error: any) {
+    console.error(
+      "Failed to list company KYC:",
+      error.response?.data || error.message
+    );
+    return null;
+  }
+};
+
+// Approve company KYC
+export const APPROVE_COMPANY_KYC = async (
+  payload: { kyc_id: string; reason?: string }
+): Promise<any> => {
+  try {
+    const { data } = await new ApiClient("broker").post(
+      "/admin/company-kyc/approve",
+      payload
+    );
+
+    return data;
+  } catch (error: any) {
+    console.error(
+      "Failed to approve company KYC:",
+      error.response?.data || error.message
+    );
+    throw error;
+  }
+};
