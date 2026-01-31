@@ -13,11 +13,11 @@ export interface Participant {
   type: "broker" | "issuing_house" | "dealer" | "market_maker";
   status: "active" | "pending" | "suspended" | "inactive";
   licenseStatus:
-    | "approved"
-    | "pending"
-    | "under_review"
-    | "rejected"
-    | "expired";
+  | "approved"
+  | "pending"
+  | "under_review"
+  | "rejected"
+  | "expired";
   jurisdiction: string;
   registrationDate: string;
   lastActivity: string;
@@ -46,6 +46,8 @@ export interface BrokerUser {
   id: string;
   uid: string;
   email: string;
+  firstName: string | null;
+  lastName: string | null;
   username: string | null;
   phone: string | null;
   status: "active" | "pending" | "suspended";
@@ -68,7 +70,7 @@ export interface BrokerService {
   serviceName: string;
   serviceDescription: string;
   planName: string;
-  status: "active" | "inactive" | "suspended" | "expired";
+  status: "active" | "inactive" | "suspended" | "expired" | "pending";
   startedAt: string;
   expiresAt: string;
 }
@@ -121,12 +123,12 @@ export interface LicenseApplication {
   licenseType: string;
   jurisdiction: string;
   status:
-    | "pending"
-    | "under_review"
-    | "approved"
-    | "rejected"
-    | "suspended"
-    | "expired";
+  | "pending"
+  | "under_review"
+  | "approved"
+  | "rejected"
+  | "suspended"
+  | "expired";
   submittedDate: string;
   reviewedDate?: string;
   expiryDate?: string;
@@ -166,10 +168,10 @@ export interface MarketData {
 export interface ComplianceAlert {
   id: string;
   type:
-    | "expiring_license"
-    | "missing_document"
-    | "risk_flag"
-    | "jurisdiction_violation";
+  | "expiring_license"
+  | "missing_document"
+  | "risk_flag"
+  | "jurisdiction_violation";
   severity: "low" | "medium" | "high" | "critical";
   message: string;
   participantId?: string;
@@ -334,6 +336,8 @@ export const mockBrokerUsers: BrokerUser[] = [
     id: "U001",
     uid: "uid-001-abc",
     email: "john.doe@email.com",
+    firstName: "John",
+    lastName: "Doe",
     username: "johndoe",
     phone: "+234 801 234 5678",
     status: "active",
@@ -350,6 +354,8 @@ export const mockBrokerUsers: BrokerUser[] = [
     id: "U002",
     uid: "uid-002-def",
     email: "jane.smith@email.com",
+    firstName: "Jane",
+    lastName: "Smith",
     username: "janesmith",
     phone: "+234 802 345 6789",
     status: "active",
@@ -366,6 +372,8 @@ export const mockBrokerUsers: BrokerUser[] = [
     id: "U003",
     uid: "uid-003-ghi",
     email: "mike.johnson@email.com",
+    firstName: "Mike",
+    lastName: "Johnson",
     username: "mikej",
     phone: "+27 82 123 4567",
     status: "pending",
