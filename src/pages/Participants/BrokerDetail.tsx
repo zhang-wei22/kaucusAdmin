@@ -4,12 +4,10 @@ import {
   ArrowLeft,
   Building2,
   Users,
-  Settings,
   Globe,
   DollarSign,
   Server,
   TrendingUp,
-  Calendar,
   Mail,
   Phone,
   MapPin,
@@ -36,6 +34,10 @@ import {
 } from "@/lib/mock-data";
 import { GET_ALL_COMPANY_SERVICES } from "@/features/companyServices/lib/companyServicesApi";
 import { ENABLE_COMPANY_SERVICE } from "@/Dashboard/UserManagement/models/companyServiceApi";
+import { LIST_DEPOSITS } from "@/features/deposit/lib/depositApi";
+import { LIST_WITHDRAWS } from "@/features/withdraws/lib/withdrawsApi";
+import type { Deposit } from "@/features/deposit/lib/deposit.types";
+import type { Withdraw } from "@/features/withdraws/lib/withdraws.types";
 import {
   LineChart,
   Line,
@@ -55,8 +57,11 @@ export default function BrokerDetailPage() {
   const [users, setUsers] = useState<BrokerUser[]>([]);
   const [services, setServices] = useState<BrokerService[]>([]);
   const [signupData, setSignupData] = useState<ChartDataPoint[]>([]);
+  const [deposits, setDeposits] = useState<Deposit[]>([]);
+  const [withdrawals, setWithdrawals] = useState<Withdraw[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [activeTab, setActiveTab] = useState("overview");
+  const [accountingSubTab, setAccountingSubTab] = useState("deposits");
 
   // Service modals
   const [showEnableServiceModal, setShowEnableServiceModal] = useState(false);
@@ -84,18 +89,28 @@ export default function BrokerDetailPage() {
       if (!id) return;
       setIsLoading(true);
       try {
-        const [brokerData, usersData, servicesData, chartData] =
-          await Promise.all([
-            mockApi.getParticipantById(id),
-            mockApi.getBrokerUsers(id),
-            mockApi.getBrokerServices(id),
-            mockApi.getSignupChartData(id),
-          ]);
+        const [
+          brokerData,
+          usersData,
+          servicesData,
+          chartData,
+          depositsData,
+          withdrawalsData,
+        ] = await Promise.all([
+          mockApi.getParticipantById(id),
+          mockApi.getBrokerUsers(id),
+          mockApi.getBrokerServices(id),
+          mockApi.getSignupChartData(id),
+          LIST_DEPOSITS(),
+          LIST_WITHDRAWS(),
+        ]);
 
         setBroker(brokerData || null);
         setUsers(usersData);
         setServices(servicesData);
         setSignupData(chartData);
+        setDeposits(depositsData || []);
+        setWithdrawals(withdrawalsData || []);
 
         // Also try to fetch real company services
         try {
@@ -103,11 +118,11 @@ export default function BrokerDetailPage() {
           if (realServices && realServices.length > 0) {
             console.log("Real services available:", realServices);
           }
-        } catch (e) {
+        } catch {
           console.log("Using mock services");
         }
-      } catch (error) {
-        console.error("Failed to fetch broker data:", error);
+      } catch {
+        console.error("Failed to fetch broker data");
       } finally {
         setIsLoading(false);
       }
@@ -131,7 +146,7 @@ export default function BrokerDetailPage() {
       );
       setShowEnableServiceModal(false);
       setSelectedService(null);
-    } catch (error) {
+    } catch {
       addNotification("Failed to enable service", "error");
     } finally {
       setIsProcessing(false);
@@ -296,6 +311,7 @@ export default function BrokerDetailPage() {
           <TabsTrigger value="services">Services</TabsTrigger>
           <TabsTrigger value="config">Configuration</TabsTrigger>
           <TabsTrigger value="analytics">Analytics</TabsTrigger>
+          <TabsTrigger value="accounting">Accounting</TabsTrigger>
         </TabsList>
 
         {/* Overview Tab */}
@@ -723,6 +739,224 @@ export default function BrokerDetailPage() {
               </CardContent>
             </Card>
           </div>
+        </TabsContent>
+
+        {/* Accounting Tab */}
+        <TabsContent value="accounting">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg flex items-center gap-2">
+                <DollarSign size={20} />
+                Accounting Records
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Tabs
+                defaultValue="deposits"
+                value={accountingSubTab}
+                onValueChange={setAccountingSubTab}
+              >
+                <TabsList>
+                  <TabsTrigger value="deposits">
+                    Deposits ({deposits.length})
+                  </TabsTrigger>
+                  <TabsTrigger value="withdrawals">
+                    Withdrawals ({withdrawals.length})
+                  </TabsTrigger>
+                </TabsList>
+
+                {/* Deposits SubTab */}
+                <TabsContent value="deposits" className="mt-4">
+                  {deposits.length === 0 ? (
+                    <div className="text-center py-12">
+                      <DollarSign
+                        className="mx-auto text-muted-foreground mb-4"
+                        size={48}
+                      />
+                      <p className="text-muted-foreground">No deposits found</p>
+                    </div>
+                  ) : (
+                    <div className="overflow-x-auto">
+                      <table className="w-full">
+                        <thead>
+                          <tr className="border-b border-border">
+                            <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
+                              TID
+                            </th>
+                            <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
+                              Currency
+                            </th>
+                            <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
+                              Type
+                            </th>
+                            <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
+                              Amount
+                            </th>
+                            <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
+                              Fee
+                            </th>
+                            <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
+                              State
+                            </th>
+                            <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
+                              Email
+                            </th>
+                            <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
+                              UID
+                            </th>
+                            <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
+                              Created At
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {deposits.map((deposit) => (
+                            <tr
+                              key={deposit.id}
+                              className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors"
+                            >
+                              <td className="py-4 px-4 text-sm font-mono">
+                                {deposit.tid}
+                              </td>
+                              <td className="py-4 px-4 text-sm font-medium">
+                                {deposit.currency}
+                              </td>
+                              <td className="py-4 px-4 text-sm">
+                                <span className="px-2 py-1 bg-primary/10 text-primary text-xs font-medium rounded">
+                                  {deposit.type}
+                                </span>
+                              </td>
+                              <td className="py-4 px-4 text-sm font-medium">
+                                {deposit.amount}
+                              </td>
+                              <td className="py-4 px-4 text-sm text-muted-foreground">
+                                {deposit.fee}
+                              </td>
+                              <td className="py-4 px-4 text-sm">
+                                <StatusBadge
+                                  variant={getStatusVariant(deposit.state)}
+                                  dot
+                                >
+                                  {deposit.state}
+                                </StatusBadge>
+                              </td>
+                              <td className="py-4 px-4 text-sm text-muted-foreground">
+                                {deposit.email}
+                              </td>
+                              <td className="py-4 px-4 text-sm font-mono">
+                                {deposit.uid}
+                              </td>
+                              <td className="py-4 px-4 text-sm text-muted-foreground">
+                                {new Date(
+                                  deposit.created_at,
+                                ).toLocaleDateString()}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </TabsContent>
+
+                {/* Withdrawals SubTab */}
+                <TabsContent value="withdrawals" className="mt-4">
+                  {withdrawals.length === 0 ? (
+                    <div className="text-center py-12">
+                      <DollarSign
+                        className="mx-auto text-muted-foreground mb-4"
+                        size={48}
+                      />
+                      <p className="text-muted-foreground">
+                        No withdrawals found
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="overflow-x-auto">
+                      <table className="w-full">
+                        <thead>
+                          <tr className="border-b border-border">
+                            <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
+                              TID
+                            </th>
+                            <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
+                              Currency
+                            </th>
+                            <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
+                              Type
+                            </th>
+                            <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
+                              Amount
+                            </th>
+                            <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
+                              Fee
+                            </th>
+                            <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
+                              State
+                            </th>
+                            <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
+                              Email
+                            </th>
+                            <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
+                              RID
+                            </th>
+                            <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
+                              Created At
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {withdrawals.map((withdrawal) => (
+                            <tr
+                              key={withdrawal.id}
+                              className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors"
+                            >
+                              <td className="py-4 px-4 text-sm font-mono">
+                                {withdrawal.tid}
+                              </td>
+                              <td className="py-4 px-4 text-sm font-medium">
+                                {withdrawal.currency}
+                              </td>
+                              <td className="py-4 px-4 text-sm">
+                                <span className="px-2 py-1 bg-primary/10 text-primary text-xs font-medium rounded">
+                                  {withdrawal.type}
+                                </span>
+                              </td>
+                              <td className="py-4 px-4 text-sm font-medium">
+                                {withdrawal.amount}
+                              </td>
+                              <td className="py-4 px-4 text-sm text-muted-foreground">
+                                {withdrawal.fee}
+                              </td>
+                              <td className="py-4 px-4 text-sm">
+                                <StatusBadge
+                                  variant={getStatusVariant(withdrawal.state)}
+                                  dot
+                                >
+                                  {withdrawal.state}
+                                </StatusBadge>
+                              </td>
+                              <td className="py-4 px-4 text-sm text-muted-foreground">
+                                {withdrawal.email}
+                              </td>
+                              <td className="py-4 px-4 text-sm font-mono">
+                                {withdrawal.rid}
+                              </td>
+                              <td className="py-4 px-4 text-sm text-muted-foreground">
+                                {new Date(
+                                  withdrawal.created_at,
+                                ).toLocaleDateString()}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </TabsContent>
+              </Tabs>
+            </CardContent>
+          </Card>
         </TabsContent>
       </Tabs>
 
