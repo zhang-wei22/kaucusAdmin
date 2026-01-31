@@ -14,7 +14,12 @@ import {
   XCircle,
   Clock,
   BarChart3,
+  Eye,
+  Users,
+  Briefcase,
+  Globe,
 } from "lucide-react";
+import OrderDetailModal from "./components/OrderDetailModal";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   StatusBadge,
@@ -45,6 +50,8 @@ export default function DealerDetailPage() {
   const [volumeData, setVolumeData] = useState<ChartDataPoint[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [activeTab, setActiveTab] = useState("overview");
+  const [selectedOrder, setSelectedOrder] = useState<DealerOrder | null>(null);
+  const [showOrderDetail, setShowOrderDetail] = useState(false);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -256,7 +263,7 @@ export default function DealerDetailPage() {
           <TabsTrigger value="analytics">Analytics</TabsTrigger>
         </TabsList>
 
-        {/* Overview Tab */}
+        {/* Overview Tab - Enhanced */}
         <TabsContent value="overview">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Contact Info */}
@@ -280,8 +287,44 @@ export default function DealerDetailPage() {
               </CardContent>
             </Card>
 
-            {/* Volume Chart */}
+            {/* Business Overview */}
             <Card>
+              <CardHeader>
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <Briefcase size={20} />
+                  Business Overview
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="p-3 bg-muted/50 rounded-lg">
+                    <p className="text-xs text-muted-foreground mb-1">Total Orders</p>
+                    <p className="text-xl font-bold text-foreground">{orders.length}</p>
+                  </div>
+                  <div className="p-3 bg-muted/50 rounded-lg">
+                    <p className="text-xs text-muted-foreground mb-1">Success Rate</p>
+                    <p className="text-xl font-bold text-success">
+                      {orders.length > 0 ? ((executedOrders.length / orders.length) * 100).toFixed(0) : 0}%
+                    </p>
+                  </div>
+                  <div className="p-3 bg-muted/50 rounded-lg">
+                    <p className="text-xs text-muted-foreground mb-1">Dispute Rate</p>
+                    <p className={`text-xl font-bold ${disputedOrders.length > 0 ? 'text-destructive' : 'text-success'}`}>
+                      {orders.length > 0 ? ((disputedOrders.length / orders.length) * 100).toFixed(1) : 0}%
+                    </p>
+                  </div>
+                  <div className="p-3 bg-muted/50 rounded-lg">
+                    <p className="text-xs text-muted-foreground mb-1">Avg Order Value</p>
+                    <p className="text-xl font-bold text-foreground">
+                      ${orders.length > 0 ? (totalVolume / orders.length).toFixed(0) : 0}
+                    </p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Volume Chart */}
+            <Card className="lg:col-span-2">
               <CardHeader>
                 <CardTitle className="text-lg flex items-center gap-2">
                   <BarChart3 size={20} />
@@ -389,7 +432,11 @@ export default function DealerDetailPage() {
                       {orders.map((order) => (
                         <tr
                           key={order.id}
-                          className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors"
+                          className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors cursor-pointer"
+                          onClick={() => {
+                            setSelectedOrder(order);
+                            setShowOrderDetail(true);
+                          }}
                         >
                           <td className="py-4 px-4 text-sm font-mono">
                             {order.id}
@@ -563,6 +610,17 @@ export default function DealerDetailPage() {
           </Card>
         </TabsContent>
       </Tabs>
+
+      {/* Order Detail Modal */}
+      {showOrderDetail && selectedOrder && (
+        <OrderDetailModal
+          order={selectedOrder}
+          onClose={() => {
+            setShowOrderDetail(false);
+            setSelectedOrder(null);
+          }}
+        />
+      )}
     </div>
   );
 }

@@ -12,6 +12,10 @@ import {
   BarChart3,
   PlayCircle,
   PauseCircle,
+  Briefcase,
+  Globe,
+  Users,
+  Percent,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -227,7 +231,7 @@ export default function MarketMakerDetailPage() {
           <TabsTrigger value="analytics">Analytics</TabsTrigger>
         </TabsList>
 
-        {/* Overview Tab */}
+        {/* Overview Tab - Enhanced */}
         <TabsContent value="overview">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Contact Info */}
@@ -251,8 +255,44 @@ export default function MarketMakerDetailPage() {
               </CardContent>
             </Card>
 
-            {/* Volume Chart */}
+            {/* Business Overview */}
             <Card>
+              <CardHeader>
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <Briefcase size={20} />
+                  Business Overview
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="p-3 bg-muted/50 rounded-lg">
+                    <p className="text-xs text-muted-foreground mb-1">Total Markets</p>
+                    <p className="text-xl font-bold text-foreground">{positions.length}</p>
+                  </div>
+                  <div className="p-3 bg-muted/50 rounded-lg">
+                    <p className="text-xs text-muted-foreground mb-1">Uptime</p>
+                    <p className="text-xl font-bold text-success">
+                      {positions.length > 0 ? ((activePositions.length / positions.length) * 100).toFixed(0) : 0}%
+                    </p>
+                  </div>
+                  <div className="p-3 bg-muted/50 rounded-lg">
+                    <p className="text-xs text-muted-foreground mb-1">Min Spread</p>
+                    <p className="text-xl font-bold text-foreground">
+                      ${positions.length > 0 ? Math.min(...positions.map(p => p.spread)).toFixed(2) : 0}
+                    </p>
+                  </div>
+                  <div className="p-3 bg-muted/50 rounded-lg">
+                    <p className="text-xs text-muted-foreground mb-1">Max Spread</p>
+                    <p className="text-xl font-bold text-foreground">
+                      ${positions.length > 0 ? Math.max(...positions.map(p => p.spread)).toFixed(2) : 0}
+                    </p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Volume Chart */}
+            <Card className="lg:col-span-2">
               <CardHeader>
                 <CardTitle className="text-lg flex items-center gap-2">
                   <BarChart3 size={20} />
