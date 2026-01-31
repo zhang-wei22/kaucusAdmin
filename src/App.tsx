@@ -9,7 +9,7 @@ import BrokerDetailPage from "./pages/Participants/BrokerDetail";
 import IssuingHouseDetailPage from "./pages/Participants/IssuingHouseDetail";
 import DealerDetailPage from "./pages/Participants/DealerDetail";
 import MarketMakerDetailPage from "./pages/Participants/MarketMakerDetail";
-import AllUsersPage from "./pages/AllUsers";
+import AllEntitiesPage from "./pages/AllEntities";
 import LicensingPage from "./pages/Licensing";
 import LoginPage from "./pages/Login";
 import ServicesPage from "./features/services/ui/Services";
@@ -72,13 +72,25 @@ function App() {
         {/* Participants */}
         <Route path="/participants" element={<ParticipantsPage />} />
         <Route path="/participants/:type" element={<ParticipantsPage />} />
-        <Route path="/participants/brokers/:id" element={<BrokerDetailPage />} />
-        <Route path="/participants/issuing-houses/:id" element={<IssuingHouseDetailPage />} />
-        <Route path="/participants/dealers/:id" element={<DealerDetailPage />} />
-        <Route path="/participants/market-makers/:id" element={<MarketMakerDetailPage />} />
+        <Route
+          path="/participants/brokers/:id"
+          element={<BrokerDetailPage />}
+        />
+        <Route
+          path="/participants/issuing-houses/:id"
+          element={<IssuingHouseDetailPage />}
+        />
+        <Route
+          path="/participants/dealers/:id"
+          element={<DealerDetailPage />}
+        />
+        <Route
+          path="/participants/market-makers/:id"
+          element={<MarketMakerDetailPage />}
+        />
 
         {/* All Users */}
-        <Route path="/all-users" element={<AllUsersPage />} />
+        <Route path="/all-entities" element={<AllEntitiesPage />} />
 
         {/* Services */}
         <Route path="/services" element={<ServicesPage />} />
@@ -99,13 +111,22 @@ function App() {
         <Route path="/assets/registry" element={<AssetRegistryPage />} />
         <Route path="/assets/ipo" element={<IPOListingsPage />} />
         <Route path="/assets/private" element={<PrivateAssetsPage />} />
-        <Route path="/assets/corporate-actions" element={<CorporateActionsPage />} />
+        <Route
+          path="/assets/corporate-actions"
+          element={<CorporateActionsPage />}
+        />
 
         {/* Infrastructure */}
         <Route path="/infrastructure" element={<SystemHealthPage />} />
         <Route path="/infrastructure/health" element={<SystemHealthPage />} />
-        <Route path="/infrastructure/matching-engine" element={<MatchingEnginePage />} />
-        <Route path="/infrastructure/wallets" element={<WalletsTreasuryPage />} />
+        <Route
+          path="/infrastructure/matching-engine"
+          element={<MatchingEnginePage />}
+        />
+        <Route
+          path="/infrastructure/wallets"
+          element={<WalletsTreasuryPage />}
+        />
         <Route path="/infrastructure/settlement" element={<SettlementPage />} />
         <Route path="/infrastructure/apis" element={<ApisWebhooksPage />} />
 
@@ -113,12 +134,18 @@ function App() {
         <Route path="/compliance" element={<DocumentVaultPage />} />
         <Route path="/compliance/documents" element={<DocumentVaultPage />} />
         <Route path="/compliance/expiring" element={<ExpiringLicensesPage />} />
-        <Route path="/compliance/jurisdictions" element={<JurisdictionRulesPage />} />
+        <Route
+          path="/compliance/jurisdictions"
+          element={<JurisdictionRulesPage />}
+        />
         <Route path="/compliance/risks" element={<RiskFlagsPage />} />
 
         {/* Financials */}
         <Route path="/financials" element={<PlatformFeesPage />} />
-        <Route path="/financials/platform-fees" element={<PlatformFeesPage />} />
+        <Route
+          path="/financials/platform-fees"
+          element={<PlatformFeesPage />}
+        />
         <Route path="/financials/broker-fees" element={<BrokerFeesPage />} />
         <Route path="/financials/settlements" element={<SettlementsPage />} />
         <Route path="/financials/payouts" element={<PayoutsPage />} />
@@ -133,7 +160,10 @@ function App() {
         {/* Audit & Logs */}
         <Route path="/audit" element={<AdminActionsPage />} />
         <Route path="/audit/admin-actions" element={<AdminActionsPage />} />
-        <Route path="/audit/license-decisions" element={<LicenseDecisionsPage />} />
+        <Route
+          path="/audit/license-decisions"
+          element={<LicenseDecisionsPage />}
+        />
         <Route path="/audit/document-access" element={<DocumentAccessPage />} />
         <Route path="/audit/system-events" element={<SystemEventsPage />} />
       </Route>

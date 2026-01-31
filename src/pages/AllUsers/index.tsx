@@ -237,7 +237,7 @@ export default function AllEntitiesPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedEntity, setSelectedEntity] = useState<Entity | null>(null);
   const [selectedLicense, setSelectedLicense] = useState<EntityLicense | null>(
-    null
+    null,
   );
   const [selectedDoc, setSelectedDoc] = useState<KycDocument | null>(null);
   const [showImagePreview, setShowImagePreview] = useState(false);
@@ -264,18 +264,18 @@ export default function AllEntitiesPage() {
     (entity) =>
       entity.companyName.toLowerCase().includes(searchQuery.toLowerCase()) ||
       entity.companyId.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      entity.email.toLowerCase().includes(searchQuery.toLowerCase())
+      entity.email.toLowerCase().includes(searchQuery.toLowerCase()),
   );
 
   // Stats
   const totalLicenses = entities.reduce((acc, e) => acc + e.licenses.length, 0);
   const pendingLicenses = entities.reduce(
     (acc, e) => acc + e.licenses.filter((l) => l.status === "pending").length,
-    0
+    0,
   );
   const approvedLicenses = entities.reduce(
     (acc, e) => acc + e.licenses.filter((l) => l.status === "approved").length,
-    0
+    0,
   );
 
   const handleEntityClick = (entity: Entity) => {
@@ -310,10 +310,12 @@ export default function AllEntitiesPage() {
         licenses: entity.licenses.map((license) => ({
           ...license,
           kycDocuments: license.kycDocuments.map((doc) =>
-            doc.id === docToApprove.id ? { ...doc, status: "approved" as const } : doc
+            doc.id === docToApprove.id
+              ? { ...doc, status: "approved" as const }
+              : doc,
           ),
         })),
-      }))
+      })),
     );
     setIsProcessing(false);
     setShowApproveModal(false);
@@ -488,8 +490,8 @@ export default function AllEntitiesPage() {
                           license.status === "approved"
                             ? "bg-success/10 text-success border-success/20"
                             : license.status === "rejected"
-                            ? "bg-destructive/10 text-destructive border-destructive/20"
-                            : "bg-warning/10 text-warning border-warning/20"
+                              ? "bg-destructive/10 text-destructive border-destructive/20"
+                              : "bg-warning/10 text-warning border-warning/20"
                         }`}
                       >
                         {getStatusIcon(license.status)}
@@ -516,7 +518,9 @@ export default function AllEntitiesPage() {
           <div className="p-6 space-y-6">
             {/* Company Info */}
             <div className="space-y-3">
-              <h3 className="font-medium text-foreground">Company Information</h3>
+              <h3 className="font-medium text-foreground">
+                Company Information
+              </h3>
               <div className="grid grid-cols-2 gap-4 text-sm">
                 <div>
                   <span className="text-muted-foreground">Email</span>
@@ -528,11 +532,15 @@ export default function AllEntitiesPage() {
                 </div>
                 <div>
                   <span className="text-muted-foreground">Jurisdiction</span>
-                  <p className="font-medium mt-1">{selectedEntity.jurisdiction}</p>
+                  <p className="font-medium mt-1">
+                    {selectedEntity.jurisdiction}
+                  </p>
                 </div>
                 <div>
                   <span className="text-muted-foreground">Registered</span>
-                  <p className="font-medium mt-1">{selectedEntity.registrationDate}</p>
+                  <p className="font-medium mt-1">
+                    {selectedEntity.registrationDate}
+                  </p>
                 </div>
               </div>
             </div>
@@ -547,7 +555,7 @@ export default function AllEntitiesPage() {
                 value={selectedLicense?.id || selectedEntity.licenses[0]?.id}
                 onValueChange={(val) => {
                   const license = selectedEntity.licenses.find(
-                    (l) => l.id === val
+                    (l) => l.id === val,
                   );
                   setSelectedLicense(license || null);
                 }}
@@ -583,13 +591,21 @@ export default function AllEntitiesPage() {
                       {/* License Dates */}
                       <div className="grid grid-cols-2 gap-4 text-sm">
                         <div>
-                          <span className="text-muted-foreground">Submitted</span>
-                          <p className="font-medium mt-1">{license.submittedDate}</p>
+                          <span className="text-muted-foreground">
+                            Submitted
+                          </span>
+                          <p className="font-medium mt-1">
+                            {license.submittedDate}
+                          </p>
                         </div>
                         {license.reviewedDate && (
                           <div>
-                            <span className="text-muted-foreground">Reviewed</span>
-                            <p className="font-medium mt-1">{license.reviewedDate}</p>
+                            <span className="text-muted-foreground">
+                              Reviewed
+                            </span>
+                            <p className="font-medium mt-1">
+                              {license.reviewedDate}
+                            </p>
                           </div>
                         )}
                       </div>
@@ -606,15 +622,9 @@ export default function AllEntitiesPage() {
                           >
                             <div className="flex items-center gap-2">
                               {doc.type === "image" ? (
-                                <ImageIcon
-                                  size={16}
-                                  className="text-primary"
-                                />
+                                <ImageIcon size={16} className="text-primary" />
                               ) : (
-                                <FileText
-                                  size={16}
-                                  className="text-primary"
-                                />
+                                <FileText size={16} className="text-primary" />
                               )}
                               <div>
                                 <p className="text-sm font-medium">

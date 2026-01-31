@@ -231,8 +231,8 @@ export default function AdminSidebar({
           <NavItem
             icon={Users}
             label="All Entities"
-            href="/all-users"
-            isActive={isActive("/all-users")}
+            href="/all-entities"
+            isActive={isActive("/all-entities")}
             isCollapsed={isCollapsed}
           />
 
