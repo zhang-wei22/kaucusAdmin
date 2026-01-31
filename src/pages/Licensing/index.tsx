@@ -296,7 +296,7 @@ export default function LicensingPage() {
           </div>
 
           {/* View Toggle */}
-          <div className="flex items-center gap-2 bg-muted p-1 rounded-lg">
+          {/* <div className="flex items-center gap-2 bg-muted p-1 rounded-lg">
             <button
               onClick={() => setViewMode("kyc")}
               className={`px-4 py-2 text-sm font-medium rounded-md transition-colors ${
@@ -318,6 +318,7 @@ export default function LicensingPage() {
               Mock Data
             </button>
           </div>
+           */}
         </div>
       </div>
 
