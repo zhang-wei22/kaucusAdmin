@@ -254,29 +254,19 @@ export default function AdminSidebar({
             defaultOpen={isGroupActive(["/licensing"])}
           >
             <SubNavItem
-              label="Pending"
-              href="/licensing/pending"
-              isActive={isActive("/licensing/pending")}
-            />
-            <SubNavItem
-              label="Under Review"
-              href="/licensing/under-review"
-              isActive={isActive("/licensing/under-review")}
-            />
-            <SubNavItem
               label="Approved"
               href="/licensing/approved"
               isActive={isActive("/licensing/approved")}
             />
             <SubNavItem
+              label="Pending"
+              href="/licensing/pending"
+              isActive={isActive("/licensing/pending")}
+            />
+            <SubNavItem
               label="Rejected"
               href="/licensing/rejected"
               isActive={isActive("/licensing/rejected")}
-            />
-            <SubNavItem
-              label="Suspended/Expired"
-              href="/licensing/suspended"
-              isActive={isActive("/licensing/suspended")}
             />
           </NavItem>
 
