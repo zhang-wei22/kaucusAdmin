@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { Plus, Layers, Server, Calendar } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Plus } from "lucide-react";
 import CreateServiceModal from "@/components/ui/CreateServiceModal";
 import {
   LIST_SERVICES,
@@ -11,17 +11,10 @@ import {
 import { useServiceStore } from "../models/servicesStore";
 import type { Service } from "../lib/services.types";
 
-const SERVICE_LABELS: Record<Service["code"], string> = {
-  spot: "Spot Market",
-  futures: "Futures Market",
-  private_market: "Private Market",
-};
-
-const SERVICE_BADGE_CLASSES: Record<Service["code"], string> = {
-  spot: "bg-blue-100 text-blue-700",
-  futures: "bg-purple-100 text-purple-700",
-  private_market: "bg-gray-100 text-gray-700",
-};
+const formatServiceCode = (code: string) =>
+  code
+    .replace(/_/g, " ")
+    .replace(/\b\w/g, (char) => char.toUpperCase());
 
 export default function ServicesPage() {
   const navigate = useNavigate();
@@ -70,130 +63,158 @@ export default function ServicesPage() {
   };
 
   return (
-    <div>
-      <div className="max-w-7xl mx-auto">
-        {/* Header */}
-        <div className="flex flex-col px-3 md:px-6 py-4 md:flex-row md:items-center md:justify-between gap-4">
+    <div className="p-6 lg:p-8 space-y-6 max-w-[1600px] mx-auto">
+      {/* Header */}
+      <div className="space-y-4">
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Link to="/" className="hover:text-foreground transition-colors">
+            Dashboard
+          </Link>
+          <span>/</span>
+          <span className="text-foreground">Services</span>
+        </div>
+
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h2 className="text-2xl font-semibold">Services</h2>
-            <p className="text-sm text-gray-500">
-              Manage all Services on the platform
+            <h1 className="text-2xl lg:text-3xl font-semibold text-foreground flex items-center gap-3">
+              <Layers className="text-primary" />
+              Services
+            </h1>
+            <p className="text-muted-foreground mt-1">
+              Manage all services available on the platform
             </p>
           </div>
 
           <Button
             onClick={() => setIsModalOpen(true)}
-            className="bg-[#1570EF] text-white rounded-md px-4 py-2 flex items-center gap-2 hover:bg-blue-700"
+            className="flex items-center gap-2"
           >
-            <Plus className="w-4 h-4" /> Add Service
+            <Plus size={16} />
+            Add Service
           </Button>
         </div>
-
-        {/* Services List */}
-        <div className="p-3 md:p-6">
-          {loading ? (
-            <div className="text-center text-gray-500 py-10">
-              Loading services...
-            </div>
-          ) : services.length === 0 ? (
-            <div className="text-center text-gray-500 py-10">
-              No services found
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-              {services.map((service) => {
-                const nextStatus = !service.is_active;
-
-                return (
-                  <div
-                    key={service.id}
-                    className="bg-white border rounded-xl p-4 shadow-sm hover:shadow-md transition"
-                  >
-                    <div className="flex items-start justify-between">
-                      <h3 className="font-semibold text-lg">
-                        {service.name}
-                      </h3>
-
-                      <span
-                        className={`text-xs px-2 py-1 rounded-full font-medium ${SERVICE_BADGE_CLASSES[service.code]}`}
-                      >
-                        {SERVICE_LABELS[service.code]}
-                      </span>
-                    </div>
-
-                    {service.description && (
-                      <p className="text-sm text-gray-600 mt-2">
-                        {service.description}
-                      </p>
-                    )}
-
-                    {/* Actions */}
-                    <div className="mt-4 flex items-center justify-between gap-3">
-                      {/* Manage */}
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        disabled={managingId === service.id}
-                        onClick={() => handleManageService(service)}
-                      >
-                        {managingId === service.id ? "Loading..." : "Manage"}
-                      </Button>
-
-                      {/* Status + Toggle */}
-                      <div className="flex items-center gap-3">
-                        <span
-                          className={`text-sm font-medium ${
-                            service.is_active
-                              ? "text-blue-600"
-                              : "text-gray-500"
-                          }`}
-                        >
-                          {service.is_active ? "Active" : "Inactive"}
-                        </span>
-
-                        {/* 🔵 UPDATED TO BLUE / GRAY TOGGLE */}
-                        <button
-                          onClick={async () => {
-                            try {
-                              await updateService({
-                                code: service.code,
-                                is_active: nextStatus,
-                              });
-
-                              updateServiceStatus(
-                                service.code,
-                                nextStatus
-                              );
-                            } catch (error) {
-                              console.error(
-                                "Failed to update status:",
-                                error
-                              );
-                            }
-                          }}
-                          className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                            service.is_active
-                              ? "bg-blue-600"
-                              : "bg-gray-200"
-                          }`}
-                        >
-                          <span
-                            className={`absolute h-4 w-4 rounded-full bg-white transition-transform ${
-                              service.is_active
-                                ? "translate-x-6"
-                                : "translate-x-1"
-                            }`}
-                          />
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
       </div>
+
+      {/* Services Grid */}
+      {loading ? (
+        <div className="flex items-center justify-center h-[40vh] text-muted-foreground">
+          Loading services...
+        </div>
+      ) : services.length === 0 ? (
+        <div className="flex items-center justify-center h-[40vh] text-muted-foreground">
+          No services found
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {services.map((service) => {
+            const nextStatus = !service.is_active;
+
+            return (
+              <div
+                key={service.id}
+                className="p-4 border border-border rounded-xl hover:border-primary/50 transition-colors"
+              >
+                {/* Header */}
+                <div className="flex items-start justify-between mb-3">
+                  <div className="p-2 rounded-lg bg-primary/10">
+                    <Server size={20} className="text-primary" />
+                  </div>
+
+                  <span className="text-xs px-2 py-1 rounded-full font-medium bg-muted text-muted-foreground">
+                    {formatServiceCode(service.code)}
+                  </span>
+                </div>
+
+                {/* Title */}
+                <h4 className="font-semibold text-foreground mb-1">
+                  {service.name}
+                </h4>
+
+                {/* Description */}
+                {service.description && (
+                  <p className="text-sm text-muted-foreground mb-3 line-clamp-2">
+                    {service.description.trim()}
+                  </p>
+                )}
+
+                {/* Metadata */}
+                <div className="space-y-1 text-xs text-muted-foreground mb-3">
+                  <div className="flex items-center gap-2">
+                    <Calendar size={12} />
+                    <span>
+                      Created{" "}
+                      {new Date(service.created_at).toLocaleDateString(
+                        "en-US",
+                        {
+                          month: "short",
+                          day: "numeric",
+                          year: "numeric",
+                        }
+                      )}
+                    </span>
+                  </div>
+
+                  <div className="flex justify-between">
+                    <span>Status:</span>
+                    <span
+                      className={`font-medium ${
+                        service.is_active
+                          ? "text-primary"
+                          : "text-muted-foreground"
+                      }`}
+                    >
+                      {service.is_active ? "Active" : "Inactive"}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Actions */}
+                <div className="flex items-center justify-between pt-3 border-t border-border">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={managingId === service.id}
+                    onClick={() => handleManageService(service)}
+                  >
+                    {managingId === service.id ? "Loading..." : "Manage"}
+                  </Button>
+
+                  <button
+                    onClick={async () => {
+                      try {
+                        await updateService({
+                          code: service.code,
+                          is_active: nextStatus,
+                        });
+
+                        updateServiceStatus(service.code, nextStatus);
+                      } catch (error) {
+                        console.error(
+                          "Failed to update status:",
+                          error
+                        );
+                      }
+                    }}
+                    className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                      service.is_active
+                        ? "bg-primary"
+                        : "bg-muted"
+                    }`}
+                  >
+                    <span
+                      className={`absolute h-4 w-4 rounded-full bg-background transition-transform ${
+                        service.is_active
+                          ? "translate-x-6"
+                          : "translate-x-1"
+                      }`}
+                    />
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
 
       {/* Modal */}
       {isModalOpen && (
