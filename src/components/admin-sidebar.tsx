@@ -19,6 +19,7 @@ import {
   X,
   LogOut,
   Settings,
+  Briefcase,
 } from "lucide-react";
 
 interface NavItemProps {
@@ -232,6 +233,15 @@ export default function AdminSidebar({
             label="All Users"
             href="/all-users"
             isActive={isActive("/all-users")}
+            isCollapsed={isCollapsed}
+          />
+
+          {/* Services */}
+          <NavItem
+            icon={Briefcase}
+            label="Services"
+            href="/services"
+            isActive={isActive("/services")}
             isCollapsed={isCollapsed}
           />
 

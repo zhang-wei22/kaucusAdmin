@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { useParams, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Switch } from "@/components/ui/switch";
 import { Plus } from "lucide-react";
 
 import CreateServicePlanModal from "./CreateServicePlanModal";
@@ -21,7 +23,6 @@ export default function ServicePlansPage() {
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  // ────────────────────── Fetch Plans ──────────────────────
   const fetchPlans = async () => {
     if (!serviceId) return;
     setLoading(true);
@@ -45,7 +46,7 @@ export default function ServicePlansPage() {
 
       await UPDATE_SERVICE_PLAN_STATUS({
         plan_id: plan.id,
-        status: plan.is_active ? "false" : "true",
+        status: !plan.is_active,
       });
 
       setPlans((prev) =>
@@ -61,86 +62,86 @@ export default function ServicePlansPage() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-3 md:px-6 py-4">
+    <div className="max-w-7xl mx-auto px-4 md:px-6 py-8">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-10">
         <div>
-          <h2 className="text-2xl font-semibold">
+          <h2 className="text-2xl font-semibold text-zinc-900">
             {serviceName ?? "Service"} Plans
           </h2>
-          <p className="text-sm text-gray-500">
+          <p className="text-sm text-zinc-500">
             Manage all plans for this service
           </p>
         </div>
 
         <Button
           onClick={() => setIsModalOpen(true)}
-          className="bg-[#1570EF] text-white flex items-center gap-2"
+          className="flex items-center gap-2 bg-zinc-900 text-white hover:bg-zinc-800"
         >
-          <Plus className="w-4 h-4" /> Add Plan
+          <Plus className="w-4 h-4" />
+          Add Plan
         </Button>
       </div>
 
       {/* Content */}
       {loading ? (
-        <div className="text-center text-gray-500 py-10">
-          Loading service plans...
+        <div className="flex items-center justify-center h-[60vh]">
+          <div className="w-8 h-8 border-2 border-zinc-300 border-t-zinc-900 rounded-full animate-spin" />
         </div>
       ) : plans.length === 0 ? (
-        <div className="text-center text-gray-500 py-10">
+        <div className="text-center text-zinc-500 py-16">
           No plans found for this service
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
           {plans.map((plan) => (
-            <div
+            <Card
               key={plan.id}
-              className="bg-white border rounded-xl p-4 shadow-sm hover:shadow-md transition"
+              className="border-zinc-200 hover:border-zinc-300 transition-colors"
             >
-              <div className="flex items-start justify-between">
-                <h3 className="font-semibold text-lg">{plan.plan_name}</h3>
+              <CardContent className="p-6 space-y-5">
+                {/* Title + Price */}
+                <div className="space-y-1">
+                  <h3 className="text-lg font-medium text-zinc-900">
+                    {plan.plan_name}
+                  </h3>
+                  <p className="text-sm text-zinc-500">
+                    {plan.currency}{" "}
+                    <span className="font-semibold text-zinc-800">
+                      {plan.fee_amount.toLocaleString()}
+                    </span>{" "}
+                    / {plan.billing_cycle.charAt(0).toUpperCase() + plan.billing_cycle.slice(1)}
+                  </p>
+                </div>
 
-                {/* 🔹 Status Badge */}
-                <span
-                  className={`text-xs px-2 py-1 rounded-full font-medium ${
-                    plan.is_active
-                      ? "bg-blue-600 text-white"
-                      : "bg-gray-100 text-gray-800"
-                  }`}
-                >
-                  {plan.is_active ? "Active" : "Inactive"}
-                </span>
-              </div>
-
-              <p className="text-sm text-gray-600 mt-2">
-                {plan.currency} {plan.fee_amount.toLocaleString()} /{" "}
-                {plan.billing_cycle}
-              </p>
-
-              {/* 🔵 Toggle Switch */}
-              <div className="mt-4 flex justify-end">
-                <button
-                  disabled={updatingId === plan.id}
-                  onClick={() => togglePlanStatus(plan)}
-                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                    plan.is_active ? "bg-blue-600" : "bg-gray-200"
-                  }`}
-                >
+                {/* Status + Toggle */}
+                <div className="flex items-center justify-between pt-2">
                   <span
-                    className={`inline-block h-4 w-4 rounded-full bg-white transition-transform ${
-                      plan.is_active ? "translate-x-6" : "translate-x-1"
+                    className={`text-sm font-medium ${
+                      plan.is_active
+                        ? "text-zinc-900"
+                        : "text-zinc-400"
                     }`}
+                  >
+                    {plan.is_active ? "Active" : "Inactive"}
+                  </span>
+
+                  <Switch
+                    checked={plan.is_active}
+                    disabled={updatingId === plan.id}
+                    onCheckedChange={() => togglePlanStatus(plan)}
+                    className="data-[state=checked]:bg-zinc-900"
                   />
-                </button>
-              </div>
-            </div>
+                </div>
+              </CardContent>
+            </Card>
           ))}
         </div>
       )}
 
       {/* Add Plan Modal */}
       {isModalOpen && serviceId && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
           <CreateServicePlanModal
             serviceId={serviceId}
             onClose={() => setIsModalOpen(false)}

@@ -4,13 +4,13 @@ export interface CreateServicePlanPayload {
   plan_name: string;       
   fee_amount: number;      
   currency: string;        
-  billing_cycle: "monthly" | "quarterly" | "bi-annually" | "yearly"; 
+  billing_cycle: "monthly" | "one_time" | "per_trade" | "yearly"; 
 }
 
 // Payload to update a service plan's status
 export interface UpdateServicePlanStatusPayload {
   plan_id: string;         
-  status: string;          
+  status: boolean;          
 }
 
 // Service Plan type
@@ -20,7 +20,7 @@ export interface ServicePlan {
   plan_name: string;            
     fee_amount: number;      
   currency: string;        
-  billing_cycle: "monthly" | "quarterly" | "bi-annually" | "yearly"; 
+  billing_cycle: "monthly" | "one_time" | "per_trade" | "yearly"; 
   description?: string;    
   is_active: boolean;      
   created_at: string;      
