@@ -123,7 +123,9 @@ export default function SecondaryMarket() {
 
   const totalVolume = 10.48; // Billions
   const totalTrades = 55350;
-  const activeMarkets = tradingPairs.filter((p) => p.status === "active").length;
+  const activeMarkets = tradingPairs.filter(
+    (p) => p.status === "active",
+  ).length;
 
   return (
     <div className="space-y-6">
@@ -136,7 +138,9 @@ export default function SecondaryMarket() {
                 <ArrowUpDown size={20} className="text-primary" />
               </div>
               <div>
-                <p className="text-2xl font-bold text-foreground">{tradingPairs.length}</p>
+                <p className="text-2xl font-bold text-foreground">
+                  {tradingPairs.length}
+                </p>
                 <p className="text-sm text-muted-foreground">Trading Pairs</p>
               </div>
             </div>
@@ -149,7 +153,9 @@ export default function SecondaryMarket() {
                 <Activity size={20} className="text-success" />
               </div>
               <div>
-                <p className="text-2xl font-bold text-foreground">{activeMarkets}</p>
+                <p className="text-2xl font-bold text-foreground">
+                  {activeMarkets}
+                </p>
                 <p className="text-sm text-muted-foreground">Active Markets</p>
               </div>
             </div>
@@ -162,7 +168,9 @@ export default function SecondaryMarket() {
                 <DollarSign size={20} className="text-primary" />
               </div>
               <div>
-                <p className="text-2xl font-bold text-foreground">₦{totalVolume}B</p>
+                <p className="text-2xl font-bold text-foreground">
+                  ₦{totalVolume}B
+                </p>
                 <p className="text-sm text-muted-foreground">24h Volume</p>
               </div>
             </div>
@@ -230,25 +238,35 @@ export default function SecondaryMarket() {
                     key={pair.id}
                     className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors"
                   >
-                    <td className="py-4 px-4 font-medium text-foreground">{pair.pair}</td>
-                    <td className="py-4 px-4 font-medium text-foreground">{pair.lastPrice}</td>
+                    <td className="py-4 px-4 font-medium text-foreground">
+                      {pair.pair}
+                    </td>
+                    <td className="py-4 px-4 font-medium text-foreground">
+                      {pair.lastPrice}
+                    </td>
                     <td className="py-4 px-4">
                       <span
                         className={`font-medium ${
                           pair.change24h > 0
                             ? "text-success"
                             : pair.change24h < 0
-                            ? "text-destructive"
-                            : "text-muted-foreground"
+                              ? "text-destructive"
+                              : "text-muted-foreground"
                         }`}
                       >
                         {pair.change24h > 0 ? "+" : ""}
                         {pair.change24h}%
                       </span>
                     </td>
-                    <td className="py-4 px-4 text-muted-foreground">{pair.high24h}</td>
-                    <td className="py-4 px-4 text-muted-foreground">{pair.low24h}</td>
-                    <td className="py-4 px-4 text-muted-foreground">{pair.volume24h}</td>
+                    <td className="py-4 px-4 text-muted-foreground">
+                      {pair.high24h}
+                    </td>
+                    <td className="py-4 px-4 text-muted-foreground">
+                      {pair.low24h}
+                    </td>
+                    <td className="py-4 px-4 text-muted-foreground">
+                      {pair.volume24h}
+                    </td>
                     <td className="py-4 px-4 text-muted-foreground">
                       {pair.trades24h.toLocaleString()}
                     </td>
@@ -258,8 +276,8 @@ export default function SecondaryMarket() {
                           pair.status === "active"
                             ? "success"
                             : pair.status === "halted"
-                            ? "warning"
-                            : "info"
+                              ? "warning"
+                              : "info"
                         }
                         dot
                       >
@@ -291,14 +309,16 @@ export default function SecondaryMarket() {
         width="lg"
       >
         {selectedPair && (
-          <div className="p-6 space-y-6">
+          <div className="p-0 space-y-6">
             {/* Price */}
             <Card className="bg-gradient-to-br from-primary/5 to-transparent">
               <CardContent className="p-4">
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-sm text-muted-foreground">Last Price</p>
-                    <p className="text-3xl font-bold text-foreground">{selectedPair.lastPrice}</p>
+                    <p className="text-3xl font-bold text-foreground">
+                      {selectedPair.lastPrice}
+                    </p>
                   </div>
                   <div className="text-right">
                     <span
@@ -306,8 +326,8 @@ export default function SecondaryMarket() {
                         selectedPair.change24h > 0
                           ? "text-success"
                           : selectedPair.change24h < 0
-                          ? "text-destructive"
-                          : "text-muted-foreground"
+                            ? "text-destructive"
+                            : "text-muted-foreground"
                       }`}
                     >
                       {selectedPair.change24h > 0 ? "+" : ""}
@@ -328,9 +348,19 @@ export default function SecondaryMarket() {
                 <div className="h-[200px]">
                   <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={priceHistory}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                      <XAxis dataKey="time" stroke="hsl(var(--muted-foreground))" fontSize={12} />
-                      <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} />
+                      <CartesianGrid
+                        strokeDasharray="3 3"
+                        stroke="hsl(var(--border))"
+                      />
+                      <XAxis
+                        dataKey="time"
+                        stroke="hsl(var(--muted-foreground))"
+                        fontSize={12}
+                      />
+                      <YAxis
+                        stroke="hsl(var(--muted-foreground))"
+                        fontSize={12}
+                      />
                       <Tooltip
                         contentStyle={{
                           backgroundColor: "hsl(var(--card))",
@@ -355,15 +385,21 @@ export default function SecondaryMarket() {
             <div className="grid grid-cols-2 gap-4">
               <div className="p-4 bg-muted/50 rounded-xl">
                 <p className="text-xs text-muted-foreground">24h High</p>
-                <p className="font-semibold text-success">{selectedPair.high24h}</p>
+                <p className="font-semibold text-success">
+                  {selectedPair.high24h}
+                </p>
               </div>
               <div className="p-4 bg-muted/50 rounded-xl">
                 <p className="text-xs text-muted-foreground">24h Low</p>
-                <p className="font-semibold text-destructive">{selectedPair.low24h}</p>
+                <p className="font-semibold text-destructive">
+                  {selectedPair.low24h}
+                </p>
               </div>
               <div className="p-4 bg-muted/50 rounded-xl">
                 <p className="text-xs text-muted-foreground">24h Volume</p>
-                <p className="font-semibold text-foreground">{selectedPair.volume24h}</p>
+                <p className="font-semibold text-foreground">
+                  {selectedPair.volume24h}
+                </p>
               </div>
               <div className="p-4 bg-muted/50 rounded-xl">
                 <p className="text-xs text-muted-foreground">24h Trades</p>
@@ -373,7 +409,9 @@ export default function SecondaryMarket() {
               </div>
               <div className="p-4 bg-muted/50 rounded-xl">
                 <p className="text-xs text-muted-foreground">Spread</p>
-                <p className="font-semibold text-foreground">{selectedPair.spread}</p>
+                <p className="font-semibold text-foreground">
+                  {selectedPair.spread}
+                </p>
               </div>
               <div className="p-4 bg-muted/50 rounded-xl">
                 <p className="text-xs text-muted-foreground">Status</p>
@@ -382,8 +420,8 @@ export default function SecondaryMarket() {
                     selectedPair.status === "active"
                       ? "success"
                       : selectedPair.status === "halted"
-                      ? "warning"
-                      : "info"
+                        ? "warning"
+                        : "info"
                   }
                 >
                   {selectedPair.status}

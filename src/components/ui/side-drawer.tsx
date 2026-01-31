@@ -58,9 +58,10 @@ export function SideDrawer({
       <div
         className={cn(
           "fixed inset-0 bg-black/40 backdrop-blur-sm z-50 transition-opacity duration-300",
-          isAnimating ? "opacity-100" : "opacity-0"
+          isAnimating ? "opacity-100" : "opacity-0",
         )}
         onClick={onClose}
+        style={{ marginTop: 0 }}
       />
 
       {/* Drawer */}
@@ -69,8 +70,9 @@ export function SideDrawer({
           "fixed right-0 top-0 h-full bg-card border-l border-border z-50 shadow-2xl",
           "w-full transition-transform duration-300 ease-out",
           widthClasses[width],
-          isAnimating ? "translate-x-0" : "translate-x-full"
+          isAnimating ? "translate-x-0" : "translate-x-full",
         )}
+        style={{ marginTop: 0, padding: "15px" }}
       >
         {/* Header */}
         <div className="flex items-center justify-between p-4 border-b border-border sticky top-0 bg-card z-10">

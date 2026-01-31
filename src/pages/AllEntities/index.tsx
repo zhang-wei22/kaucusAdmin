@@ -515,7 +515,7 @@ export default function AllEntitiesPage() {
         width="xl"
       >
         {selectedEntity && (
-          <div className="p-6 space-y-6">
+          <div className="p-0 space-y-6">
             {/* Company Info */}
             <div className="space-y-3">
               <h3 className="font-medium text-foreground">
