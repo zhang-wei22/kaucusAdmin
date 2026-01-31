@@ -1,0 +1,653 @@
+import { useEffect, useState } from "react";
+import { useParams, Link } from "react-router-dom";
+import {
+  ArrowLeft,
+  Building2,
+  TrendingUp,
+  Mail,
+  Phone,
+  MapPin,
+  DollarSign,
+  ShoppingCart,
+  AlertTriangle,
+  CheckCircle,
+  XCircle,
+  Clock,
+  BarChart3,
+  Eye,
+  Users,
+  Briefcase,
+  Globe,
+} from "lucide-react";
+import OrderDetailModal from "./components/OrderDetailModal";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  StatusBadge,
+  getStatusVariant,
+  getLicenseStatusLabel,
+} from "@/components/ui/status-badge";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import {
+  mockApi,
+  type Participant,
+  type DealerOrder,
+  type ChartDataPoint,
+} from "@/lib/mock-data";
+import {
+  AreaChart,
+  Area,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+} from "recharts";
+
+export default function DealerDetailPage() {
+  const { id } = useParams<{ id: string }>();
+  const [entity, setEntity] = useState<Participant | null>(null);
+  const [orders, setOrders] = useState<DealerOrder[]>([]);
+  const [volumeData, setVolumeData] = useState<ChartDataPoint[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState("overview");
+  const [selectedOrder, setSelectedOrder] = useState<DealerOrder | null>(null);
+  const [showOrderDetail, setShowOrderDetail] = useState(false);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      if (!id) return;
+      setIsLoading(true);
+      try {
+        const [entityData, ordersData, chartData] = await Promise.all([
+          mockApi.getParticipantById(id),
+          mockApi.getDealerOrders(id),
+          mockApi.getVolumeChartData(),
+        ]);
+
+        setEntity(entityData || null);
+        setOrders(ordersData);
+        setVolumeData(chartData);
+      } catch (error) {
+        console.error("Failed to fetch data:", error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchData();
+  }, [id]);
+
+  const getOrderStatusIcon = (status: string) => {
+    switch (status) {
+      case "executed":
+        return <CheckCircle size={16} className="text-success" />;
+      case "cancelled":
+        return <XCircle size={16} className="text-destructive" />;
+      case "pending":
+        return <Clock size={16} className="text-warning" />;
+      case "disputed":
+        return <AlertTriangle size={16} className="text-destructive" />;
+      default:
+        return <Clock size={16} className="text-muted-foreground" />;
+    }
+  };
+
+  // Stats calculations
+  const pendingOrders = orders.filter((o) => o.status === "pending");
+  const executedOrders = orders.filter((o) => o.status === "executed");
+  const cancelledOrders = orders.filter((o) => o.status === "cancelled");
+  const disputedOrders = orders.filter((o) => o.status === "disputed");
+  const totalVolume = orders.reduce((acc, o) => acc + o.total, 0);
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-[60vh]">
+        <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  if (!entity) {
+    return (
+      <div className="p-6 lg:p-8 max-w-[1600px] mx-auto">
+        <div className="text-center py-12">
+          <Building2 className="mx-auto text-muted-foreground mb-4" size={48} />
+          <p className="text-muted-foreground">Dealer not found</p>
+          <Link
+            to="/participants/dealers"
+            className="text-primary hover:underline mt-2 inline-block"
+          >
+            Back to Dealers
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="p-6 lg:p-8 space-y-6 max-w-[1600px] mx-auto">
+      {/* Header */}
+      <div className="space-y-4">
+        <Link
+          to="/participants/dealers"
+          className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
+        >
+          <ArrowLeft size={16} />
+          Back to Dealers
+        </Link>
+
+        <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
+          <div className="flex items-start gap-4">
+            <div className="p-4 rounded-xl bg-primary/10">
+              <Building2 size={32} className="text-primary" />
+            </div>
+            <div>
+              <h1 className="text-2xl lg:text-3xl font-semibold text-foreground">
+                {entity.name}
+              </h1>
+              <div className="flex flex-wrap items-center gap-3 mt-2">
+                <StatusBadge variant={getStatusVariant(entity.status)} dot>
+                  {entity.status}
+                </StatusBadge>
+                <StatusBadge variant={getStatusVariant(entity.licenseStatus)}>
+                  {getLicenseStatusLabel(entity.licenseStatus)}
+                </StatusBadge>
+                <span className="text-sm text-muted-foreground flex items-center gap-1">
+                  <MapPin size={14} />
+                  {entity.jurisdiction}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <span className="px-3 py-1.5 bg-muted rounded-lg text-sm font-medium text-muted-foreground">
+              {entity.KaucusNumber}
+            </span>
+            <span className="px-3 py-1.5 bg-muted rounded-lg text-sm font-medium text-muted-foreground">
+              {entity.accountNumber}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* Stats Overview */}
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+        <Card className="hover-lift">
+          <CardContent className="p-4">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-lg bg-warning/10">
+                <Clock size={20} className="text-warning" />
+              </div>
+              <div>
+                <p className="text-2xl font-bold text-foreground">
+                  {pendingOrders.length}
+                </p>
+                <p className="text-sm text-muted-foreground">Pending</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+        <Card className="hover-lift">
+          <CardContent className="p-4">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-lg bg-success/10">
+                <CheckCircle size={20} className="text-success" />
+              </div>
+              <div>
+                <p className="text-2xl font-bold text-foreground">
+                  {executedOrders.length}
+                </p>
+                <p className="text-sm text-muted-foreground">Executed</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+        <Card className="hover-lift">
+          <CardContent className="p-4">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-lg bg-muted">
+                <XCircle size={20} className="text-muted-foreground" />
+              </div>
+              <div>
+                <p className="text-2xl font-bold text-foreground">
+                  {cancelledOrders.length}
+                </p>
+                <p className="text-sm text-muted-foreground">Cancelled</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+        <Card className="hover-lift">
+          <CardContent className="p-4">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-lg bg-destructive/10">
+                <AlertTriangle size={20} className="text-destructive" />
+              </div>
+              <div>
+                <p className="text-2xl font-bold text-foreground">
+                  {disputedOrders.length}
+                </p>
+                <p className="text-sm text-muted-foreground">Disputes</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+        <Card className="hover-lift">
+          <CardContent className="p-4">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-lg bg-success/10">
+                <DollarSign size={20} className="text-success" />
+              </div>
+              <div>
+                <p className="text-2xl font-bold text-foreground">
+                  ${(totalVolume / 1000).toFixed(1)}K
+                </p>
+                <p className="text-sm text-muted-foreground">Volume</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Tabs */}
+      <Tabs
+        defaultValue="overview"
+        value={activeTab}
+        onValueChange={setActiveTab}
+      >
+        <TabsList className="w-full justify-start">
+          <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="orders">All Orders</TabsTrigger>
+          <TabsTrigger value="disputes">Disputes</TabsTrigger>
+          <TabsTrigger value="analytics">Analytics</TabsTrigger>
+        </TabsList>
+
+        {/* Overview Tab - Enhanced */}
+        <TabsContent value="overview">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Contact Info */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg">Contact Information</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex items-center gap-3">
+                  <Mail size={18} className="text-muted-foreground" />
+                  <span className="text-sm">{entity.contactEmail}</span>
+                </div>
+                <div className="flex items-center gap-3">
+                  <Phone size={18} className="text-muted-foreground" />
+                  <span className="text-sm">{entity.contactPhone}</span>
+                </div>
+                <div className="flex items-center gap-3">
+                  <MapPin size={18} className="text-muted-foreground" />
+                  <span className="text-sm">{entity.address}</span>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Business Overview */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <Briefcase size={20} />
+                  Business Overview
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="p-3 bg-muted/50 rounded-lg">
+                    <p className="text-xs text-muted-foreground mb-1">
+                      Total Orders
+                    </p>
+                    <p className="text-xl font-bold text-foreground">
+                      {orders.length}
+                    </p>
+                  </div>
+                  <div className="p-3 bg-muted/50 rounded-lg">
+                    <p className="text-xs text-muted-foreground mb-1">
+                      Success Rate
+                    </p>
+                    <p className="text-xl font-bold text-success">
+                      {orders.length > 0
+                        ? (
+                            (executedOrders.length / orders.length) *
+                            100
+                          ).toFixed(0)
+                        : 0}
+                      %
+                    </p>
+                  </div>
+                  <div className="p-3 bg-muted/50 rounded-lg">
+                    <p className="text-xs text-muted-foreground mb-1">
+                      Dispute Rate
+                    </p>
+                    <p
+                      className={`text-xl font-bold ${disputedOrders.length > 0 ? "text-destructive" : "text-success"}`}
+                    >
+                      {orders.length > 0
+                        ? (
+                            (disputedOrders.length / orders.length) *
+                            100
+                          ).toFixed(1)
+                        : 0}
+                      %
+                    </p>
+                  </div>
+                  <div className="p-3 bg-muted/50 rounded-lg">
+                    <p className="text-xs text-muted-foreground mb-1">
+                      Avg Order Value
+                    </p>
+                    <p className="text-xl font-bold text-foreground">
+                      $
+                      {orders.length > 0
+                        ? (totalVolume / orders.length).toFixed(0)
+                        : 0}
+                    </p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Volume Chart */}
+            <Card className="lg:col-span-2">
+              <CardHeader>
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <BarChart3 size={20} />
+                  Trading Volume
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="h-48">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart data={volumeData}>
+                      <CartesianGrid
+                        strokeDasharray="3 3"
+                        className="stroke-muted"
+                      />
+                      <XAxis
+                        dataKey="date"
+                        tickFormatter={(value) =>
+                          new Date(value).toLocaleDateString("en-US", {
+                            day: "numeric",
+                          })
+                        }
+                        className="text-muted-foreground text-xs"
+                      />
+                      <YAxis
+                        tickFormatter={(value) =>
+                          `$${(value / 1000000).toFixed(1)}M`
+                        }
+                        className="text-muted-foreground text-xs"
+                      />
+                      <Tooltip
+                        formatter={(value: number) => [
+                          `$${(value / 1000000).toFixed(2)}M`,
+                          "Volume",
+                        ]}
+                        contentStyle={{
+                          backgroundColor: "hsl(var(--card))",
+                          border: "1px solid hsl(var(--border))",
+                          borderRadius: "8px",
+                        }}
+                      />
+                      <Area
+                        type="monotone"
+                        dataKey="value"
+                        stroke="hsl(var(--primary))"
+                        fill="hsl(var(--primary) / 0.2)"
+                        strokeWidth={2}
+                      />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+
+        {/* Orders Tab */}
+        <TabsContent value="orders">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">
+                All Orders ({orders.length})
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {orders.length === 0 ? (
+                <div className="text-center py-12">
+                  <ShoppingCart
+                    className="mx-auto text-muted-foreground mb-4"
+                    size={48}
+                  />
+                  <p className="text-muted-foreground">No orders yet</p>
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full">
+                    <thead>
+                      <tr className="border-b border-border">
+                        <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
+                          Order ID
+                        </th>
+                        <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
+                          Type
+                        </th>
+                        <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
+                          Asset
+                        </th>
+                        <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
+                          Quantity
+                        </th>
+                        <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
+                          Price
+                        </th>
+                        <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
+                          Total
+                        </th>
+                        <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
+                          Status
+                        </th>
+                        <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
+                          Date
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {orders.map((order) => (
+                        <tr
+                          key={order.id}
+                          className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors cursor-pointer"
+                          onClick={() => {
+                            setSelectedOrder(order);
+                            setShowOrderDetail(true);
+                          }}
+                        >
+                          <td className="py-4 px-4 text-sm font-mono">
+                            {order.id}
+                          </td>
+                          <td className="py-4 px-4">
+                            <span
+                              className={`px-2 py-1 rounded text-xs font-medium ${
+                                order.orderType === "buy"
+                                  ? "bg-success/10 text-success"
+                                  : "bg-destructive/10 text-destructive"
+                              }`}
+                            >
+                              {order.orderType.toUpperCase()}
+                            </span>
+                          </td>
+                          <td className="py-4 px-4 font-medium">
+                            {order.asset}
+                          </td>
+                          <td className="py-4 px-4">
+                            {order.quantity.toLocaleString()}
+                          </td>
+                          <td className="py-4 px-4">
+                            ${order.price.toFixed(2)}
+                          </td>
+                          <td className="py-4 px-4 font-medium">
+                            ${order.total.toLocaleString()}
+                          </td>
+                          <td className="py-4 px-4">
+                            <div className="flex items-center gap-2">
+                              {getOrderStatusIcon(order.status)}
+                              <StatusBadge
+                                variant={getStatusVariant(order.status)}
+                              >
+                                {order.status}
+                              </StatusBadge>
+                            </div>
+                          </td>
+                          <td className="py-4 px-4 text-sm text-muted-foreground">
+                            {new Date(order.createdAt).toLocaleDateString()}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Disputes Tab */}
+        <TabsContent value="disputes">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg flex items-center gap-2">
+                <AlertTriangle size={20} className="text-destructive" />
+                Disputed Orders ({disputedOrders.length})
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {disputedOrders.length === 0 ? (
+                <div className="text-center py-12">
+                  <CheckCircle
+                    className="mx-auto text-success mb-4"
+                    size={48}
+                  />
+                  <p className="text-muted-foreground">
+                    No disputes! All orders are clean.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {disputedOrders.map((order) => (
+                    <div
+                      key={order.id}
+                      className="p-4 border border-destructive/30 bg-destructive/5 rounded-xl"
+                    >
+                      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                        <div className="flex items-center gap-3">
+                          <AlertTriangle
+                            size={20}
+                            className="text-destructive"
+                          />
+                          <div>
+                            <p className="font-semibold text-foreground">
+                              Order #{order.id}
+                            </p>
+                            <p className="text-sm text-muted-foreground">
+                              {order.orderType.toUpperCase()} {order.quantity}{" "}
+                              {order.asset} @ ${order.price}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-4">
+                          <div className="text-right">
+                            <p className="text-sm text-muted-foreground">
+                              Total Value
+                            </p>
+                            <p className="font-semibold text-foreground">
+                              ${order.total.toLocaleString()}
+                            </p>
+                          </div>
+                          <button className="px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors">
+                            Resolve
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Analytics Tab */}
+        <TabsContent value="analytics">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg flex items-center gap-2">
+                <TrendingUp size={20} />
+                Volume Trend
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="h-80">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={volumeData}>
+                    <CartesianGrid
+                      strokeDasharray="3 3"
+                      className="stroke-muted"
+                    />
+                    <XAxis
+                      dataKey="date"
+                      tickFormatter={(value) =>
+                        new Date(value).toLocaleDateString("en-US", {
+                          month: "short",
+                          day: "numeric",
+                        })
+                      }
+                      className="text-muted-foreground text-xs"
+                    />
+                    <YAxis
+                      tickFormatter={(value) =>
+                        `$${(value / 1000000).toFixed(1)}M`
+                      }
+                      className="text-muted-foreground text-xs"
+                    />
+                    <Tooltip
+                      formatter={(value: number) => [
+                        `$${(value / 1000000).toFixed(2)}M`,
+                        "Volume",
+                      ]}
+                      contentStyle={{
+                        backgroundColor: "hsl(var(--card))",
+                        border: "1px solid hsl(var(--border))",
+                        borderRadius: "8px",
+                      }}
+                    />
+                    <Area
+                      type="monotone"
+                      dataKey="value"
+                      stroke="hsl(var(--primary))"
+                      fill="hsl(var(--primary) / 0.2)"
+                      strokeWidth={2}
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+
+      {/* Order Detail Modal */}
+      {showOrderDetail && selectedOrder && (
+        <OrderDetailModal
+          order={selectedOrder}
+          onClose={() => {
+            setShowOrderDetail(false);
+            setSelectedOrder(null);
+          }}
+        />
+      )}
+    </div>
+  );
+}
