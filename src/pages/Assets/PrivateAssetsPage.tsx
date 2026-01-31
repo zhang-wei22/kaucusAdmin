@@ -1,91 +1,111 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Lock, Search, Filter, Plus, Building2, Users, DollarSign, Calendar, Eye, FileText } from "lucide-react";
+import {
+  Lock,
+  Search,
+  Filter,
+  Plus,
+  Building2,
+  Users,
+  DollarSign,
+  Calendar,
+  Eye,
+  FileText,
+} from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { SideDrawer } from "@/components/ui/side-drawer";
 
 const mockPrivateAssets = [
-  { 
-    id: "PA001", 
-    name: "TechVentures Fund I", 
-    type: "Private Equity", 
+  {
+    id: "PA001",
+    name: "TechVentures Fund I",
+    type: "Private Equity",
     sponsor: "TechVentures Capital",
-    aum: 250000000, 
+    aum: 250000000,
     investors: 45,
     minInvestment: 100000,
-    status: "open", 
+    status: "open",
     vintage: 2024,
     targetReturn: "18-22%",
     lockupPeriod: "5 years",
     distributions: "Quarterly",
-    sector: "Technology"
+    sector: "Technology",
   },
-  { 
-    id: "PA002", 
-    name: "Africa Real Estate Trust", 
-    type: "Real Estate", 
+  {
+    id: "PA002",
+    name: "Africa Real Estate Trust",
+    type: "Real Estate",
     sponsor: "Continental Properties",
-    aum: 180000000, 
+    aum: 180000000,
     investors: 120,
     minInvestment: 50000,
-    status: "open", 
+    status: "open",
     vintage: 2023,
     targetReturn: "12-15%",
     lockupPeriod: "7 years",
     distributions: "Semi-Annual",
-    sector: "Real Estate"
+    sector: "Real Estate",
   },
-  { 
-    id: "PA003", 
-    name: "Renewable Energy LP", 
-    type: "Infrastructure", 
+  {
+    id: "PA003",
+    name: "Renewable Energy LP",
+    type: "Infrastructure",
     sponsor: "GreenPower Investments",
-    aum: 320000000, 
+    aum: 320000000,
     investors: 68,
     minInvestment: 250000,
-    status: "closed", 
+    status: "closed",
     vintage: 2022,
     targetReturn: "14-16%",
     lockupPeriod: "10 years",
     distributions: "Annual",
-    sector: "Energy"
+    sector: "Energy",
   },
-  { 
-    id: "PA004", 
-    name: "Healthcare Growth Fund", 
-    type: "Venture Capital", 
+  {
+    id: "PA004",
+    name: "Healthcare Growth Fund",
+    type: "Venture Capital",
     sponsor: "MedTech Partners",
-    aum: 75000000, 
+    aum: 75000000,
     investors: 32,
     minInvestment: 150000,
-    status: "fundraising", 
+    status: "fundraising",
     vintage: 2025,
     targetReturn: "25-30%",
     lockupPeriod: "8 years",
     distributions: "Upon Exit",
-    sector: "Healthcare"
+    sector: "Healthcare",
   },
 ];
 
 export default function PrivateAssetsPage() {
-  const [selectedAsset, setSelectedAsset] = useState<typeof mockPrivateAssets[0] | null>(null);
+  const [selectedAsset, setSelectedAsset] = useState<
+    (typeof mockPrivateAssets)[0] | null
+  >(null);
   const [searchTerm, setSearchTerm] = useState("");
 
   const stats = {
     total: mockPrivateAssets.length,
     totalAUM: mockPrivateAssets.reduce((sum, a) => sum + a.aum, 0),
     totalInvestors: mockPrivateAssets.reduce((sum, a) => sum + a.investors, 0),
-    openFunds: mockPrivateAssets.filter(a => a.status === "open" || a.status === "fundraising").length,
+    openFunds: mockPrivateAssets.filter(
+      (a) => a.status === "open" || a.status === "fundraising",
+    ).length,
   };
 
   const getStatusVariant = (status: string) => {
     switch (status) {
-      case "open": return "success";
-      case "fundraising": return "primary";
-      case "closed": return "muted";
-      case "liquidating": return "warning";
-      default: return "muted";
+      case "open":
+        return "success";
+      case "fundraising":
+        return "primary";
+      case "closed":
+        return "muted";
+      case "liquidating":
+        return "warning";
+      default:
+        return "muted";
     }
   };
 
@@ -94,7 +114,9 @@ export default function PrivateAssetsPage() {
       {/* Header */}
       <div className="space-y-4">
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Link to="/" className="hover:text-foreground transition-colors">Dashboard</Link>
+          <Link to="/" className="hover:text-foreground transition-colors">
+            Dashboard
+          </Link>
           <span>/</span>
           <span className="text-foreground">Assets & Listings</span>
           <span>/</span>
@@ -107,7 +129,9 @@ export default function PrivateAssetsPage() {
               <Lock className="text-primary" />
               Private Assets
             </h1>
-            <p className="text-muted-foreground mt-1">Manage private placements and alternative investments</p>
+            <p className="text-muted-foreground mt-1">
+              Manage private placements and alternative investments
+            </p>
           </div>
           <button className="flex items-center gap-2 px-4 py-2.5 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors">
             <Plus size={16} />
@@ -121,25 +145,33 @@ export default function PrivateAssetsPage() {
         <Card className="hover-lift">
           <CardContent className="p-4">
             <p className="text-sm text-muted-foreground">Total Funds</p>
-            <p className="text-2xl font-semibold text-foreground mt-1">{stats.total}</p>
+            <p className="text-2xl font-semibold text-foreground mt-1">
+              {stats.total}
+            </p>
           </CardContent>
         </Card>
         <Card className="hover-lift">
           <CardContent className="p-4">
             <p className="text-sm text-muted-foreground">Total AUM</p>
-            <p className="text-2xl font-semibold text-foreground mt-1">${(stats.totalAUM / 1000000).toFixed(0)}M</p>
+            <p className="text-2xl font-semibold text-foreground mt-1">
+              ${(stats.totalAUM / 1000000).toFixed(0)}M
+            </p>
           </CardContent>
         </Card>
         <Card className="hover-lift">
           <CardContent className="p-4">
             <p className="text-sm text-muted-foreground">Total Investors</p>
-            <p className="text-2xl font-semibold text-foreground mt-1">{stats.totalInvestors}</p>
+            <p className="text-2xl font-semibold text-foreground mt-1">
+              {stats.totalInvestors}
+            </p>
           </CardContent>
         </Card>
         <Card className="hover-lift">
           <CardContent className="p-4">
             <p className="text-sm text-muted-foreground">Open Funds</p>
-            <p className="text-2xl font-semibold text-success mt-1">{stats.openFunds}</p>
+            <p className="text-2xl font-semibold text-success mt-1">
+              {stats.openFunds}
+            </p>
           </CardContent>
         </Card>
       </div>
@@ -147,7 +179,10 @@ export default function PrivateAssetsPage() {
       {/* Search */}
       <div className="flex flex-col sm:flex-row gap-3">
         <div className="relative flex-1 max-w-md">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={18} />
+          <Search
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+            size={18}
+          />
           <input
             type="text"
             placeholder="Search private assets..."
@@ -165,8 +200,8 @@ export default function PrivateAssetsPage() {
       {/* Assets Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {mockPrivateAssets.map((asset) => (
-          <Card 
-            key={asset.id} 
+          <Card
+            key={asset.id}
             className="hover-lift cursor-pointer"
             onClick={() => setSelectedAsset(asset)}
           >
@@ -177,8 +212,12 @@ export default function PrivateAssetsPage() {
                     <Lock size={24} className="text-primary" />
                   </div>
                   <div>
-                    <h3 className="font-semibold text-foreground">{asset.name}</h3>
-                    <p className="text-sm text-muted-foreground">{asset.type} • {asset.sponsor}</p>
+                    <h3 className="font-semibold text-foreground">
+                      {asset.name}
+                    </h3>
+                    <p className="text-sm text-muted-foreground">
+                      {asset.type} • {asset.sponsor}
+                    </p>
                   </div>
                 </div>
                 <StatusBadge variant={getStatusVariant(asset.status)}>
@@ -189,15 +228,21 @@ export default function PrivateAssetsPage() {
               <div className="grid grid-cols-3 gap-4 pt-4 border-t border-border">
                 <div>
                   <p className="text-xs text-muted-foreground">AUM</p>
-                  <p className="text-sm font-semibold text-foreground">${(asset.aum / 1000000).toFixed(0)}M</p>
+                  <p className="text-sm font-semibold text-foreground">
+                    ${(asset.aum / 1000000).toFixed(0)}M
+                  </p>
                 </div>
                 <div>
                   <p className="text-xs text-muted-foreground">Investors</p>
-                  <p className="text-sm font-semibold text-foreground">{asset.investors}</p>
+                  <p className="text-sm font-semibold text-foreground">
+                    {asset.investors}
+                  </p>
                 </div>
                 <div>
                   <p className="text-xs text-muted-foreground">Target Return</p>
-                  <p className="text-sm font-semibold text-foreground">{asset.targetReturn}</p>
+                  <p className="text-sm font-semibold text-foreground">
+                    {asset.targetReturn}
+                  </p>
                 </div>
               </div>
             </CardContent>
@@ -219,7 +264,9 @@ export default function PrivateAssetsPage() {
                 <Lock size={32} className="text-primary" />
               </div>
               <div>
-                <h3 className="text-xl font-semibold text-foreground">{selectedAsset.name}</h3>
+                <h3 className="text-xl font-semibold text-foreground">
+                  {selectedAsset.name}
+                </h3>
                 <p className="text-muted-foreground">{selectedAsset.sponsor}</p>
               </div>
             </div>
@@ -230,28 +277,36 @@ export default function PrivateAssetsPage() {
                   <DollarSign size={14} />
                   <span className="text-sm">AUM</span>
                 </div>
-                <p className="text-lg font-semibold text-foreground">${(selectedAsset.aum / 1000000).toFixed(0)}M</p>
+                <p className="text-lg font-semibold text-foreground">
+                  ${(selectedAsset.aum / 1000000).toFixed(0)}M
+                </p>
               </div>
               <div className="p-4 bg-muted/50 rounded-lg">
                 <div className="flex items-center gap-2 text-muted-foreground mb-1">
                   <Users size={14} />
                   <span className="text-sm">Investors</span>
                 </div>
-                <p className="text-lg font-semibold text-foreground">{selectedAsset.investors}</p>
+                <p className="text-lg font-semibold text-foreground">
+                  {selectedAsset.investors}
+                </p>
               </div>
               <div className="p-4 bg-muted/50 rounded-lg">
                 <div className="flex items-center gap-2 text-muted-foreground mb-1">
                   <Calendar size={14} />
                   <span className="text-sm">Vintage</span>
                 </div>
-                <p className="text-lg font-semibold text-foreground">{selectedAsset.vintage}</p>
+                <p className="text-lg font-semibold text-foreground">
+                  {selectedAsset.vintage}
+                </p>
               </div>
               <div className="p-4 bg-muted/50 rounded-lg">
                 <div className="flex items-center gap-2 text-muted-foreground mb-1">
                   <Building2 size={14} />
                   <span className="text-sm">Sector</span>
                 </div>
-                <p className="text-lg font-semibold text-foreground">{selectedAsset.sector}</p>
+                <p className="text-lg font-semibold text-foreground">
+                  {selectedAsset.sector}
+                </p>
               </div>
             </div>
 
@@ -260,23 +315,33 @@ export default function PrivateAssetsPage() {
               <div className="space-y-2">
                 <div className="flex justify-between py-2 border-b border-border">
                   <span className="text-muted-foreground">Type</span>
-                  <span className="font-medium text-foreground">{selectedAsset.type}</span>
+                  <span className="font-medium text-foreground">
+                    {selectedAsset.type}
+                  </span>
                 </div>
                 <div className="flex justify-between py-2 border-b border-border">
                   <span className="text-muted-foreground">Target Return</span>
-                  <span className="font-medium text-foreground">{selectedAsset.targetReturn}</span>
+                  <span className="font-medium text-foreground">
+                    {selectedAsset.targetReturn}
+                  </span>
                 </div>
                 <div className="flex justify-between py-2 border-b border-border">
                   <span className="text-muted-foreground">Min Investment</span>
-                  <span className="font-medium text-foreground">${selectedAsset.minInvestment.toLocaleString()}</span>
+                  <span className="font-medium text-foreground">
+                    ${selectedAsset.minInvestment.toLocaleString()}
+                  </span>
                 </div>
                 <div className="flex justify-between py-2 border-b border-border">
                   <span className="text-muted-foreground">Lock-up Period</span>
-                  <span className="font-medium text-foreground">{selectedAsset.lockupPeriod}</span>
+                  <span className="font-medium text-foreground">
+                    {selectedAsset.lockupPeriod}
+                  </span>
                 </div>
                 <div className="flex justify-between py-2 border-b border-border">
                   <span className="text-muted-foreground">Distributions</span>
-                  <span className="font-medium text-foreground">{selectedAsset.distributions}</span>
+                  <span className="font-medium text-foreground">
+                    {selectedAsset.distributions}
+                  </span>
                 </div>
                 <div className="flex justify-between py-2 border-b border-border">
                   <span className="text-muted-foreground">Status</span>
