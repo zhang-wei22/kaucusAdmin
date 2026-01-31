@@ -19,6 +19,8 @@ import FinancialsPage from "./pages/Financials";
 import AdminGovernancePage from "./pages/AdminGovernance";
 import AuditPage from "./pages/Audit";
 import LoginPage from "./pages/Login";
+import ServicesPage from "./features/services/ui/Services";
+import ServicePlansPage from "./features/servicePlans/ui/ServicePlans";
 
 // Auth layout
 import Public from "./Layout/Public";
@@ -56,6 +58,12 @@ function App() {
 
         {/* All Users */}
         <Route path="/all-users" element={<AllUsersPage />} />
+
+        {/* Services */}
+        <Route path="/services" element={<ServicesPage />} />
+
+        {/*  Service Plans */}
+        <Route path="/service-plans/:id" element={<ServicePlansPage />} />
 
         {/* Licensing & Approvals */}
         <Route path="/licensing" element={<LicensingPage />} />
