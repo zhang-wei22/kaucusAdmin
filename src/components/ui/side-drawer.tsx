@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -8,7 +8,7 @@ interface SideDrawerProps {
   title?: string;
   subtitle?: string;
   children: React.ReactNode;
-  width?: "sm" | "md" | "lg" | "xl" | "2xl";
+  width?: "sm" | "md" | "lg" | "xl" | "2xl" | "3xl";
 }
 
 const widthClasses = {
@@ -17,6 +17,7 @@ const widthClasses = {
   lg: "max-w-lg",
   xl: "max-w-xl",
   "2xl": "max-w-2xl",
+  "3xl": "max-w-3xl",
 };
 
 export function SideDrawer({
@@ -27,13 +28,38 @@ export function SideDrawer({
   children,
   width = "lg",
 }: SideDrawerProps) {
-  if (!isOpen) return null;
+  const [isVisible, setIsVisible] = useState(false);
+  const [isAnimating, setIsAnimating] = useState(false);
+
+  useEffect(() => {
+    if (isOpen) {
+      setIsVisible(true);
+      // Small delay to ensure the element is in the DOM before animating
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          setIsAnimating(true);
+        });
+      });
+    } else {
+      setIsAnimating(false);
+      // Wait for animation to complete before hiding
+      const timer = setTimeout(() => {
+        setIsVisible(false);
+      }, 300);
+      return () => clearTimeout(timer);
+    }
+  }, [isOpen]);
+
+  if (!isVisible) return null;
 
   return (
     <>
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 transition-opacity"
+        className={cn(
+          "fixed inset-0 bg-black/40 backdrop-blur-sm z-50 transition-opacity duration-300",
+          isAnimating ? "opacity-100" : "opacity-0"
+        )}
         onClick={onClose}
       />
 
@@ -41,9 +67,9 @@ export function SideDrawer({
       <div
         className={cn(
           "fixed right-0 top-0 h-full bg-card border-l border-border z-50 shadow-2xl",
-          "w-full transform transition-transform duration-300 ease-out",
+          "w-full transition-transform duration-300 ease-out",
           widthClasses[width],
-          isOpen ? "translate-x-0" : "translate-x-full"
+          isAnimating ? "translate-x-0" : "translate-x-full"
         )}
       >
         {/* Header */}
