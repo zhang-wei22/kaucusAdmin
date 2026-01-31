@@ -18,6 +18,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusBadge, getStatusVariant } from "@/components/ui/status-badge";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { ConfirmationModal } from "@/components/ui/confirmation-modal";
+import { SideDrawer } from "@/components/ui/side-drawer";
 
 // Entity types for companies with multiple licenses
 interface EntityLicense {
@@ -240,6 +241,7 @@ export default function AllEntitiesPage() {
   );
   const [selectedDoc, setSelectedDoc] = useState<KycDocument | null>(null);
   const [showImagePreview, setShowImagePreview] = useState(false);
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
   // Approval modals
   const [showApproveModal, setShowApproveModal] = useState(false);
@@ -275,6 +277,16 @@ export default function AllEntitiesPage() {
     (acc, e) => acc + e.licenses.filter((l) => l.status === "approved").length,
     0
   );
+
+  const handleEntityClick = (entity: Entity) => {
+    setSelectedEntity(entity);
+    setSelectedLicense(entity.licenses[0] || null);
+    setIsDrawerOpen(true);
+  };
+
+  const handleCloseDrawer = () => {
+    setIsDrawerOpen(false);
+  };
 
   const handleDocumentClick = (doc: KycDocument) => {
     if (doc.type === "image") {
@@ -426,248 +438,233 @@ export default function AllEntitiesPage() {
         </button>
       </div>
 
-      {/* Main Content */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Entities List */}
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle className="text-lg">
-              Entities ({filteredEntities.length})
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {filteredEntities.length === 0 ? (
-              <div className="text-center py-12">
-                <Building2
-                  className="mx-auto text-muted-foreground mb-4"
-                  size={48}
-                />
-                <p className="text-muted-foreground">No entities found</p>
-              </div>
-            ) : (
-              <div className="space-y-4">
-                {filteredEntities.map((entity) => (
-                  <div
-                    key={entity.id}
-                    onClick={() => {
-                      setSelectedEntity(entity);
-                      setSelectedLicense(entity.licenses[0] || null);
-                    }}
-                    className={`p-4 border rounded-xl cursor-pointer transition-all ${
-                      selectedEntity?.id === entity.id
-                        ? "border-primary bg-primary/5"
-                        : "border-border hover:border-primary/50"
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="flex items-start gap-3">
-                        <div className="p-2 rounded-lg bg-primary/10">
-                          <Building2 size={20} className="text-primary" />
-                        </div>
-                        <div>
-                          <h3 className="font-semibold text-foreground">
-                            {entity.companyName}
-                          </h3>
-                          <p className="text-sm text-muted-foreground">
-                            {entity.companyId} • {entity.jurisdiction}
-                          </p>
-                        </div>
+      {/* Entities Grid */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg">
+            Entities ({filteredEntities.length})
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {filteredEntities.length === 0 ? (
+            <div className="text-center py-12">
+              <Building2
+                className="mx-auto text-muted-foreground mb-4"
+                size={48}
+              />
+              <p className="text-muted-foreground">No entities found</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+              {filteredEntities.map((entity) => (
+                <div
+                  key={entity.id}
+                  onClick={() => handleEntityClick(entity)}
+                  className="p-4 border border-border rounded-xl cursor-pointer transition-all hover:border-primary/50 hover:shadow-md"
+                >
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="flex items-start gap-3">
+                      <div className="p-2 rounded-lg bg-primary/10">
+                        <Building2 size={20} className="text-primary" />
                       </div>
-                      <Eye size={18} className="text-muted-foreground" />
+                      <div>
+                        <h3 className="font-semibold text-foreground">
+                          {entity.companyName}
+                        </h3>
+                        <p className="text-sm text-muted-foreground">
+                          {entity.companyId} • {entity.jurisdiction}
+                        </p>
+                      </div>
                     </div>
-
-                    {/* License Pills */}
-                    <div className="flex flex-wrap gap-2 mt-3">
-                      {entity.licenses.map((license) => (
-                        <div
-                          key={license.id}
-                          className={`flex items-center gap-1.5 px-2 py-1 rounded-full text-xs font-medium border ${
-                            license.status === "approved"
-                              ? "bg-success/10 text-success border-success/20"
-                              : license.status === "rejected"
-                              ? "bg-destructive/10 text-destructive border-destructive/20"
-                              : "bg-warning/10 text-warning border-warning/20"
-                          }`}
-                        >
-                          {getStatusIcon(license.status)}
-                          {getLicenseTypeLabel(license.licenseType)}
-                        </div>
-                      ))}
-                    </div>
+                    <Eye size={18} className="text-muted-foreground" />
                   </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
 
-        {/* Entity Detail Panel */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg">Entity Details</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {!selectedEntity ? (
-              <div className="text-center py-12">
-                <Building2
-                  className="mx-auto text-muted-foreground mb-4"
-                  size={48}
-                />
-                <p className="text-muted-foreground">
-                  Select an entity to view details
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-6">
-                {/* Company Info */}
-                <div className="space-y-3">
-                  <h3 className="font-medium text-foreground">
-                    Company Information
-                  </h3>
-                  <div className="space-y-2 text-sm">
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Name</span>
-                      <span className="font-medium">
-                        {selectedEntity.companyName}
-                      </span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Company ID</span>
-                      <span className="font-mono text-xs">
-                        {selectedEntity.companyId}
-                      </span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Email</span>
-                      <span className="font-medium truncate ml-2">
-                        {selectedEntity.email}
-                      </span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Jurisdiction</span>
-                      <span className="font-medium">
-                        {selectedEntity.jurisdiction}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* License Tabs */}
-                <div className="space-y-3">
-                  <h3 className="font-medium text-foreground">
-                    Licenses ({selectedEntity.licenses.length})
-                  </h3>
-                  <Tabs
-                    defaultValue={selectedEntity.licenses[0]?.id || ""}
-                    value={selectedLicense?.id || selectedEntity.licenses[0]?.id}
-                    onValueChange={(val) => {
-                      const license = selectedEntity.licenses.find(
-                        (l) => l.id === val
-                      );
-                      setSelectedLicense(license || null);
-                    }}
-                  >
-                    <TabsList className="w-full grid grid-cols-2 gap-1">
-                      {selectedEntity.licenses.map((license) => (
-                        <TabsTrigger
-                          key={license.id}
-                          value={license.id}
-                          className="text-xs"
-                        >
-                          {getLicenseTypeLabel(license.licenseType)}
-                        </TabsTrigger>
-                      ))}
-                    </TabsList>
-
-                    {selectedEntity.licenses.map((license) => (
-                      <TabsContent key={license.id} value={license.id}>
-                        <div className="space-y-4 pt-4">
-                          {/* License Status */}
-                          <div className="flex items-center justify-between">
-                            <span className="text-sm text-muted-foreground">
-                              Status
-                            </span>
-                            <StatusBadge
-                              variant={getStatusVariant(license.status)}
-                              dot
-                            >
-                              {license.status}
-                            </StatusBadge>
-                          </div>
-
-                          {/* KYC Documents */}
-                          <div className="space-y-2">
-                            <h4 className="text-sm font-medium text-foreground">
-                              KYC Documents
-                            </h4>
-                            {license.kycDocuments.map((doc) => (
-                              <div
-                                key={doc.id}
-                                className="flex items-center justify-between p-3 bg-muted/50 rounded-lg"
-                              >
-                                <div className="flex items-center gap-2">
-                                  {doc.type === "image" ? (
-                                    <ImageIcon
-                                      size={16}
-                                      className="text-primary"
-                                    />
-                                  ) : (
-                                    <FileText
-                                      size={16}
-                                      className="text-primary"
-                                    />
-                                  )}
-                                  <div>
-                                    <p className="text-sm font-medium">
-                                      {doc.name}
-                                    </p>
-                                    <p className="text-xs text-muted-foreground">
-                                      {doc.type.toUpperCase()}
-                                    </p>
-                                  </div>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                  <StatusBadge
-                                    variant={getStatusVariant(doc.status)}
-                                  >
-                                    {doc.status}
-                                  </StatusBadge>
-                                  <button
-                                    onClick={() => handleDocumentClick(doc)}
-                                    className="p-1.5 hover:bg-muted rounded-lg transition-colors"
-                                    title="View document"
-                                  >
-                                    <ExternalLink size={14} />
-                                  </button>
-                                  {doc.status === "pending" && (
-                                    <button
-                                      onClick={() => {
-                                        setDocToApprove(doc);
-                                        setShowApproveModal(true);
-                                      }}
-                                      className="px-2 py-1 bg-success text-success-foreground text-xs rounded-md hover:bg-success/90 transition-colors"
-                                    >
-                                      Approve
-                                    </button>
-                                  )}
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      </TabsContent>
+                  {/* License Pills */}
+                  <div className="flex flex-wrap gap-2 mt-3">
+                    {entity.licenses.map((license) => (
+                      <div
+                        key={license.id}
+                        className={`flex items-center gap-1.5 px-2 py-1 rounded-full text-xs font-medium border ${
+                          license.status === "approved"
+                            ? "bg-success/10 text-success border-success/20"
+                            : license.status === "rejected"
+                            ? "bg-destructive/10 text-destructive border-destructive/20"
+                            : "bg-warning/10 text-warning border-warning/20"
+                        }`}
+                      >
+                        {getStatusIcon(license.status)}
+                        {getLicenseTypeLabel(license.licenseType)}
+                      </div>
                     ))}
-                  </Tabs>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Entity Detail Side Drawer */}
+      <SideDrawer
+        isOpen={isDrawerOpen}
+        onClose={handleCloseDrawer}
+        title={selectedEntity?.companyName || "Entity Details"}
+        subtitle={selectedEntity?.companyId}
+        width="xl"
+      >
+        {selectedEntity && (
+          <div className="p-6 space-y-6">
+            {/* Company Info */}
+            <div className="space-y-3">
+              <h3 className="font-medium text-foreground">Company Information</h3>
+              <div className="grid grid-cols-2 gap-4 text-sm">
+                <div>
+                  <span className="text-muted-foreground">Email</span>
+                  <p className="font-medium mt-1">{selectedEntity.email}</p>
+                </div>
+                <div>
+                  <span className="text-muted-foreground">Phone</span>
+                  <p className="font-medium mt-1">{selectedEntity.phone}</p>
+                </div>
+                <div>
+                  <span className="text-muted-foreground">Jurisdiction</span>
+                  <p className="font-medium mt-1">{selectedEntity.jurisdiction}</p>
+                </div>
+                <div>
+                  <span className="text-muted-foreground">Registered</span>
+                  <p className="font-medium mt-1">{selectedEntity.registrationDate}</p>
                 </div>
               </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+            </div>
+
+            {/* License Tabs */}
+            <div className="space-y-3">
+              <h3 className="font-medium text-foreground">
+                Licenses ({selectedEntity.licenses.length})
+              </h3>
+              <Tabs
+                defaultValue={selectedEntity.licenses[0]?.id || ""}
+                value={selectedLicense?.id || selectedEntity.licenses[0]?.id}
+                onValueChange={(val) => {
+                  const license = selectedEntity.licenses.find(
+                    (l) => l.id === val
+                  );
+                  setSelectedLicense(license || null);
+                }}
+              >
+                <TabsList className="w-full flex flex-wrap gap-1">
+                  {selectedEntity.licenses.map((license) => (
+                    <TabsTrigger
+                      key={license.id}
+                      value={license.id}
+                      className="text-xs"
+                    >
+                      {getLicenseTypeLabel(license.licenseType)}
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
+
+                {selectedEntity.licenses.map((license) => (
+                  <TabsContent key={license.id} value={license.id}>
+                    <div className="space-y-4 pt-4">
+                      {/* License Status */}
+                      <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
+                        <span className="text-sm text-muted-foreground">
+                          Status
+                        </span>
+                        <StatusBadge
+                          variant={getStatusVariant(license.status)}
+                          dot
+                        >
+                          {license.status}
+                        </StatusBadge>
+                      </div>
+
+                      {/* License Dates */}
+                      <div className="grid grid-cols-2 gap-4 text-sm">
+                        <div>
+                          <span className="text-muted-foreground">Submitted</span>
+                          <p className="font-medium mt-1">{license.submittedDate}</p>
+                        </div>
+                        {license.reviewedDate && (
+                          <div>
+                            <span className="text-muted-foreground">Reviewed</span>
+                            <p className="font-medium mt-1">{license.reviewedDate}</p>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* KYC Documents */}
+                      <div className="space-y-2">
+                        <h4 className="text-sm font-medium text-foreground">
+                          KYC Documents
+                        </h4>
+                        {license.kycDocuments.map((doc) => (
+                          <div
+                            key={doc.id}
+                            className="flex items-center justify-between p-3 bg-muted/50 rounded-lg"
+                          >
+                            <div className="flex items-center gap-2">
+                              {doc.type === "image" ? (
+                                <ImageIcon
+                                  size={16}
+                                  className="text-primary"
+                                />
+                              ) : (
+                                <FileText
+                                  size={16}
+                                  className="text-primary"
+                                />
+                              )}
+                              <div>
+                                <p className="text-sm font-medium">
+                                  {doc.name}
+                                </p>
+                                <p className="text-xs text-muted-foreground">
+                                  {doc.type.toUpperCase()} • {doc.uploadedAt}
+                                </p>
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <StatusBadge
+                                variant={getStatusVariant(doc.status)}
+                              >
+                                {doc.status}
+                              </StatusBadge>
+                              <button
+                                onClick={() => handleDocumentClick(doc)}
+                                className="p-1.5 hover:bg-muted rounded-lg transition-colors"
+                                title="View document"
+                              >
+                                <ExternalLink size={14} />
+                              </button>
+                              {doc.status === "pending" && (
+                                <button
+                                  onClick={() => {
+                                    setDocToApprove(doc);
+                                    setShowApproveModal(true);
+                                  }}
+                                  className="px-2 py-1 bg-success text-success-foreground text-xs rounded-md hover:bg-success/90 transition-colors"
+                                >
+                                  Approve
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </TabsContent>
+                ))}
+              </Tabs>
+            </div>
+          </div>
+        )}
+      </SideDrawer>
 
       {/* Image Preview Modal */}
       {showImagePreview && selectedDoc && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 p-4">
           <div className="relative max-w-4xl w-full">
             <button
               onClick={() => {
