@@ -131,11 +131,36 @@ const webhooks: Webhook[] = [
 ];
 
 const recentRequests = [
-  { endpoint: "GET /v1/markets", status: 200, time: "45ms", timestamp: "2 secs ago" },
-  { endpoint: "POST /v1/orders", status: 201, time: "120ms", timestamp: "5 secs ago" },
-  { endpoint: "GET /v1/accounts", status: 200, time: "38ms", timestamp: "8 secs ago" },
-  { endpoint: "DELETE /v1/orders/123", status: 200, time: "89ms", timestamp: "12 secs ago" },
-  { endpoint: "GET /v1/trades", status: 500, time: "2100ms", timestamp: "15 secs ago" },
+  {
+    endpoint: "GET /v1/markets",
+    status: 200,
+    time: "45ms",
+    timestamp: "2 secs ago",
+  },
+  {
+    endpoint: "POST /v1/orders",
+    status: 201,
+    time: "120ms",
+    timestamp: "5 secs ago",
+  },
+  {
+    endpoint: "GET /v1/accounts",
+    status: 200,
+    time: "38ms",
+    timestamp: "8 secs ago",
+  },
+  {
+    endpoint: "DELETE /v1/orders/123",
+    status: 200,
+    time: "89ms",
+    timestamp: "12 secs ago",
+  },
+  {
+    endpoint: "GET /v1/trades",
+    status: 500,
+    time: "2100ms",
+    timestamp: "15 secs ago",
+  },
 ];
 
 export default function ApisWebhooks() {
@@ -144,9 +169,10 @@ export default function ApisWebhooks() {
   const [selectedWebhook, setSelectedWebhook] = useState<Webhook | null>(null);
   const [showSecret, setShowSecret] = useState<Record<string, boolean>>({});
   const [showDeleteModal, setShowDeleteModal] = useState(false);
-  const [itemToDelete, setItemToDelete] = useState<{ type: "api" | "webhook"; id: string } | null>(
-    null
-  );
+  const [itemToDelete, setItemToDelete] = useState<{
+    type: "api" | "webhook";
+    id: string;
+  } | null>(null);
 
   const toggleSecretVisibility = (id: string) => {
     setShowSecret((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -167,7 +193,9 @@ export default function ApisWebhooks() {
                 <Key size={20} className="text-primary" />
               </div>
               <div>
-                <p className="text-2xl font-bold text-foreground">{apiKeys.length}</p>
+                <p className="text-2xl font-bold text-foreground">
+                  {apiKeys.length}
+                </p>
                 <p className="text-sm text-muted-foreground">API Keys</p>
               </div>
             </div>
@@ -180,7 +208,9 @@ export default function ApisWebhooks() {
                 <Globe size={20} className="text-primary" />
               </div>
               <div>
-                <p className="text-2xl font-bold text-foreground">{webhooks.length}</p>
+                <p className="text-2xl font-bold text-foreground">
+                  {webhooks.length}
+                </p>
                 <p className="text-sm text-muted-foreground">Webhooks</p>
               </div>
             </div>
@@ -215,7 +245,11 @@ export default function ApisWebhooks() {
       </div>
 
       {/* Tabs */}
-      <Tabs defaultValue="api-keys" value={activeTab} onValueChange={setActiveTab}>
+      <Tabs
+        defaultValue="api-keys"
+        value={activeTab}
+        onValueChange={setActiveTab}
+      >
         <div className="flex items-center justify-between">
           <TabsList>
             <TabsTrigger value="api-keys">API Keys</TabsTrigger>
@@ -311,7 +345,11 @@ export default function ApisWebhooks() {
                         </td>
                         <td className="py-4 px-4">
                           <StatusBadge
-                            variant={apiKey.status === "active" ? "success" : "destructive"}
+                            variant={
+                              apiKey.status === "active"
+                                ? "success"
+                                : "destructive"
+                            }
                             dot
                           >
                             {apiKey.status}
@@ -323,7 +361,10 @@ export default function ApisWebhooks() {
                               onClick={() => setSelectedApiKey(apiKey)}
                               className="p-2 hover:bg-muted rounded-lg transition-colors"
                             >
-                              <Edit size={14} className="text-muted-foreground" />
+                              <Edit
+                                size={14}
+                                className="text-muted-foreground"
+                              />
                             </button>
                             <button
                               onClick={() => {
@@ -408,8 +449,8 @@ export default function ApisWebhooks() {
                               webhook.successRate >= 95
                                 ? "text-success"
                                 : webhook.successRate >= 80
-                                ? "text-warning"
-                                : "text-destructive"
+                                  ? "text-warning"
+                                  : "text-destructive"
                             }`}
                           >
                             {webhook.successRate}%
@@ -421,8 +462,8 @@ export default function ApisWebhooks() {
                               webhook.status === "active"
                                 ? "success"
                                 : webhook.status === "failing"
-                                ? "destructive"
-                                : "warning"
+                                  ? "destructive"
+                                  : "warning"
                             }
                             dot
                           >
@@ -432,17 +473,26 @@ export default function ApisWebhooks() {
                         <td className="py-4 px-4">
                           <div className="flex items-center gap-2">
                             <button className="p-2 hover:bg-muted rounded-lg transition-colors">
-                              <RefreshCw size={14} className="text-muted-foreground" />
+                              <RefreshCw
+                                size={14}
+                                className="text-muted-foreground"
+                              />
                             </button>
                             <button
                               onClick={() => setSelectedWebhook(webhook)}
                               className="p-2 hover:bg-muted rounded-lg transition-colors"
                             >
-                              <Edit size={14} className="text-muted-foreground" />
+                              <Edit
+                                size={14}
+                                className="text-muted-foreground"
+                              />
                             </button>
                             <button
                               onClick={() => {
-                                setItemToDelete({ type: "webhook", id: webhook.id });
+                                setItemToDelete({
+                                  type: "webhook",
+                                  id: webhook.id,
+                                });
                                 setShowDeleteModal(true);
                               }}
                               className="p-2 hover:bg-destructive/10 rounded-lg transition-colors"
@@ -484,7 +534,9 @@ export default function ApisWebhooks() {
                       ) : (
                         <XCircle size={16} className="text-destructive" />
                       )}
-                      <code className="text-sm font-medium">{req.endpoint}</code>
+                      <code className="text-sm font-medium">
+                        {req.endpoint}
+                      </code>
                     </div>
                     <div className="flex items-center gap-4 text-sm">
                       <span
@@ -495,7 +547,9 @@ export default function ApisWebhooks() {
                         {req.status}
                       </span>
                       <span className="text-muted-foreground">{req.time}</span>
-                      <span className="text-muted-foreground">{req.timestamp}</span>
+                      <span className="text-muted-foreground">
+                        {req.timestamp}
+                      </span>
                     </div>
                   </div>
                 ))}
@@ -517,7 +571,9 @@ export default function ApisWebhooks() {
           <div className="p-6 space-y-6">
             <div className="space-y-4">
               <div>
-                <label className="text-sm font-medium text-foreground">API Key</label>
+                <label className="text-sm font-medium text-foreground">
+                  API Key
+                </label>
                 <div className="flex items-center gap-2 mt-1 p-3 bg-muted rounded-lg">
                   <code className="flex-1 text-sm">{selectedApiKey.key}</code>
                   <button onClick={() => handleCopy(selectedApiKey.key)}>
@@ -528,7 +584,9 @@ export default function ApisWebhooks() {
 
               {selectedApiKey.secret && (
                 <div>
-                  <label className="text-sm font-medium text-foreground">Secret Key</label>
+                  <label className="text-sm font-medium text-foreground">
+                    Secret Key
+                  </label>
                   <div className="flex items-center gap-2 mt-1 p-3 bg-muted rounded-lg">
                     <code className="flex-1 text-sm">
                       {showSecret[selectedApiKey.id + "-detail"]
@@ -536,7 +594,9 @@ export default function ApisWebhooks() {
                         : "••••••••••••••••••••••••••••••••"}
                     </code>
                     <button
-                      onClick={() => toggleSecretVisibility(selectedApiKey.id + "-detail")}
+                      onClick={() =>
+                        toggleSecretVisibility(selectedApiKey.id + "-detail")
+                      }
                     >
                       {showSecret[selectedApiKey.id + "-detail"] ? (
                         <EyeOff size={14} className="text-muted-foreground" />
@@ -544,7 +604,9 @@ export default function ApisWebhooks() {
                         <Eye size={14} className="text-muted-foreground" />
                       )}
                     </button>
-                    <button onClick={() => handleCopy(selectedApiKey.secret || "")}>
+                    <button
+                      onClick={() => handleCopy(selectedApiKey.secret || "")}
+                    >
                       <Copy size={14} className="text-muted-foreground" />
                     </button>
                   </div>
@@ -554,16 +616,22 @@ export default function ApisWebhooks() {
               <div className="grid grid-cols-2 gap-4">
                 <div className="p-3 bg-muted/50 rounded-lg">
                   <p className="text-xs text-muted-foreground">Created</p>
-                  <p className="font-medium text-foreground">{selectedApiKey.createdAt}</p>
+                  <p className="font-medium text-foreground">
+                    {selectedApiKey.createdAt}
+                  </p>
                 </div>
                 <div className="p-3 bg-muted/50 rounded-lg">
                   <p className="text-xs text-muted-foreground">Last Used</p>
-                  <p className="font-medium text-foreground">{selectedApiKey.lastUsed}</p>
+                  <p className="font-medium text-foreground">
+                    {selectedApiKey.lastUsed}
+                  </p>
                 </div>
               </div>
 
               <div>
-                <label className="text-sm font-medium text-foreground">Permissions</label>
+                <label className="text-sm font-medium text-foreground">
+                  Permissions
+                </label>
                 <div className="flex flex-wrap gap-2 mt-2">
                   {selectedApiKey.permissions.map((perm) => (
                     <span
@@ -580,7 +648,9 @@ export default function ApisWebhooks() {
                 <CardContent className="p-4">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-sm text-muted-foreground">Today's Usage</p>
+                      <p className="text-sm text-muted-foreground">
+                        Today's Usage
+                      </p>
                       <p className="text-xl font-bold text-foreground">
                         {selectedApiKey.requestsToday.toLocaleString()}
                       </p>
@@ -628,9 +698,13 @@ export default function ApisWebhooks() {
           <div className="p-6 space-y-6">
             <div className="space-y-4">
               <div>
-                <label className="text-sm font-medium text-foreground">Endpoint URL</label>
+                <label className="text-sm font-medium text-foreground">
+                  Endpoint URL
+                </label>
                 <div className="flex items-center gap-2 mt-1 p-3 bg-muted rounded-lg">
-                  <code className="flex-1 text-sm truncate">{selectedWebhook.url}</code>
+                  <code className="flex-1 text-sm truncate">
+                    {selectedWebhook.url}
+                  </code>
                   <button onClick={() => handleCopy(selectedWebhook.url)}>
                     <Copy size={14} className="text-muted-foreground" />
                   </button>
@@ -638,14 +712,18 @@ export default function ApisWebhooks() {
               </div>
 
               <div>
-                <label className="text-sm font-medium text-foreground">Signing Secret</label>
+                <label className="text-sm font-medium text-foreground">
+                  Signing Secret
+                </label>
                 <div className="flex items-center gap-2 mt-1 p-3 bg-muted rounded-lg">
                   <code className="flex-1 text-sm">
                     {showSecret[selectedWebhook.id]
                       ? selectedWebhook.secret
                       : "••••••••••••••••"}
                   </code>
-                  <button onClick={() => toggleSecretVisibility(selectedWebhook.id)}>
+                  <button
+                    onClick={() => toggleSecretVisibility(selectedWebhook.id)}
+                  >
                     {showSecret[selectedWebhook.id] ? (
                       <EyeOff size={14} className="text-muted-foreground" />
                     ) : (
@@ -656,7 +734,9 @@ export default function ApisWebhooks() {
               </div>
 
               <div>
-                <label className="text-sm font-medium text-foreground">Subscribed Events</label>
+                <label className="text-sm font-medium text-foreground">
+                  Subscribed Events
+                </label>
                 <div className="flex flex-wrap gap-2 mt-2">
                   {selectedWebhook.events.map((event) => (
                     <span
@@ -677,16 +757,104 @@ export default function ApisWebhooks() {
                       selectedWebhook.successRate >= 95
                         ? "text-success"
                         : selectedWebhook.successRate >= 80
-                        ? "text-warning"
-                        : "text-destructive"
+                          ? "text-warning"
+                          : "text-destructive"
                     }`}
                   >
                     {selectedWebhook.successRate}%
                   </p>
                 </div>
                 <div className="p-3 bg-muted/50 rounded-lg">
-                  <p className="text-xs text-muted-foreground">Last Triggered</p>
-                  <p className="font-medium text-foreground">{selectedWebhook.lastTriggered}</p>
+                  <p className="text-xs text-muted-foreground">
+                    Last Triggered
+                  </p>
+                  <p className="font-medium text-foreground">
+                    {selectedWebhook.lastTriggered}
+                  
+      <SideDrawer
+        isOpen={!!selectedWebhook}
+        onClose={() => setSelectedWebhook(null)}
+        title={selectedWebhook?.name}
+        subtitle="Webhook Configuration"
+        width="lg"
+      >
+        {selectedWebhook && (
+          <div className="p-6 space-y-6">
+            <div className="space-y-4">
+              <div>
+                <label className="text-sm font-medium text-foreground">
+                  Endpoint URL
+                </label>
+                <div className="flex items-center gap-2 mt-1 p-3 bg-muted rounded-lg">
+                  <code className="flex-1 text-sm truncate">
+                    {selectedWebhook.url}
+                  </code>
+                  <button onClick={() => handleCopy(selectedWebhook.url)}>
+                    <Copy size={14} className="text-muted-foreground" />
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="text-sm font-medium text-foreground">
+                  Signing Secret
+                </label>
+                <div className="flex items-center gap-2 mt-1 p-3 bg-muted rounded-lg">
+                  <code className="flex-1 text-sm">
+                    {showSecret[selectedWebhook.id]
+                      ? selectedWebhook.secret
+                      : "••••••••••••••••"}
+                  </code>
+                  <button
+                    onClick={() => toggleSecretVisibility(selectedWebhook.id)}
+                  >
+                    {showSecret[selectedWebhook.id] ? (
+                      <EyeOff size={14} className="text-muted-foreground" />
+                    ) : (
+                      <Eye size={14} className="text-muted-foreground" />
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="text-sm font-medium text-foreground">
+                  Subscribed Events
+                </label>
+                <div className="flex flex-wrap gap-2 mt-2">
+                  {selectedWebhook.events.map((event) => (
+                    <span
+                      key={event}
+                      className="px-3 py-1.5 bg-accent text-accent-foreground rounded-lg text-sm"
+                    >
+                      {event}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="p-3 bg-muted/50 rounded-lg">
+                  <p className="text-xs text-muted-foreground">Success Rate</p>
+                  <p
+                    className={`font-bold text-xl ${
+                      selectedWebhook.successRate >= 95
+                        ? "text-success"
+                        : selectedWebhook.successRate >= 80
+                          ? "text-warning"
+                          : "text-destructive"
+                    }`}
+                  >
+                    {selectedWebhook.successRate}%
+                  </p>
+                </div>
+                <div className="p-3 bg-muted/50 rounded-lg">
+                  <p className="text-xs text-muted-foreground">
+                    Last Triggered
+                  </p>
+                  <p className="font-medium text-foreground">
+                    {selectedWebhook.lastTriggered}
+                  </p>
                 </div>
               </div>
             </div>
