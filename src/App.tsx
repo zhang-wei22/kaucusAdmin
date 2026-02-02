@@ -22,6 +22,10 @@ import LoginPage from "./pages/Login";
 
 // Auth layout
 import Public from "./Layout/Public";
+import Broadcasts from "./Dashboard/Broadcasts";
+import TeamManagement from "./Dashboard/TeamManagement";
+import BlockchainComponent from "./Dashboard/Blockchain";
+import FeesSchedule from "./Dashboard/FeesSchedule";
 
 function App() {
   return (
@@ -91,6 +95,13 @@ function App() {
         {/* Audit & Logs */}
         <Route path="/audit" element={<AuditPage />} />
         <Route path="/audit/:category" element={<AuditPage />} />
+
+        {/* Settings */}
+        <Route path="/settings/broadcast" element={<Broadcasts />} />
+        <Route path="/settings/team-management" element={<TeamManagement />} />
+        <Route path="/settings/blockchain" element={<BlockchainComponent />} />
+        <Route path="/settings/fees-schedule" element={<FeesSchedule
+         />} />
       </Route>
 
       {/* Public Routes */}
