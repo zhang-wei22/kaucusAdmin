@@ -36,31 +36,31 @@ const statusConfig: Record<
   string,
   { label: string; icon: React.ElementType; color: string }
 > = {
-  pending: {
-    label: "Pending",
-    icon: Clock,
-    color: "bg-warning/10 text-warning",
-  },
-  "under-review": {
-    label: "Under Review",
-    icon: Eye,
-    color: "bg-primary/10 text-primary",
-  },
+  // "under-review": {
+  //   label: "Under Review",
+  //   icon: Eye,
+  //   color: "bg-primary/10 text-primary",
+  // },
   approved: {
     label: "Approved",
     icon: CheckCircle,
     color: "bg-success/10 text-success",
+  },
+   pending: {
+    label: "Pending",
+    icon: Clock,
+    color: "bg-warning/10 text-warning",
   },
   rejected: {
     label: "Rejected",
     icon: XCircle,
     color: "bg-destructive/10 text-destructive",
   },
-  suspended: {
-    label: "Suspended",
-    icon: AlertCircle,
-    color: "bg-muted text-muted-foreground",
-  },
+  // suspended: {
+  //   label: "Suspended",
+  //   icon: AlertCircle,
+  //   color: "bg-muted text-muted-foreground",
+  // },
 };
 
 interface KycData {
@@ -126,6 +126,10 @@ export default function LicensingPage() {
       if (kycResponse) {
         setKycData(kycResponse);
       }
+
+      kycResponse.forEach((kyc) => {
+        console.log("KYC Data:", kyc.verification_status);
+      });
 
       // Also fetch mock applications for fallback
       const mockData = await mockApi.getLicenseApplications(apiStatus);
@@ -292,7 +296,7 @@ export default function LicensingPage() {
           </div>
 
           {/* View Toggle */}
-          <div className="flex items-center gap-2 bg-muted p-1 rounded-lg">
+          {/* <div className="flex items-center gap-2 bg-muted p-1 rounded-lg">
             <button
               onClick={() => setViewMode("kyc")}
               className={`px-4 py-2 text-sm font-medium rounded-md transition-colors ${
@@ -314,6 +318,7 @@ export default function LicensingPage() {
               Mock Data
             </button>
           </div>
+           */}
         </div>
       </div>
 

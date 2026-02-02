@@ -29,3 +29,11 @@ dist-ssr
 .cursorindexingignore
 .specstory/
 AGENTS.md
+guides
+.kiro
+
+
+# Original files
+src/pages/AllUsers/index.Old.tsx
+src/lib/mock-data.Old.ts
+src/entities/user/lib/transformers.Old.ts

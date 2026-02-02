@@ -19,6 +19,7 @@ import {
   X,
   LogOut,
   Settings,
+  Briefcase,
 } from "lucide-react";
 
 interface NavItemProps {
@@ -226,12 +227,21 @@ export default function AdminSidebar({
             />
           </NavItem>
 
-          {/* All Users */}
+          {/* All Entities */}
           <NavItem
             icon={Users}
-            label="All Users"
-            href="/all-users"
-            isActive={isActive("/all-users")}
+            label="All Entities"
+            href="/all-entities"
+            isActive={isActive("/all-entities")}
+            isCollapsed={isCollapsed}
+          />
+
+          {/* Services */}
+          <NavItem
+            icon={Briefcase}
+            label="Services"
+            href="/services"
+            isActive={isActive("/services")}
             isCollapsed={isCollapsed}
           />
 
@@ -244,29 +254,19 @@ export default function AdminSidebar({
             defaultOpen={isGroupActive(["/licensing"])}
           >
             <SubNavItem
-              label="Pending"
-              href="/licensing/pending"
-              isActive={isActive("/licensing/pending")}
-            />
-            <SubNavItem
-              label="Under Review"
-              href="/licensing/under-review"
-              isActive={isActive("/licensing/under-review")}
-            />
-            <SubNavItem
               label="Approved"
               href="/licensing/approved"
               isActive={isActive("/licensing/approved")}
             />
             <SubNavItem
+              label="Pending"
+              href="/licensing/pending"
+              isActive={isActive("/licensing/pending")}
+            />
+            <SubNavItem
               label="Rejected"
               href="/licensing/rejected"
               isActive={isActive("/licensing/rejected")}
-            />
-            <SubNavItem
-              label="Suspended/Expired"
-              href="/licensing/suspended"
-              isActive={isActive("/licensing/suspended")}
             />
           </NavItem>
 
