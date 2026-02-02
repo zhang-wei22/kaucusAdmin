@@ -25,7 +25,7 @@ export default function UpdateServicePlanModal({
     try {
       await UPDATE_SERVICE_PLAN_STATUS({
         plan_id: planId,
-        status: name,
+        status: true, // API expects boolean for status toggle
       });
       onUpdated();
       onClose();

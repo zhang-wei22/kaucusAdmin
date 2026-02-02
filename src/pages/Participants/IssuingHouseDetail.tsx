@@ -16,7 +16,12 @@ import {
   CheckCircle,
   PauseCircle,
   PlayCircle,
+  Eye,
+  XCircle,
+  Briefcase,
+  Globe,
 } from "lucide-react";
+import OfferDetailModal from "./components/OfferDetailModal";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   StatusBadge,
@@ -54,6 +59,8 @@ export default function IssuingHouseDetailPage() {
 
   // Modal states
   const [showApproveModal, setShowApproveModal] = useState(false);
+  const [showDeclineModal, setShowDeclineModal] = useState(false);
+  const [showOfferDetail, setShowOfferDetail] = useState(false);
   const [selectedOffer, setSelectedOffer] = useState<IssuingHouseOffer | null>(
     null,
   );
@@ -109,9 +116,30 @@ export default function IssuingHouseDetailPage() {
         "success",
       );
       setShowApproveModal(false);
+      setShowOfferDetail(false);
       setSelectedOffer(null);
     } catch (error) {
       addNotification("Failed to approve offer", "error");
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  const handleDeclineOffer = async () => {
+    if (!selectedOffer) return;
+
+    setIsProcessing(true);
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      addNotification(
+        `Declined offer: ${selectedOffer.name}`,
+        "success",
+      );
+      setShowDeclineModal(false);
+      setShowOfferDetail(false);
+      setSelectedOffer(null);
+    } catch (error) {
+      addNotification("Failed to decline offer", "error");
     } finally {
       setIsProcessing(false);
     }
@@ -315,6 +343,119 @@ export default function IssuingHouseDetailPage() {
           <TabsTrigger value="analytics">Analytics</TabsTrigger>
         </TabsList>
 
+        {/* Overview Tab - Enhanced */}
+        <TabsContent value="overview">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Contact Info */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg">Contact Information</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex items-center gap-3">
+                  <Mail size={18} className="text-muted-foreground" />
+                  <span className="text-sm">{entity.contactEmail}</span>
+                </div>
+                <div className="flex items-center gap-3">
+                  <Phone size={18} className="text-muted-foreground" />
+                  <span className="text-sm">{entity.contactPhone}</span>
+                </div>
+                <div className="flex items-center gap-3">
+                  <MapPin size={18} className="text-muted-foreground" />
+                  <span className="text-sm">{entity.address}</span>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Business Overview */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <Briefcase size={20} />
+                  Business Overview
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="p-3 bg-muted/50 rounded-lg">
+                    <p className="text-xs text-muted-foreground mb-1">Total Offers</p>
+                    <p className="text-xl font-bold text-foreground">{offers.length}</p>
+                  </div>
+                  <div className="p-3 bg-muted/50 rounded-lg">
+                    <p className="text-xs text-muted-foreground mb-1">Success Rate</p>
+                    <p className="text-xl font-bold text-success">
+                      {offers.length > 0 ? ((completedOffers.length / offers.length) * 100).toFixed(0) : 0}%
+                    </p>
+                  </div>
+                  <div className="p-3 bg-muted/50 rounded-lg">
+                    <p className="text-xs text-muted-foreground mb-1">Avg Raise</p>
+                    <p className="text-xl font-bold text-foreground">
+                      ${offers.length > 0 ? (totalVolume / offers.length / 1000000).toFixed(1) : 0}M
+                    </p>
+                  </div>
+                  <div className="p-3 bg-muted/50 rounded-lg">
+                    <p className="text-xs text-muted-foreground mb-1">Underwriters</p>
+                    <p className="text-xl font-bold text-foreground">{uniqueUnderwriters.length}</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Volume Chart */}
+            <Card className="lg:col-span-2">
+              <CardHeader>
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <BarChart3 size={20} />
+                  Volume by Date
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="h-48">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={volumeData}>
+                      <CartesianGrid
+                        strokeDasharray="3 3"
+                        className="stroke-muted"
+                      />
+                      <XAxis
+                        dataKey="date"
+                        tickFormatter={(value) =>
+                          new Date(value).toLocaleDateString("en-US", {
+                            day: "numeric",
+                          })
+                        }
+                        className="text-muted-foreground text-xs"
+                      />
+                      <YAxis
+                        tickFormatter={(value) =>
+                          `$${(value / 1000000).toFixed(1)}M`
+                        }
+                        className="text-muted-foreground text-xs"
+                      />
+                      <Tooltip
+                        formatter={(value: number) => [
+                          `$${(value / 1000000).toFixed(2)}M`,
+                          "Volume",
+                        ]}
+                        contentStyle={{
+                          backgroundColor: "hsl(var(--card))",
+                          border: "1px solid hsl(var(--border))",
+                          borderRadius: "8px",
+                        }}
+                      />
+                      <Bar
+                        dataKey="value"
+                        fill="hsl(var(--primary))"
+                        radius={[4, 4, 0, 0]}
+                      />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+
         {/* Overview Tab */}
         <TabsContent value="overview">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -394,7 +535,6 @@ export default function IssuingHouseDetailPage() {
           </div>
         </TabsContent>
 
-        {/* Offers Tab */}
         <TabsContent value="offers">
           <Card>
             <CardHeader>
@@ -416,7 +556,11 @@ export default function IssuingHouseDetailPage() {
                   {offers.map((offer) => (
                     <div
                       key={offer.id}
-                      className="p-4 border border-border rounded-xl hover:border-primary/50 transition-colors"
+                      className="p-4 border border-border rounded-xl hover:border-primary/50 transition-colors cursor-pointer"
+                      onClick={() => {
+                        setSelectedOffer(offer);
+                        setShowOfferDetail(true);
+                      }}
                     >
                       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                         <div className="flex items-start gap-3">
@@ -453,17 +597,16 @@ export default function IssuingHouseDetailPage() {
                             {offer.status}
                           </StatusBadge>
 
-                          {offer.status === "pending" && (
-                            <button
-                              onClick={() => {
-                                setSelectedOffer(offer);
-                                setShowApproveModal(true);
-                              }}
-                              className="px-3 py-1.5 bg-success text-success-foreground rounded-lg text-sm font-medium hover:bg-success/90 transition-colors"
-                            >
-                              Approve
-                            </button>
-                          )}
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSelectedOffer(offer);
+                              setShowOfferDetail(true);
+                            }}
+                            className="p-2 hover:bg-muted rounded-lg transition-colors"
+                          >
+                            <Eye size={16} className="text-muted-foreground" />
+                          </button>
                         </div>
                       </div>
 
@@ -630,6 +773,37 @@ export default function IssuingHouseDetailPage() {
         confirmText="Approve Offer"
         isLoading={isProcessing}
       />
+
+      {/* Decline Offer Modal */}
+      <ConfirmationModal
+        isOpen={showDeclineModal}
+        onClose={() => setShowDeclineModal(false)}
+        onConfirm={handleDeclineOffer}
+        title="Decline Offer"
+        message={`Are you sure you want to decline the offer "${selectedOffer?.name}"? This action cannot be undone.`}
+        type="reject"
+        confirmText="Decline Offer"
+        isLoading={isProcessing}
+      />
+
+      {/* Offer Detail Modal */}
+      {showOfferDetail && selectedOffer && (
+        <OfferDetailModal
+          offer={selectedOffer}
+          onClose={() => {
+            setShowOfferDetail(false);
+            setSelectedOffer(null);
+          }}
+          onApprove={() => {
+            setShowOfferDetail(false);
+            setShowApproveModal(true);
+          }}
+          onDecline={() => {
+            setShowOfferDetail(false);
+            setShowDeclineModal(true);
+          }}
+        />
+      )}
     </div>
   );
 }

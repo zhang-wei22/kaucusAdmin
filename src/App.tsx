@@ -9,18 +9,53 @@ import BrokerDetailPage from "./pages/Participants/BrokerDetail";
 import IssuingHouseDetailPage from "./pages/Participants/IssuingHouseDetail";
 import DealerDetailPage from "./pages/Participants/DealerDetail";
 import MarketMakerDetailPage from "./pages/Participants/MarketMakerDetail";
-import AllUsersPage from "./pages/AllUsers";
+import AllEntitiesPage from "./pages/AllEntities";
 import LicensingPage from "./pages/Licensing";
-import MarketsPage from "./pages/Markets";
-import AssetsPage from "./pages/Assets";
-import InfrastructurePage from "./pages/Infrastructure";
-import CompliancePage from "./pages/Compliance";
-import FinancialsPage from "./pages/Financials";
-import AdminGovernancePage from "./pages/AdminGovernance";
-import AuditPage from "./pages/Audit";
 import LoginPage from "./pages/Login";
 import ServicesPage from "./features/services/ui/Services";
 import ServicePlansPage from "./features/servicePlans/ui/ServicePlans";
+
+// Markets Pages
+import PrimaryMarketPage from "./pages/Markets/PrimaryMarketPage";
+import SecondaryMarketPage from "./pages/Markets/SecondaryMarketPage";
+import PrivateMarketPage from "./pages/Markets/PrivateMarketPage";
+
+// Assets Pages
+import AssetRegistryPage from "./pages/Assets/AssetRegistryPage";
+import IPOListingsPage from "./pages/Assets/IPOListingsPage";
+import PrivateAssetsPage from "./pages/Assets/PrivateAssetsPage";
+import CorporateActionsPage from "./pages/Assets/CorporateActionsPage";
+
+// Infrastructure Pages
+import SystemHealthPage from "./pages/Infrastructure/SystemHealthPage";
+import MatchingEnginePage from "./pages/Infrastructure/MatchingEnginePage";
+import WalletsTreasuryPage from "./pages/Infrastructure/WalletsTreasuryPage";
+import SettlementPage from "./pages/Infrastructure/SettlementPage";
+import ApisWebhooksPage from "./pages/Infrastructure/ApisWebhooksPage";
+
+// Compliance Pages
+import DocumentVaultPage from "./pages/Compliance/DocumentVaultPage";
+import ExpiringLicensesPage from "./pages/Compliance/ExpiringLicensesPage";
+import JurisdictionRulesPage from "./pages/Compliance/JurisdictionRulesPage";
+import RiskFlagsPage from "./pages/Compliance/RiskFlagsPage";
+
+// Financials Pages
+import PlatformFeesPage from "./pages/Financials/PlatformFeesPage";
+import BrokerFeesPage from "./pages/Financials/BrokerFeesPage";
+import SettlementsPage from "./pages/Financials/SettlementsPage";
+import PayoutsPage from "./pages/Financials/PayoutsPage";
+
+// Admin & Governance Pages
+import AdminUsersPage from "./pages/AdminGovernance/AdminUsersPage";
+import RolesPermissionsPage from "./pages/AdminGovernance/RolesPermissionsPage";
+import ApprovalPoliciesPage from "./pages/AdminGovernance/ApprovalPoliciesPage";
+import SystemControlsPage from "./pages/AdminGovernance/SystemControlsPage";
+
+// Audit Pages
+import AdminActionsPage from "./pages/Audit/AdminActionsPage";
+import LicenseDecisionsPage from "./pages/Audit/LicenseDecisionsPage";
+import DocumentAccessPage from "./pages/Audit/DocumentAccessPage";
+import SystemEventsPage from "./pages/Audit/SystemEventsPage";
 
 // Auth layout
 import Public from "./Layout/Public";
@@ -37,8 +72,6 @@ function App() {
         {/* Participants */}
         <Route path="/participants" element={<ParticipantsPage />} />
         <Route path="/participants/:type" element={<ParticipantsPage />} />
-
-        {/* Participant Detail Pages */}
         <Route
           path="/participants/brokers/:id"
           element={<BrokerDetailPage />}
@@ -57,12 +90,10 @@ function App() {
         />
 
         {/* All Users */}
-        <Route path="/all-users" element={<AllUsersPage />} />
+        <Route path="/all-entities" element={<AllEntitiesPage />} />
 
         {/* Services */}
         <Route path="/services" element={<ServicesPage />} />
-
-        {/*  Service Plans */}
         <Route path="/service-plans/:id" element={<ServicePlansPage />} />
 
         {/* Licensing & Approvals */}
@@ -70,35 +101,71 @@ function App() {
         <Route path="/licensing/:status" element={<LicensingPage />} />
 
         {/* Markets */}
-        <Route path="/markets" element={<MarketsPage />} />
-        <Route path="/markets/:type" element={<MarketsPage />} />
+        <Route path="/markets" element={<PrimaryMarketPage />} />
+        <Route path="/markets/primary" element={<PrimaryMarketPage />} />
+        <Route path="/markets/secondary" element={<SecondaryMarketPage />} />
+        <Route path="/markets/private" element={<PrivateMarketPage />} />
 
         {/* Assets & Listings */}
-        <Route path="/assets" element={<AssetsPage />} />
-        <Route path="/assets/:category" element={<AssetsPage />} />
-
-        {/* Infrastructure */}
-        <Route path="/infrastructure" element={<InfrastructurePage />} />
+        <Route path="/assets" element={<AssetRegistryPage />} />
+        <Route path="/assets/registry" element={<AssetRegistryPage />} />
+        <Route path="/assets/ipo" element={<IPOListingsPage />} />
+        <Route path="/assets/private" element={<PrivateAssetsPage />} />
         <Route
-          path="/infrastructure/:section"
-          element={<InfrastructurePage />}
+          path="/assets/corporate-actions"
+          element={<CorporateActionsPage />}
         />
 
+        {/* Infrastructure */}
+        <Route path="/infrastructure" element={<SystemHealthPage />} />
+        <Route path="/infrastructure/health" element={<SystemHealthPage />} />
+        <Route
+          path="/infrastructure/matching-engine"
+          element={<MatchingEnginePage />}
+        />
+        <Route
+          path="/infrastructure/wallets"
+          element={<WalletsTreasuryPage />}
+        />
+        <Route path="/infrastructure/settlement" element={<SettlementPage />} />
+        <Route path="/infrastructure/apis" element={<ApisWebhooksPage />} />
+
         {/* Compliance & Risk */}
-        <Route path="/compliance" element={<CompliancePage />} />
-        <Route path="/compliance/:section" element={<CompliancePage />} />
+        <Route path="/compliance" element={<DocumentVaultPage />} />
+        <Route path="/compliance/documents" element={<DocumentVaultPage />} />
+        <Route path="/compliance/expiring" element={<ExpiringLicensesPage />} />
+        <Route
+          path="/compliance/jurisdictions"
+          element={<JurisdictionRulesPage />}
+        />
+        <Route path="/compliance/risks" element={<RiskFlagsPage />} />
 
         {/* Financials */}
-        <Route path="/financials" element={<FinancialsPage />} />
-        <Route path="/financials/:section" element={<FinancialsPage />} />
+        <Route path="/financials" element={<PlatformFeesPage />} />
+        <Route
+          path="/financials/platform-fees"
+          element={<PlatformFeesPage />}
+        />
+        <Route path="/financials/broker-fees" element={<BrokerFeesPage />} />
+        <Route path="/financials/settlements" element={<SettlementsPage />} />
+        <Route path="/financials/payouts" element={<PayoutsPage />} />
 
         {/* Admin & Governance */}
-        <Route path="/admin" element={<AdminGovernancePage />} />
-        <Route path="/admin/:section" element={<AdminGovernancePage />} />
+        <Route path="/admin" element={<AdminUsersPage />} />
+        <Route path="/admin/users" element={<AdminUsersPage />} />
+        <Route path="/admin/roles" element={<RolesPermissionsPage />} />
+        <Route path="/admin/policies" element={<ApprovalPoliciesPage />} />
+        <Route path="/admin/controls" element={<SystemControlsPage />} />
 
         {/* Audit & Logs */}
-        <Route path="/audit" element={<AuditPage />} />
-        <Route path="/audit/:category" element={<AuditPage />} />
+        <Route path="/audit" element={<AdminActionsPage />} />
+        <Route path="/audit/admin-actions" element={<AdminActionsPage />} />
+        <Route
+          path="/audit/license-decisions"
+          element={<LicenseDecisionsPage />}
+        />
+        <Route path="/audit/document-access" element={<DocumentAccessPage />} />
+        <Route path="/audit/system-events" element={<SystemEventsPage />} />
       </Route>
 
       {/* Public Routes */}

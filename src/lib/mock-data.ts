@@ -68,7 +68,7 @@ export interface BrokerService {
   serviceName: string;
   serviceDescription: string;
   planName: string;
-  status: "active" | "inactive" | "suspended" | "expired";
+  status: "active" | "inactive" | "suspended" | "expired" | "pending";
   startedAt: string;
   expiresAt: string;
 }
