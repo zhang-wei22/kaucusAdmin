@@ -111,7 +111,9 @@ const privateDeals: PrivateDeal[] = [
 export default function PrivateMarket() {
   const [selectedDeal, setSelectedDeal] = useState<PrivateDeal | null>(null);
   const [showApprovalModal, setShowApprovalModal] = useState(false);
-  const [approvalAction, setApprovalAction] = useState<"approve" | "reject">("approve");
+  const [approvalAction, setApprovalAction] = useState<"approve" | "reject">(
+    "approve",
+  );
 
   const openDeals = privateDeals.filter((d) => d.status === "open").length;
   const totalRaised = 37.65; // Millions
@@ -150,7 +152,9 @@ export default function PrivateMarket() {
                 <Lock size={20} className="text-primary" />
               </div>
               <div>
-                <p className="text-2xl font-bold text-foreground">{privateDeals.length}</p>
+                <p className="text-2xl font-bold text-foreground">
+                  {privateDeals.length}
+                </p>
                 <p className="text-sm text-muted-foreground">Total Deals</p>
               </div>
             </div>
@@ -163,7 +167,9 @@ export default function PrivateMarket() {
                 <Clock size={20} className="text-success" />
               </div>
               <div>
-                <p className="text-2xl font-bold text-foreground">{openDeals}</p>
+                <p className="text-2xl font-bold text-foreground">
+                  {openDeals}
+                </p>
                 <p className="text-sm text-muted-foreground">Open Deals</p>
               </div>
             </div>
@@ -176,7 +182,9 @@ export default function PrivateMarket() {
                 <DollarSign size={20} className="text-primary" />
               </div>
               <div>
-                <p className="text-2xl font-bold text-foreground">${totalRaised}M</p>
+                <p className="text-2xl font-bold text-foreground">
+                  ${totalRaised}M
+                </p>
                 <p className="text-sm text-muted-foreground">Total Raised</p>
               </div>
             </div>
@@ -189,7 +197,9 @@ export default function PrivateMarket() {
                 <Users size={20} className="text-warning" />
               </div>
               <div>
-                <p className="text-2xl font-bold text-foreground">{totalInvestors}</p>
+                <p className="text-2xl font-bold text-foreground">
+                  {totalInvestors}
+                </p>
                 <p className="text-sm text-muted-foreground">Total Investors</p>
               </div>
             </div>
@@ -212,8 +222,12 @@ export default function PrivateMarket() {
                     <Building2 size={18} className="text-primary" />
                   </div>
                   <div>
-                    <h3 className="font-semibold text-foreground">{deal.dealName}</h3>
-                    <p className="text-xs text-muted-foreground">{deal.issuer}</p>
+                    <h3 className="font-semibold text-foreground">
+                      {deal.dealName}
+                    </h3>
+                    <p className="text-xs text-muted-foreground">
+                      {deal.issuer}
+                    </p>
                   </div>
                 </div>
                 <StatusBadge
@@ -221,10 +235,10 @@ export default function PrivateMarket() {
                     deal.status === "open"
                       ? "success"
                       : deal.status === "closing"
-                      ? "warning"
-                      : deal.status === "pending_approval"
-                      ? "info"
-                      : "muted"
+                        ? "warning"
+                        : deal.status === "pending_approval"
+                          ? "info"
+                          : "muted"
                   }
                 >
                   {deal.status.replace("_", " ")}
@@ -234,7 +248,9 @@ export default function PrivateMarket() {
               <div className="space-y-3">
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-muted-foreground">Target</span>
-                  <span className="font-medium text-foreground">{deal.targetAmount}</span>
+                  <span className="font-medium text-foreground">
+                    {deal.targetAmount}
+                  </span>
                 </div>
 
                 {/* Progress Bar */}
@@ -242,14 +258,22 @@ export default function PrivateMarket() {
                   <div className="h-2 bg-muted rounded-full overflow-hidden">
                     <div
                       className="h-full bg-primary rounded-full transition-all"
-                      style={{ width: `${getProgress(deal.raisedAmount, deal.targetAmount)}%` }}
+                      style={{
+                        width: `${getProgress(deal.raisedAmount, deal.targetAmount)}%`,
+                      }}
                     />
                   </div>
                   <div className="flex items-center justify-between text-xs">
                     <span className="text-muted-foreground">
-                      {getProgress(deal.raisedAmount, deal.targetAmount).toFixed(0)}% funded
+                      {getProgress(
+                        deal.raisedAmount,
+                        deal.targetAmount,
+                      ).toFixed(0)}
+                      % funded
                     </span>
-                    <span className="text-muted-foreground">{deal.raisedAmount}</span>
+                    <span className="text-muted-foreground">
+                      {deal.raisedAmount}
+                    </span>
                   </div>
                 </div>
 
@@ -286,7 +310,9 @@ export default function PrivateMarket() {
                 <div className="flex items-center justify-between mb-3">
                   <div>
                     <p className="text-sm text-muted-foreground">Raised</p>
-                    <p className="text-2xl font-bold text-foreground">{selectedDeal.raisedAmount}</p>
+                    <p className="text-2xl font-bold text-foreground">
+                      {selectedDeal.raisedAmount}
+                    </p>
                   </div>
                   <div className="text-right">
                     <p className="text-sm text-muted-foreground">Target</p>
@@ -304,15 +330,20 @@ export default function PrivateMarket() {
                   />
                 </div>
                 <p className="text-sm text-muted-foreground mt-2">
-                  {getProgress(selectedDeal.raisedAmount, selectedDeal.targetAmount).toFixed(0)}%
-                  funded
+                  {getProgress(
+                    selectedDeal.raisedAmount,
+                    selectedDeal.targetAmount,
+                  ).toFixed(0)}
+                  % funded
                 </p>
               </CardContent>
             </Card>
 
             {/* Description */}
             <div className="p-4 bg-muted/50 rounded-xl">
-              <p className="text-sm text-foreground">{selectedDeal.description}</p>
+              <p className="text-sm text-foreground">
+                {selectedDeal.description}
+              </p>
             </div>
 
             {/* Details */}
@@ -325,7 +356,9 @@ export default function PrivateMarket() {
               </div>
               <div className="p-4 bg-muted/50 rounded-xl">
                 <p className="text-xs text-muted-foreground">Min Investment</p>
-                <p className="font-semibold text-foreground">{selectedDeal.minInvestment}</p>
+                <p className="font-semibold text-foreground">
+                  {selectedDeal.minInvestment}
+                </p>
               </div>
               <div className="p-4 bg-muted/50 rounded-xl">
                 <p className="text-xs text-muted-foreground">Investors</p>
@@ -335,22 +368,26 @@ export default function PrivateMarket() {
               </div>
               <div className="p-4 bg-muted/50 rounded-xl">
                 <p className="text-xs text-muted-foreground">Deadline</p>
-                <p className="font-semibold text-foreground">{selectedDeal.deadline}</p>
+                <p className="font-semibold text-foreground">
+                  {selectedDeal.deadline}
+                </p>
               </div>
             </div>
 
             {/* Status */}
             <div className="flex items-center justify-between p-4 border border-border rounded-xl">
-              <span className="text-sm font-medium text-foreground">Deal Status</span>
+              <span className="text-sm font-medium text-foreground">
+                Deal Status
+              </span>
               <StatusBadge
                 variant={
                   selectedDeal.status === "open"
                     ? "success"
                     : selectedDeal.status === "closing"
-                    ? "warning"
-                    : selectedDeal.status === "pending_approval"
-                    ? "info"
-                    : "muted"
+                      ? "warning"
+                      : selectedDeal.status === "pending_approval"
+                        ? "info"
+                        : "muted"
                 }
                 dot
               >

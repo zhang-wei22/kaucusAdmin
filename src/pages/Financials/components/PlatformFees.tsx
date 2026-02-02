@@ -143,7 +143,9 @@ export default function PlatformFees() {
               <div className="flex items-start justify-between">
                 <div>
                   <p className="text-sm text-muted-foreground">{stat.label}</p>
-                  <p className="text-2xl font-bold text-foreground mt-1">{stat.value}</p>
+                  <p className="text-2xl font-bold text-foreground mt-1">
+                    {stat.value}
+                  </p>
                 </div>
                 {idx === 0 && (
                   <div className="p-2 rounded-lg bg-primary/10">
@@ -154,9 +156,19 @@ export default function PlatformFees() {
               <div className="flex items-center gap-1 mt-2 text-sm">
                 <ArrowUpRight
                   size={14}
-                  className={stat.change.startsWith("+") ? "text-success" : "text-destructive"}
+                  className={
+                    stat.change.startsWith("+")
+                      ? "text-success"
+                      : "text-destructive"
+                  }
                 />
-                <span className={stat.change.startsWith("+") ? "text-success" : "text-destructive"}>
+                <span
+                  className={
+                    stat.change.startsWith("+")
+                      ? "text-success"
+                      : "text-destructive"
+                  }
+                >
                   {stat.change}
                 </span>
                 <span className="text-muted-foreground">vs last month</span>
@@ -178,8 +190,15 @@ export default function PlatformFees() {
           <div className="h-[250px]">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={revenueData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                <XAxis dataKey="month" stroke="hsl(var(--muted-foreground))" fontSize={12} />
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  stroke="hsl(var(--border))"
+                />
+                <XAxis
+                  dataKey="month"
+                  stroke="hsl(var(--muted-foreground))"
+                  fontSize={12}
+                />
                 <YAxis
                   stroke="hsl(var(--muted-foreground))"
                   fontSize={12}
@@ -191,7 +210,10 @@ export default function PlatformFees() {
                     border: "1px solid hsl(var(--border))",
                     borderRadius: "8px",
                   }}
-                  formatter={(value: number) => [`$${value.toLocaleString()}`, "Revenue"]}
+                  formatter={(value: number) => [
+                    `$${value.toLocaleString()}`,
+                    "Revenue",
+                  ]}
                 />
                 <Area
                   type="monotone"
@@ -262,7 +284,9 @@ export default function PlatformFees() {
                     onClick={() => setSelectedFee(fee)}
                     className="border-b border-border last:border-0 hover:bg-muted/50 cursor-pointer transition-colors"
                   >
-                    <td className="py-4 px-4 font-medium text-foreground">{fee.entity}</td>
+                    <td className="py-4 px-4 font-medium text-foreground">
+                      {fee.entity}
+                    </td>
                     <td className="py-4 px-4 text-sm text-muted-foreground">
                       {getEntityTypeLabel(fee.entityType)}
                     </td>
@@ -271,23 +295,29 @@ export default function PlatformFees() {
                         {getFeeTypeLabel(fee.feeType)}
                       </span>
                     </td>
-                    <td className="py-4 px-4 font-medium text-foreground">{fee.amount}</td>
-                    <td className="py-4 px-4 text-sm text-muted-foreground">{fee.period}</td>
+                    <td className="py-4 px-4 font-medium text-foreground">
+                      {fee.amount}
+                    </td>
+                    <td className="py-4 px-4 text-sm text-muted-foreground">
+                      {fee.period}
+                    </td>
                     <td className="py-4 px-4">
                       <StatusBadge
                         variant={
                           fee.status === "paid"
                             ? "success"
                             : fee.status === "overdue"
-                            ? "destructive"
-                            : "warning"
+                              ? "destructive"
+                              : "warning"
                         }
                         dot
                       >
                         {fee.status}
                       </StatusBadge>
                     </td>
-                    <td className="py-4 px-4 text-sm text-muted-foreground">{fee.dueDate}</td>
+                    <td className="py-4 px-4 text-sm text-muted-foreground">
+                      {fee.dueDate}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -301,7 +331,9 @@ export default function PlatformFees() {
         isOpen={!!selectedFee}
         onClose={() => setSelectedFee(null)}
         title={selectedFee?.entity}
-        subtitle={selectedFee ? getFeeTypeLabel(selectedFee.feeType) : undefined}
+        subtitle={
+          selectedFee ? getFeeTypeLabel(selectedFee.feeType) : undefined
+        }
         width="lg"
       >
         {selectedFee && (
@@ -312,8 +344,8 @@ export default function PlatformFees() {
                 selectedFee.status === "paid"
                   ? "bg-success/5 border-success/20"
                   : selectedFee.status === "overdue"
-                  ? "bg-destructive/5 border-destructive/20"
-                  : "bg-warning/5 border-warning/20"
+                    ? "bg-destructive/5 border-destructive/20"
+                    : "bg-warning/5 border-warning/20"
               }`}
             >
               <CardContent className="p-4">
@@ -324,7 +356,9 @@ export default function PlatformFees() {
                       {selectedFee.status}
                     </p>
                   </div>
-                  <p className="text-2xl font-bold text-foreground">{selectedFee.amount}</p>
+                  <p className="text-2xl font-bold text-foreground">
+                    {selectedFee.amount}
+                  </p>
                 </div>
               </CardContent>
             </Card>
@@ -345,20 +379,28 @@ export default function PlatformFees() {
               </div>
               <div className="p-4 bg-muted/50 rounded-xl">
                 <p className="text-xs text-muted-foreground">Period</p>
-                <p className="font-medium text-foreground">{selectedFee.period}</p>
+                <p className="font-medium text-foreground">
+                  {selectedFee.period}
+                </p>
               </div>
               <div className="p-4 bg-muted/50 rounded-xl">
                 <p className="text-xs text-muted-foreground">Currency</p>
-                <p className="font-medium text-foreground">{selectedFee.currency}</p>
+                <p className="font-medium text-foreground">
+                  {selectedFee.currency}
+                </p>
               </div>
               <div className="p-4 bg-muted/50 rounded-xl">
                 <p className="text-xs text-muted-foreground">Due Date</p>
-                <p className="font-medium text-foreground">{selectedFee.dueDate}</p>
+                <p className="font-medium text-foreground">
+                  {selectedFee.dueDate}
+                </p>
               </div>
               {selectedFee.paidDate && (
                 <div className="p-4 bg-muted/50 rounded-xl">
                   <p className="text-xs text-muted-foreground">Paid Date</p>
-                  <p className="font-medium text-foreground">{selectedFee.paidDate}</p>
+                  <p className="font-medium text-foreground">
+                    {selectedFee.paidDate}
+                  </p>
                 </div>
               )}
             </div>

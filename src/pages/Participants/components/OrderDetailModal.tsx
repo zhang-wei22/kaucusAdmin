@@ -1,4 +1,13 @@
-import { X, DollarSign, Clock, User, AlertTriangle, CheckCircle, XCircle, Copy } from "lucide-react";
+import {
+  X,
+  DollarSign,
+  Clock,
+  User,
+  AlertTriangle,
+  CheckCircle,
+  XCircle,
+  Copy,
+} from "lucide-react";
 import { StatusBadge, getStatusVariant } from "@/components/ui/status-badge";
 import type { DealerOrder } from "@/lib/mock-data";
 import { useState } from "react";
@@ -36,24 +45,40 @@ export default function OrderDetailModal({ order, onClose }: Props) {
         {/* Header */}
         <div className="flex items-start justify-between p-6 border-b border-border">
           <div className="flex items-start gap-4">
-            <div className={`p-3 rounded-xl ${
-              order.orderType === "buy" ? "bg-success/10" : "bg-destructive/10"
-            }`}>
-              <DollarSign size={24} className={
-                order.orderType === "buy" ? "text-success" : "text-destructive"
-              } />
+            <div
+              className={`p-3 rounded-xl ${
+                order.orderType === "buy"
+                  ? "bg-success/10"
+                  : "bg-destructive/10"
+              }`}
+            >
+              <DollarSign
+                size={24}
+                className={
+                  order.orderType === "buy"
+                    ? "text-success"
+                    : "text-destructive"
+                }
+              />
             </div>
             <div>
               <h2 className="text-xl font-semibold text-foreground">
                 {order.orderType.toUpperCase()} Order
               </h2>
               <div className="flex items-center gap-2 mt-1">
-                <span className="font-mono text-sm text-muted-foreground">{order.id}</span>
+                <span className="font-mono text-sm text-muted-foreground">
+                  {order.id}
+                </span>
                 <button
                   onClick={() => copyToClipboard(order.id)}
                   className="p-1 hover:bg-muted rounded transition-colors"
                 >
-                  <Copy size={12} className={copied ? "text-success" : "text-muted-foreground"} />
+                  <Copy
+                    size={12}
+                    className={
+                      copied ? "text-success" : "text-muted-foreground"
+                    }
+                  />
                 </button>
               </div>
             </div>
@@ -81,12 +106,16 @@ export default function OrderDetailModal({ order, onClose }: Props) {
 
           {/* Order Details */}
           <div className="space-y-4">
-            <h3 className="text-sm font-medium text-foreground">Order Details</h3>
-            
+            <h3 className="text-sm font-medium text-foreground">
+              Order Details
+            </h3>
+
             <div className="grid grid-cols-2 gap-4">
               <div className="p-3 bg-muted/30 rounded-lg">
                 <p className="text-xs text-muted-foreground mb-1">Asset</p>
-                <p className="font-semibold text-primary text-lg">{order.asset}</p>
+                <p className="font-semibold text-primary text-lg">
+                  {order.asset}
+                </p>
               </div>
               <div className="p-3 bg-muted/30 rounded-lg">
                 <p className="text-xs text-muted-foreground mb-1">Quantity</p>
@@ -101,7 +130,9 @@ export default function OrderDetailModal({ order, onClose }: Props) {
                 </p>
               </div>
               <div className="p-3 bg-muted/30 rounded-lg">
-                <p className="text-xs text-muted-foreground mb-1">Total Value</p>
+                <p className="text-xs text-muted-foreground mb-1">
+                  Total Value
+                </p>
                 <p className="font-semibold text-success text-lg">
                   ${order.total.toLocaleString()}
                 </p>
@@ -114,7 +145,9 @@ export default function OrderDetailModal({ order, onClose }: Props) {
             <User size={18} className="text-muted-foreground" />
             <div>
               <p className="text-xs text-muted-foreground">Client ID</p>
-              <p className="font-mono text-sm text-foreground">{order.clientId}</p>
+              <p className="font-mono text-sm text-foreground">
+                {order.clientId}
+              </p>
             </div>
           </div>
 
@@ -144,9 +177,12 @@ export default function OrderDetailModal({ order, onClose }: Props) {
             <div className="flex items-start gap-3 p-4 bg-destructive/10 border border-destructive/20 rounded-xl">
               <AlertTriangle size={18} className="text-destructive mt-0.5" />
               <div>
-                <p className="font-medium text-destructive text-sm">Order Under Dispute</p>
+                <p className="font-medium text-destructive text-sm">
+                  Order Under Dispute
+                </p>
                 <p className="text-xs text-destructive/80 mt-1">
-                  This order has been flagged for review. Please contact the compliance team for more information.
+                  This order has been flagged for review. Please contact the
+                  compliance team for more information.
                 </p>
               </div>
             </div>
