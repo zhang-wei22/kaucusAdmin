@@ -93,17 +93,6 @@ const getLicenseColor = (type: string) => {
     }
 };
 
-const getStatusIcon = (status: string) => {
-    switch (status) {
-        case "approved":
-            return <CheckCircle size={14} className="text-success" />;
-        case "rejected":
-            return <XCircle size={14} className="text-destructive" />;
-        default:
-            return <Clock size={14} className="text-warning" />;
-    }
-};
-
 const getLicenseIcon = (license: string) => {
     switch (license) {
         case "broker":
@@ -122,19 +111,16 @@ export default function LicensingPage() {
     const [searchQuery, setSearchQuery] = useState("");
     const [totalKycCount, setTotalKycCount] = useState(0);
     const [selectedKyc, setSelectedKyc] = useState<Kycs | null>(null);
-    const [selectedLicense, setSelectedLicense] = useState<License | null>(
-        null,
-    );
-    const documents = selectedKyc
-        ? JSON.parse(selectedKyc.document_url || "[]")
-        : [];
+    const [selectedLicense, setSelectedLicense] = useState<License | null>(null);
     const [selectedDoc, setSelectedDoc] = useState<KycDocument | null>(null);
     const [showImagePreview, setShowImagePreview] = useState(false);
     const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+    const [showFilterMenu, setShowFilterMenu] = useState(false);
+    const [statusFilter, setStatusFilter] = useState<"all" | "approved" | "pending" | "rejected">("all");
+
 
     // Approval modals
     const [showApproveModal, setShowApproveModal] = useState(false);
-    const [docToApprove, setDocToApprove] = useState<KycDocument | null>(null);
     const [isProcessing, setIsProcessing] = useState(false);
 
     useEffect(() => {
@@ -187,17 +173,29 @@ export default function LicensingPage() {
     }, []);
 
     useEffect(() => {
-        console.log("KYC Data:", kycData);
+        const handler = () => setShowFilterMenu(false);
+        window.addEventListener("click", handler);
+        return () => window.removeEventListener("click", handler);
+    }, []);
+
+
+    useEffect(() => {
     }, [kycData])
 
-    const filteredKycData = kycData.filter(
-        (data) =>
+    const filteredKycData = kycData.filter((data) => {
+        const matchesSearch =
             data.business_type.toLowerCase().includes(searchQuery.toLowerCase()) ||
             data.document_kyc_type.toLowerCase().includes(searchQuery.toLowerCase()) ||
             data.document_type.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            data.legal_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            data.verification_status.toLowerCase().includes(searchQuery.toLowerCase()),
-    );
+            data.legal_name.toLowerCase().includes(searchQuery.toLowerCase());
+
+        const matchesStatus =
+            statusFilter === "all" ||
+            data.verification_status === statusFilter;
+
+        return matchesSearch && matchesStatus;
+    });
+
 
     // Statistics
     const totalKyc = kycData.length;
@@ -219,6 +217,7 @@ export default function LicensingPage() {
 
     const handleKycClick = (kyc: Kycs) => {
         setSelectedKyc(kyc);
+        setSelectedLicense(kyc.licenses[0]);
         setIsDrawerOpen(true);
     };
 
@@ -372,10 +371,45 @@ export default function LicensingPage() {
                         className="w-full pl-10 pr-4 py-2.5 bg-background border border-input rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-ring transition-all"
                     />
                 </div>
-                <button className="flex items-center gap-2 px-4 py-2.5 border border-input rounded-lg text-sm font-medium hover:bg-muted transition-colors">
+                {/* <button className="flex items-center gap-2 px-4 py-2.5 border border-input rounded-lg text-sm font-medium hover:bg-muted transition-colors">
                     <Filter size={16} />
                     Filters
-                </button>
+                </button> */}
+
+                <div className="relative">
+                    <button
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            setShowFilterMenu((p) => !p);
+                        }} 
+                        className="flex items-center gap-2 px-4 py-2.5 border border-input rounded-lg text-sm font-medium hover:bg-muted transition-colors"
+                    >
+                        <Filter size={16} />
+                        Filters
+                    </button>
+
+                    {showFilterMenu && (
+                        <div className="absolute right-0 mt-2 w-40 bg-background border border-border rounded-lg shadow-lg z-50">
+                            {["all", "approved", "pending", "rejected"].map((status) => (
+                                <button
+                                    key={status}
+                                    onClick={() => {
+                                        setStatusFilter(status as any);
+                                        setShowFilterMenu(false);
+                                    }}
+                                    className={`w-full text-left px-3 py-2 text-sm hover:bg-muted transition-colors ${statusFilter === status
+                                        ? "bg-primary/10 text-primary font-medium"
+                                        : ""
+                                        }`}
+                                >
+                                    {status.charAt(0).toUpperCase() + status.slice(1)}
+                                </button>
+                            ))}
+                        </div>
+                    )}
+                </div>
+
+
             </div>
 
             {/* Kycs Grid */}
@@ -413,26 +447,7 @@ export default function LicensingPage() {
                                                 <h3 className="font-semibold text-foreground">
                                                     {k.legal_name}
                                                 </h3>
-
-                                                {/* <div className="flex flex-wrap gap-2 mt-3">
-                                                    <div
-                                                        className={`flex items-center gap-1.5 px-2 py-1 rounded-full text-xs font-medium border ${k.verification_status === "approved"
-                                                            ? "bg-success/10 text-success border-success/20"
-                                                            : k.verification_status === "rejected"
-                                                                ? "bg-destructive/10 text-destructive border-destructive/20"
-                                                                : "bg-warning/10 text-warning border-warning/20"
-                                                            }`}
-                                                    >
-                                                        {getStatusIcon(k.verification_status)}
-                                                        {k.licenses.map((l) => getLicenseTypeLabel(l)).join(" • ")}
-
-                                                    </div>
-                                                </div> */}
-
                                             </div>
-
-
-
                                         </div>
                                         <Eye size={18} className="text-muted-foreground" />
                                     </div>
@@ -616,7 +631,7 @@ export default function LicensingPage() {
 
                         {selectedKyc.verification_status === "pending" && (
                             <button
-                                onClick={() => handleApproveKyc(selectedKyc.id)}
+                                onClick={() => setShowApproveModal(true)}
                                 className="w-full mt-4 px-4 py-2 bg-success text-success-foreground rounded-lg"
                             >
                                 Approve KYC
@@ -628,7 +643,7 @@ export default function LicensingPage() {
             </SideDrawer>
 
             {/* Image Preview Modal */}
-            {/* {showImagePreview && selectedDoc && (
+            {showImagePreview && selectedDoc && (
                 <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 p-4">
                     <div className="relative max-w-4xl w-full">
                         <button
@@ -650,7 +665,21 @@ export default function LicensingPage() {
                         </p>
                     </div>
                 </div>
-            )} */}
+            )}
+
+            {/* Approve Document Modal */}
+            <ConfirmationModal
+                isOpen={showApproveModal}
+                onClose={() => {
+                    setShowApproveModal(false);
+                }}
+                onConfirm={() => handleApproveKyc(selectedKyc!.id)}
+                title="Approve KYC"
+                message={`Are you sure you want to approve "${selectedKyc?.legal_name}"? This action cannot be undone.`}
+                confirmText="Approve Document"
+                isLoading={isProcessing}
+                type="approve"
+            />
         </div>
     );
 
