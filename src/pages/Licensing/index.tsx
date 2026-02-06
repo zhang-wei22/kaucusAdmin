@@ -34,6 +34,10 @@ interface Kycs {
     id: string;
     company_id: string;
     legal_name: string;
+    email?: string;
+    phone?: string;
+    jurisdiction?: string;
+    registerationDate?: string;
     business_type: string;
     document_type: string;
     document_kyc_type: string;
@@ -41,10 +45,7 @@ interface Kycs {
     verification_status: string;
     verified_at: string;
     kycs: any[];
-    licenses: {
-        type: string;
-        status: "approved" | "rejected" | "pending";
-    }[];
+    licenses: License[];
 }
 
 interface KycDocument {
@@ -57,9 +58,15 @@ interface KycDocument {
 }
 
 interface License {
-  type: string;
-  status: "approved" | "rejected" | "pending";
-};
+    type: string;
+    status: "approved" | "rejected" | "pending";
+    submittedDate: string;
+    reviewedDate?: string;
+    documents: {
+        name: string;
+        fileUrls: string[];
+    }[];
+}
 
 const getLicenseTypeLabel = (type: string) => {
     const labels: Record<string, string> = {
@@ -136,17 +143,39 @@ export default function LicensingPage() {
             try {
                 const res = await LIST_COMPANY_KYC({ page: 1, limit: 50 });
                 setTotalKycCount(res.meta.total);
+
+                const formatDate = (d?: string) => d ? d.slice(0, 10) : "";
+
                 const normalized = res.data.map((item: any) => {
                     const licenses = item.kycs.map((k: any) => ({
                         type: k.document_kyc_type,
                         status: k.verification_status,
+                        submittedDate: formatDate(item.date_submitted),
+                        reviewedDate: formatDate(k.verified_at),
+                        documents: JSON.parse(k.document_url || "[]"),
                     }));
 
                     return {
-                        ...item.kycs[0],
+                        id: item.kycs[0].id,
+                        company_id: item.company_id,
+
+                        email: item.email,
+                        phone: item.phone_no,
+                        jurisdiction: item.jurisdiction,
+                        registerationDate: item.registered_date,
+
+                        legal_name: item.kycs[0].legal_name,
+                        business_type: item.kycs[0].business_type,
+                        document_type: item.kycs[0].document_type,
+                        document_kyc_type: item.kycs[0].document_kyc_type,
+                        document_url: item.kycs[0].document_url,
+                        verification_status: item.kycs[0].verification_status,
+                        verified_at: item.kycs[0].verified_at,
+                        kycs: item.kycs,
                         licenses,
                     };
                 });
+
 
                 setKycData(normalized);
             } finally {
@@ -223,40 +252,11 @@ export default function LicensingPage() {
     };
 
     const getDocsForLicense = (licenseType: string) => {
-  const kyc = selectedKyc?.licenses
-    ? selectedKyc.licenses.find(l => l.type === licenseType)
-    : null;
-
-  const kycEntry = selectedKyc
-    ? selectedKyc.licenses
-    : [];
-
-  const fullKyc = selectedKyc
-    ? selectedKyc.licenses
-    : [];
-
-  const realKyc = selectedKyc
-    ? selectedKyc.licenses
-    : [];
-
-  const kycObj = selectedKyc
-    ? selectedKyc.licenses
-    : [];
-
-  const matched = selectedKyc
-    ? selectedKyc.licenses
-    : [];
-
-  const actual = selectedKyc
-    ? selectedKyc.licenses
-    : [];
-
-  const kycItem = selectedKyc
-    ? selectedKyc.licenses
-    : [];
-};
-
-    // --------------------------------------------
+        const license = selectedKyc?.licenses.find(
+            (l) => l.type === licenseType
+        );
+        return license?.documents || [];
+    };
 
     if (isLoading) {
         return (
@@ -461,40 +461,40 @@ export default function LicensingPage() {
                 isOpen={isDrawerOpen}
                 onClose={handleCloseDrawer}
                 title={selectedKyc?.legal_name || "Kyc Request Details"}
-                subtitle={selectedKyc?.company_id}
+                // subtitle={selectedKyc?.company_id}
                 width="xl"
             >
                 {selectedKyc && (
                     <div className="space-y-4">
-                        <h3 className="font-medium text-foreground">
-                            KYC Documents
-                        </h3>
-
-                        {/* -------------------------------------
-                        KYC DOCUMENTS LIST
-                    */}
-                        {/* {documents.map((doc: any) =>
-                            doc.fileUrls.map((url: string) => (
-                                <div
-                                    key={url}
-                                    className="flex items-center justify-between p-3 bg-muted/50 rounded-lg"
-                                >
-                                    <div className="flex items-center gap-2">
-                                        <FileText size={16} className="text-primary" />
-                                        <p className="text-sm font-medium">
-                                            {doc.name}
-                                        </p>
-                                    </div>
-
-                                    <button
-                                        onClick={() => handleDocumentClick(url)}
-                                        className="p-1.5 hover:bg-muted rounded-lg"
-                                    >
-                                        <ExternalLink size={14} />
-                                    </button>
+                        {/* Company Info */}
+                        <div className="space-y-3">
+                            <h3 className="font-medium text-foreground">
+                                Company Information
+                            </h3>
+                            <div className="grid grid-cols-2 gap-4 text-sm">
+                                <div>
+                                    <span className="text-muted-foreground">Email</span>
+                                    <p className="font-medium mt-1">{selectedKyc.email}</p>
                                 </div>
-                            ))
-                        )} */}
+                                <div>
+                                    <span className="text-muted-foreground">Phone</span>
+                                    <p className="font-medium mt-1">{selectedKyc.phone}</p>
+                                </div>
+                                <div>
+                                    <span className="text-muted-foreground">Jurisdiction</span>
+                                    <p className="font-medium mt-1">
+                                        {selectedKyc.jurisdiction}
+                                    </p>
+                                </div>
+                                <div>
+                                    <span className="text-muted-foreground">Registered</span>
+                                    <p className="font-medium mt-1">
+                                        {selectedKyc.registerationDate}
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
                         <div className="space-y-3">
                             <h3 className="font-medium text-foreground">
                                 Licenses ({selectedKyc.licenses.length})
@@ -544,10 +544,32 @@ export default function LicensingPage() {
                                                     </StatusBadge>
                                                 </div>
 
+                                                {/* License Dates */}
+                                                <div className="grid grid-cols-2 gap-4 text-sm">
+                                                    <div>
+                                                        <span className="text-muted-foreground">
+                                                            Submitted
+                                                        </span>
+                                                        <p className="font-medium mt-1">
+                                                            {license.submittedDate}
+                                                        </p>
+                                                    </div>
+                                                    {license.reviewedDate && (
+                                                        <div>
+                                                            <span className="text-muted-foreground">
+                                                                Reviewed
+                                                            </span>
+                                                            <p className="font-medium mt-1">
+                                                                {license.reviewedDate}
+                                                            </p>
+                                                        </div>
+                                                    )}
+                                                </div>
+
                                                 {/* Documents */}
                                                 <div className="space-y-2">
                                                     <h4 className="text-sm font-medium text-foreground">
-                                                        KYC Documents
+                                                        {getLicenseTypeLabel(license.type)} KYC Documents
                                                     </h4>
 
                                                     {licenseDocs.length === 0 ? (
