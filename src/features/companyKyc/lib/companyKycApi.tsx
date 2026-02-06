@@ -4,13 +4,13 @@ import type { CompanyKycQueryParams } from "./companyKyc.types";
 // Fetch company KYC list
 export const LIST_COMPANY_KYC = async (
   params: CompanyKycQueryParams
-): Promise<any[] | null> => {
+): Promise<{ data: any[]; meta: any } | null> => {
   try {
     const { data } = await new ApiClient("broker").get(
       `/admin/company-kyc?page=${params.page}&limit=${params.limit}`
     );
 
-    return Array.isArray(data) ? data : data?.data ?? [];
+    return data; // { data, meta }
   } catch (error: any) {
     console.error(
       "Failed to list company KYC:",
@@ -19,6 +19,7 @@ export const LIST_COMPANY_KYC = async (
     return null;
   }
 };
+
 
 // Approve company KYC
 export const APPROVE_COMPANY_KYC = async (

@@ -46,7 +46,7 @@ export default function ServicePlansPage() {
 
       await UPDATE_SERVICE_PLAN_STATUS({
         plan_id: plan.id,
-        status: !plan.is_active,
+        is_active: !plan.is_active,
       });
 
       setPlans((prev) =>
