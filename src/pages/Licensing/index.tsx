@@ -371,10 +371,6 @@ export default function LicensingPage() {
                         className="w-full pl-10 pr-4 py-2.5 bg-background border border-input rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-ring transition-all"
                     />
                 </div>
-                {/* <button className="flex items-center gap-2 px-4 py-2.5 border border-input rounded-lg text-sm font-medium hover:bg-muted transition-colors">
-                    <Filter size={16} />
-                    Filters
-                </button> */}
 
                 <div className="relative">
                     <button
