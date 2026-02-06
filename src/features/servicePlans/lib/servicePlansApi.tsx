@@ -45,7 +45,7 @@ export const CREATE_SERVICE_PLAN = async (
 
 // Update a Service Plan status
 export const UPDATE_SERVICE_PLAN_STATUS = async (
-  payload: { plan_id: string; status: boolean } // <-- updated
+  payload: { plan_id: string; is_active: boolean } // <-- updated
 ): Promise<ServicePlan> => {
   try {
     const { data } = await new ApiClient("broker").post(

@@ -192,13 +192,19 @@ const incidents = [
 ];
 
 export default function SystemHealth() {
-  const [selectedComponent, setSelectedComponent] = useState<SystemComponent | null>(null);
+  const [selectedComponent, setSelectedComponent] =
+    useState<SystemComponent | null>(null);
 
-  const healthyCount = systemComponents.filter((c) => c.status === "healthy").length;
-  const degradedCount = systemComponents.filter((c) => c.status === "degraded").length;
+  const healthyCount = systemComponents.filter(
+    (c) => c.status === "healthy",
+  ).length;
+  const degradedCount = systemComponents.filter(
+    (c) => c.status === "degraded",
+  ).length;
   const downCount = systemComponents.filter((c) => c.status === "down").length;
 
-  const overallStatus = downCount > 0 ? "critical" : degradedCount > 0 ? "degraded" : "healthy";
+  const overallStatus =
+    downCount > 0 ? "critical" : degradedCount > 0 ? "degraded" : "healthy";
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -236,8 +242,8 @@ export default function SystemHealth() {
           overallStatus === "healthy"
             ? "bg-success/5 border-success/20"
             : overallStatus === "degraded"
-            ? "bg-warning/5 border-warning/20"
-            : "bg-destructive/5 border-destructive/20"
+              ? "bg-warning/5 border-warning/20"
+              : "bg-destructive/5 border-destructive/20"
         }`}
       >
         <CardContent className="p-6">
@@ -248,8 +254,8 @@ export default function SystemHealth() {
                   overallStatus === "healthy"
                     ? "bg-success/10"
                     : overallStatus === "degraded"
-                    ? "bg-warning/10"
-                    : "bg-destructive/10"
+                      ? "bg-warning/10"
+                      : "bg-destructive/10"
                 }`}
               >
                 {overallStatus === "healthy" ? (
@@ -265,11 +271,12 @@ export default function SystemHealth() {
                   {overallStatus === "healthy"
                     ? "All Systems Operational"
                     : overallStatus === "degraded"
-                    ? "Partial System Degradation"
-                    : "System Outage Detected"}
+                      ? "Partial System Degradation"
+                      : "System Outage Detected"}
                 </h2>
                 <p className="text-muted-foreground">
-                  {healthyCount} healthy • {degradedCount} degraded • {downCount} down
+                  {healthyCount} healthy • {degradedCount} degraded •{" "}
+                  {downCount} down
                 </p>
               </div>
             </div>
@@ -319,7 +326,9 @@ export default function SystemHealth() {
               </div>
               <div>
                 <p className="text-2xl font-bold text-foreground">3</p>
-                <p className="text-sm text-muted-foreground">Active Incidents</p>
+                <p className="text-sm text-muted-foreground">
+                  Active Incidents
+                </p>
               </div>
             </div>
           </CardContent>
@@ -351,8 +360,15 @@ export default function SystemHealth() {
           <div className="h-[250px]">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={latencyHistory}>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                <XAxis dataKey="time" stroke="hsl(var(--muted-foreground))" fontSize={12} />
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  stroke="hsl(var(--border))"
+                />
+                <XAxis
+                  dataKey="time"
+                  stroke="hsl(var(--muted-foreground))"
+                  fontSize={12}
+                />
                 <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} />
                 <Tooltip
                   contentStyle={{
@@ -392,8 +408,8 @@ export default function SystemHealth() {
               component.status === "down"
                 ? "border-destructive/50"
                 : component.status === "degraded"
-                ? "border-warning/50"
-                : ""
+                  ? "border-warning/50"
+                  : ""
             }`}
             onClick={() => setSelectedComponent(component)}
           >
@@ -405,8 +421,8 @@ export default function SystemHealth() {
                       component.status === "healthy"
                         ? "bg-success/10"
                         : component.status === "degraded"
-                        ? "bg-warning/10"
-                        : "bg-destructive/10"
+                          ? "bg-warning/10"
+                          : "bg-destructive/10"
                     }`}
                   >
                     <span className={getStatusColor(component.status)}>
@@ -414,8 +430,12 @@ export default function SystemHealth() {
                     </span>
                   </div>
                   <div>
-                    <h3 className="font-medium text-foreground text-sm">{component.name}</h3>
-                    <p className="text-xs text-muted-foreground capitalize">{component.type}</p>
+                    <h3 className="font-medium text-foreground text-sm">
+                      {component.name}
+                    </h3>
+                    <p className="text-xs text-muted-foreground capitalize">
+                      {component.type}
+                    </p>
                   </div>
                 </div>
                 <StatusBadge
@@ -423,8 +443,8 @@ export default function SystemHealth() {
                     component.status === "healthy"
                       ? "success"
                       : component.status === "degraded"
-                      ? "warning"
-                      : "destructive"
+                        ? "warning"
+                        : "destructive"
                   }
                   dot
                 >
@@ -435,11 +455,15 @@ export default function SystemHealth() {
               <div className="grid grid-cols-2 gap-2 text-sm">
                 <div>
                   <p className="text-xs text-muted-foreground">Uptime</p>
-                  <p className="font-medium text-foreground">{component.uptime}</p>
+                  <p className="font-medium text-foreground">
+                    {component.uptime}
+                  </p>
                 </div>
                 <div>
                   <p className="text-xs text-muted-foreground">Latency</p>
-                  <p className="font-medium text-foreground">{component.latency}</p>
+                  <p className="font-medium text-foreground">
+                    {component.latency}
+                  </p>
                 </div>
               </div>
 
@@ -453,13 +477,15 @@ export default function SystemHealth() {
                         component.cpu > 80
                           ? "bg-destructive"
                           : component.cpu > 60
-                          ? "bg-warning"
-                          : "bg-success"
+                            ? "bg-warning"
+                            : "bg-success"
                       }`}
                       style={{ width: `${component.cpu}%` }}
                     />
                   </div>
-                  <span className="text-xs text-muted-foreground w-8">{component.cpu}%</span>
+                  <span className="text-xs text-muted-foreground w-8">
+                    {component.cpu}%
+                  </span>
                 </div>
                 <div className="flex items-center gap-2">
                   <MemoryStick size={12} className="text-muted-foreground" />
@@ -469,13 +495,15 @@ export default function SystemHealth() {
                         component.memory > 80
                           ? "bg-destructive"
                           : component.memory > 60
-                          ? "bg-warning"
-                          : "bg-success"
+                            ? "bg-warning"
+                            : "bg-success"
                       }`}
                       style={{ width: `${component.memory}%` }}
                     />
                   </div>
-                  <span className="text-xs text-muted-foreground w-8">{component.memory}%</span>
+                  <span className="text-xs text-muted-foreground w-8">
+                    {component.memory}%
+                  </span>
                 </div>
               </div>
             </CardContent>
@@ -500,8 +528,8 @@ export default function SystemHealth() {
                   incident.severity === "critical"
                     ? "bg-destructive/5 border-destructive/20"
                     : incident.severity === "warning"
-                    ? "bg-warning/5 border-warning/20"
-                    : "bg-muted/50 border-border"
+                      ? "bg-warning/5 border-warning/20"
+                      : "bg-muted/50 border-border"
                 }`}
               >
                 <div className="flex items-start justify-between">
@@ -509,12 +537,17 @@ export default function SystemHealth() {
                     {incident.severity === "critical" ? (
                       <XCircle size={18} className="text-destructive mt-0.5" />
                     ) : incident.severity === "warning" ? (
-                      <AlertTriangle size={18} className="text-warning mt-0.5" />
+                      <AlertTriangle
+                        size={18}
+                        className="text-warning mt-0.5"
+                      />
                     ) : (
                       <CheckCircle size={18} className="text-success mt-0.5" />
                     )}
                     <div>
-                      <h4 className="font-medium text-foreground">{incident.title}</h4>
+                      <h4 className="font-medium text-foreground">
+                        {incident.title}
+                      </h4>
                       <p className="text-sm text-muted-foreground mt-1">
                         {incident.description}
                       </p>
@@ -529,8 +562,8 @@ export default function SystemHealth() {
                       incident.status === "resolved"
                         ? "success"
                         : incident.status === "investigating"
-                        ? "warning"
-                        : "info"
+                          ? "warning"
+                          : "info"
                     }
                   >
                     {incident.status}
@@ -558,8 +591,8 @@ export default function SystemHealth() {
                 selectedComponent.status === "healthy"
                   ? "bg-success/5 border-success/20"
                   : selectedComponent.status === "degraded"
-                  ? "bg-warning/5 border-warning/20"
-                  : "bg-destructive/5 border-destructive/20"
+                    ? "bg-warning/5 border-warning/20"
+                    : "bg-destructive/5 border-destructive/20"
               }`}
             >
               <CardContent className="p-4">
@@ -594,11 +627,15 @@ export default function SystemHealth() {
             <div className="grid grid-cols-2 gap-4">
               <div className="p-4 bg-muted/50 rounded-xl">
                 <p className="text-xs text-muted-foreground">Uptime</p>
-                <p className="text-2xl font-bold text-foreground">{selectedComponent.uptime}</p>
+                <p className="text-2xl font-bold text-foreground">
+                  {selectedComponent.uptime}
+                </p>
               </div>
               <div className="p-4 bg-muted/50 rounded-xl">
                 <p className="text-xs text-muted-foreground">Latency</p>
-                <p className="text-2xl font-bold text-foreground">{selectedComponent.latency}</p>
+                <p className="text-2xl font-bold text-foreground">
+                  {selectedComponent.latency}
+                </p>
               </div>
             </div>
 
@@ -614,7 +651,9 @@ export default function SystemHealth() {
                       <Cpu size={14} className="text-muted-foreground" />
                       <span className="text-sm text-foreground">CPU</span>
                     </div>
-                    <span className="text-sm font-medium">{selectedComponent.cpu}%</span>
+                    <span className="text-sm font-medium">
+                      {selectedComponent.cpu}%
+                    </span>
                   </div>
                   <div className="h-2 bg-muted rounded-full overflow-hidden">
                     <div
@@ -622,8 +661,8 @@ export default function SystemHealth() {
                         selectedComponent.cpu > 80
                           ? "bg-destructive"
                           : selectedComponent.cpu > 60
-                          ? "bg-warning"
-                          : "bg-success"
+                            ? "bg-warning"
+                            : "bg-success"
                       }`}
                       style={{ width: `${selectedComponent.cpu}%` }}
                     />
@@ -633,10 +672,15 @@ export default function SystemHealth() {
                 <div>
                   <div className="flex items-center justify-between mb-2">
                     <div className="flex items-center gap-2">
-                      <MemoryStick size={14} className="text-muted-foreground" />
+                      <MemoryStick
+                        size={14}
+                        className="text-muted-foreground"
+                      />
                       <span className="text-sm text-foreground">Memory</span>
                     </div>
-                    <span className="text-sm font-medium">{selectedComponent.memory}%</span>
+                    <span className="text-sm font-medium">
+                      {selectedComponent.memory}%
+                    </span>
                   </div>
                   <div className="h-2 bg-muted rounded-full overflow-hidden">
                     <div
@@ -644,8 +688,8 @@ export default function SystemHealth() {
                         selectedComponent.memory > 80
                           ? "bg-destructive"
                           : selectedComponent.memory > 60
-                          ? "bg-warning"
-                          : "bg-success"
+                            ? "bg-warning"
+                            : "bg-success"
                       }`}
                       style={{ width: `${selectedComponent.memory}%` }}
                     />
@@ -658,7 +702,9 @@ export default function SystemHealth() {
                       <HardDrive size={14} className="text-muted-foreground" />
                       <span className="text-sm text-foreground">Disk</span>
                     </div>
-                    <span className="text-sm font-medium">{selectedComponent.disk}%</span>
+                    <span className="text-sm font-medium">
+                      {selectedComponent.disk}%
+                    </span>
                   </div>
                   <div className="h-2 bg-muted rounded-full overflow-hidden">
                     <div
@@ -666,8 +712,8 @@ export default function SystemHealth() {
                         selectedComponent.disk > 80
                           ? "bg-destructive"
                           : selectedComponent.disk > 60
-                          ? "bg-warning"
-                          : "bg-success"
+                            ? "bg-warning"
+                            : "bg-success"
                       }`}
                       style={{ width: `${selectedComponent.disk}%` }}
                     />

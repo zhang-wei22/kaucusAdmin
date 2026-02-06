@@ -51,7 +51,9 @@ export default function TransactionDetailModal({
       <Card className="w-full max-w-lg animate-in fade-in-0 zoom-in-95">
         <CardHeader className="flex flex-row items-center justify-between border-b border-border pb-4">
           <div className="flex items-center gap-3">
-            <div className={`p-2 rounded-lg ${isDeposit ? "bg-success/10" : "bg-warning/10"}`}>
+            <div
+              className={`p-2 rounded-lg ${isDeposit ? "bg-success/10" : "bg-warning/10"}`}
+            >
               {isDeposit ? (
                 <ArrowDownLeft size={20} className="text-success" />
               ) : (
@@ -86,16 +88,23 @@ export default function TransactionDetailModal({
           {/* Status */}
           <div className="flex items-center justify-between p-4 border border-border rounded-lg">
             <span className="text-sm text-muted-foreground">Status</span>
-            <div className={`flex items-center gap-2 px-3 py-1.5 rounded-full border ${statusColor[transaction.state as keyof typeof statusColor] || statusColor.pending}`}>
-              {statusIcon[transaction.state as keyof typeof statusIcon] || statusIcon.pending}
-              <span className="text-sm font-medium capitalize">{transaction.state}</span>
+            <div
+              className={`flex items-center gap-2 px-3 py-1.5 rounded-full border ${statusColor[transaction.state as keyof typeof statusColor] || statusColor.pending}`}
+            >
+              {statusIcon[transaction.state as keyof typeof statusIcon] ||
+                statusIcon.pending}
+              <span className="text-sm font-medium capitalize">
+                {transaction.state}
+              </span>
             </div>
           </div>
 
           {/* Details Grid */}
           <div className="space-y-3">
             <div className="flex justify-between items-center py-2 border-b border-border">
-              <span className="text-sm text-muted-foreground">Transaction ID</span>
+              <span className="text-sm text-muted-foreground">
+                Transaction ID
+              </span>
               <div className="flex items-center gap-2">
                 <span className="font-mono text-sm">{transaction.tid}</span>
                 <button
@@ -109,12 +118,16 @@ export default function TransactionDetailModal({
 
             <div className="flex justify-between items-center py-2 border-b border-border">
               <span className="text-sm text-muted-foreground">Type</span>
-              <span className="text-sm font-medium capitalize">{transaction.type}</span>
+              <span className="text-sm font-medium capitalize">
+                {transaction.type}
+              </span>
             </div>
 
             <div className="flex justify-between items-center py-2 border-b border-border">
               <span className="text-sm text-muted-foreground">Blockchain</span>
-              <span className="text-sm font-medium">{transaction.blockchain_key || "N/A"}</span>
+              <span className="text-sm font-medium">
+                {transaction.blockchain_key || "N/A"}
+              </span>
             </div>
 
             <div className="flex justify-between items-center py-2 border-b border-border">
@@ -135,11 +148,13 @@ export default function TransactionDetailModal({
               </div>
             </div>
 
-            {'txid' in transaction && transaction.txid && (
+            {"txid" in transaction && transaction.txid && (
               <div className="flex justify-between items-center py-2 border-b border-border">
                 <span className="text-sm text-muted-foreground">TX Hash</span>
                 <div className="flex items-center gap-2">
-                  <span className="font-mono text-xs truncate max-w-[150px]">{transaction.txid}</span>
+                  <span className="font-mono text-xs truncate max-w-[150px]">
+                    {transaction.txid}
+                  </span>
                   <button
                     onClick={() => copyToClipboard(transaction.txid)}
                     className="p-1 hover:bg-muted rounded transition-colors"
@@ -158,20 +173,27 @@ export default function TransactionDetailModal({
               </div>
             )}
 
-            {'blockchain_txid' in transaction && transaction.blockchain_txid && (
-              <div className="flex justify-between items-center py-2 border-b border-border">
-                <span className="text-sm text-muted-foreground">Blockchain TX</span>
-                <div className="flex items-center gap-2">
-                  <span className="font-mono text-xs truncate max-w-[150px]">{transaction.blockchain_txid}</span>
-                  <button
-                    onClick={() => copyToClipboard(transaction.blockchain_txid || "")}
-                    className="p-1 hover:bg-muted rounded transition-colors"
-                  >
-                    <Copy size={14} className="text-muted-foreground" />
-                  </button>
+            {"blockchain_txid" in transaction &&
+              transaction.blockchain_txid && (
+                <div className="flex justify-between items-center py-2 border-b border-border">
+                  <span className="text-sm text-muted-foreground">
+                    Blockchain TX
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-xs truncate max-w-[150px]">
+                      {transaction.blockchain_txid}
+                    </span>
+                    <button
+                      onClick={() =>
+                        copyToClipboard(transaction.blockchain_txid || "")
+                      }
+                      className="p-1 hover:bg-muted rounded transition-colors"
+                    >
+                      <Copy size={14} className="text-muted-foreground" />
+                    </button>
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
 
             <div className="flex justify-between items-center py-2 border-b border-border">
               <span className="text-sm text-muted-foreground">Created</span>
@@ -180,7 +202,7 @@ export default function TransactionDetailModal({
               </span>
             </div>
 
-            {'completed_at' in transaction && transaction.completed_at && (
+            {"completed_at" in transaction && transaction.completed_at && (
               <div className="flex justify-between items-center py-2">
                 <span className="text-sm text-muted-foreground">Completed</span>
                 <span className="text-sm">
@@ -189,7 +211,7 @@ export default function TransactionDetailModal({
               </div>
             )}
 
-            {'done_at' in transaction && transaction.done_at && (
+            {"done_at" in transaction && transaction.done_at && (
               <div className="flex justify-between items-center py-2">
                 <span className="text-sm text-muted-foreground">Done</span>
                 <span className="text-sm">

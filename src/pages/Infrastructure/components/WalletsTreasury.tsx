@@ -135,9 +135,13 @@ const recentTransfers = [
 ];
 
 export default function WalletsTreasury() {
-  const [selectedWallet, setSelectedWallet] = useState<TreasuryWallet | null>(null);
+  const [selectedWallet, setSelectedWallet] = useState<TreasuryWallet | null>(
+    null,
+  );
   const [showTransferModal, setShowTransferModal] = useState(false);
-  const [transferType, setTransferType] = useState<"send" | "withdraw" | "liquidity">("send");
+  const [transferType, setTransferType] = useState<
+    "send" | "withdraw" | "liquidity"
+  >("send");
   const [isProcessing, setIsProcessing] = useState(false);
 
   const totalBalance = treasuryWallets.reduce((sum, w) => {
@@ -166,9 +170,14 @@ export default function WalletsTreasury() {
                 <Wallet size={32} className="text-primary" />
               </div>
               <div>
-                <p className="text-sm text-muted-foreground">Total Treasury Balance</p>
+                <p className="text-sm text-muted-foreground">
+                  Total Treasury Balance
+                </p>
                 <p className="text-3xl font-bold text-foreground">
-                  ${totalBalance.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                  $
+                  {totalBalance.toLocaleString("en-US", {
+                    minimumFractionDigits: 2,
+                  })}
                 </p>
               </div>
             </div>
@@ -220,8 +229,15 @@ export default function WalletsTreasury() {
           <div className="h-[250px]">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={balanceHistory}>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                <XAxis dataKey="date" stroke="hsl(var(--muted-foreground))" fontSize={12} />
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  stroke="hsl(var(--border))"
+                />
+                <XAxis
+                  dataKey="date"
+                  stroke="hsl(var(--muted-foreground))"
+                  fontSize={12}
+                />
                 <YAxis
                   stroke="hsl(var(--muted-foreground))"
                   fontSize={12}
@@ -233,7 +249,10 @@ export default function WalletsTreasury() {
                     border: "1px solid hsl(var(--border))",
                     borderRadius: "8px",
                   }}
-                  formatter={(value: number) => [`$${value.toLocaleString()}`, "Balance"]}
+                  formatter={(value: number) => [
+                    `$${value.toLocaleString()}`,
+                    "Balance",
+                  ]}
                 />
                 <Area
                   type="monotone"
@@ -263,12 +282,22 @@ export default function WalletsTreasury() {
                     <Wallet size={18} className="text-primary" />
                   </div>
                   <div>
-                    <h3 className="font-semibold text-foreground">{wallet.name}</h3>
-                    <p className="text-xs text-muted-foreground">{wallet.network}</p>
+                    <h3 className="font-semibold text-foreground">
+                      {wallet.name}
+                    </h3>
+                    <p className="text-xs text-muted-foreground">
+                      {wallet.network}
+                    </p>
                   </div>
                 </div>
                 <StatusBadge
-                  variant={wallet.status === "active" ? "success" : wallet.status === "locked" ? "warning" : "info"}
+                  variant={
+                    wallet.status === "active"
+                      ? "success"
+                      : wallet.status === "locked"
+                        ? "warning"
+                        : "info"
+                  }
                   dot
                 >
                   {wallet.status}
@@ -277,9 +306,15 @@ export default function WalletsTreasury() {
 
               <div className="space-y-2">
                 <div>
-                  <p className="text-sm text-muted-foreground">{wallet.currency} Balance</p>
-                  <p className="text-xl font-bold text-foreground">{wallet.balance}</p>
-                  <p className="text-sm text-muted-foreground">{wallet.balanceUsd}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {wallet.currency} Balance
+                  </p>
+                  <p className="text-xl font-bold text-foreground">
+                    {wallet.balance}
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    {wallet.balanceUsd}
+                  </p>
                 </div>
 
                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -297,7 +332,9 @@ export default function WalletsTreasury() {
                   </button>
                 </div>
 
-                <p className="text-xs text-muted-foreground">Last activity: {wallet.lastActivity}</p>
+                <p className="text-xs text-muted-foreground">
+                  Last activity: {wallet.lastActivity}
+                </p>
               </div>
             </CardContent>
           </Card>
@@ -319,7 +356,9 @@ export default function WalletsTreasury() {
                 <div className="flex items-center gap-3">
                   <div
                     className={`p-2 rounded-lg ${
-                      transfer.type === "incoming" ? "bg-success/10" : "bg-warning/10"
+                      transfer.type === "incoming"
+                        ? "bg-success/10"
+                        : "bg-warning/10"
                     }`}
                   >
                     {transfer.type === "incoming" ? (
@@ -329,17 +368,25 @@ export default function WalletsTreasury() {
                     )}
                   </div>
                   <div>
-                    <p className="font-medium text-foreground">{transfer.amount}</p>
+                    <p className="font-medium text-foreground">
+                      {transfer.amount}
+                    </p>
                     <p className="text-sm text-muted-foreground">
                       {transfer.from} → {transfer.to}
                     </p>
                   </div>
                 </div>
                 <div className="text-right">
-                  <StatusBadge variant={transfer.status === "completed" ? "success" : "warning"}>
+                  <StatusBadge
+                    variant={
+                      transfer.status === "completed" ? "success" : "warning"
+                    }
+                  >
                     {transfer.status}
                   </StatusBadge>
-                  <p className="text-xs text-muted-foreground mt-1">{transfer.date}</p>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    {transfer.date}
+                  </p>
                 </div>
               </div>
             ))}
@@ -362,17 +409,23 @@ export default function WalletsTreasury() {
               <CardContent className="p-4">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm text-muted-foreground">{selectedWallet.currency} Balance</p>
-                    <p className="text-2xl font-bold text-foreground">{selectedWallet.balance}</p>
-                    <p className="text-sm text-muted-foreground">{selectedWallet.balanceUsd}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {selectedWallet.currency} Balance
+                    </p>
+                    <p className="text-2xl font-bold text-foreground">
+                      {selectedWallet.balance}
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                      {selectedWallet.balanceUsd}
+                    </p>
                   </div>
                   <StatusBadge
                     variant={
                       selectedWallet.status === "active"
                         ? "success"
                         : selectedWallet.status === "locked"
-                        ? "warning"
-                        : "info"
+                          ? "warning"
+                          : "info"
                     }
                     dot
                   >
@@ -384,7 +437,9 @@ export default function WalletsTreasury() {
 
             {/* Address */}
             <div className="space-y-2">
-              <p className="text-sm font-medium text-foreground">Wallet Address</p>
+              <p className="text-sm font-medium text-foreground">
+                Wallet Address
+              </p>
               <div className="flex items-center gap-2 p-3 bg-muted rounded-lg">
                 <code className="text-sm text-foreground flex-1 truncate">
                   {selectedWallet.address}
@@ -410,11 +465,15 @@ export default function WalletsTreasury() {
             <div className="grid grid-cols-2 gap-4">
               <div className="p-3 bg-muted/50 rounded-lg">
                 <p className="text-xs text-muted-foreground">Network</p>
-                <p className="font-medium text-foreground">{selectedWallet.network}</p>
+                <p className="font-medium text-foreground">
+                  {selectedWallet.network}
+                </p>
               </div>
               <div className="p-3 bg-muted/50 rounded-lg">
                 <p className="text-xs text-muted-foreground">Last Activity</p>
-                <p className="font-medium text-foreground">{selectedWallet.lastActivity}</p>
+                <p className="font-medium text-foreground">
+                  {selectedWallet.lastActivity}
+                </p>
               </div>
             </div>
 
@@ -424,7 +483,9 @@ export default function WalletsTreasury() {
                 <div className="flex items-center gap-3">
                   <Shield size={20} className="text-success" />
                   <div>
-                    <p className="font-medium text-foreground">Security Status</p>
+                    <p className="font-medium text-foreground">
+                      Security Status
+                    </p>
                     <p className="text-sm text-muted-foreground">
                       Multi-sig enabled • 3 of 5 signatures required
                     </p>
@@ -459,16 +520,16 @@ export default function WalletsTreasury() {
           transferType === "send"
             ? "Transfer Funds"
             : transferType === "liquidity"
-            ? "Add Liquidity"
-            : "Withdraw Funds"
+              ? "Add Liquidity"
+              : "Withdraw Funds"
         }
         type={transferType === "withdraw" ? "warning" : "info"}
         message={`Are you sure you want to ${
           transferType === "send"
             ? "transfer funds between wallets"
             : transferType === "liquidity"
-            ? "add liquidity to the treasury"
-            : "withdraw funds from the treasury"
+              ? "add liquidity to the treasury"
+              : "withdraw funds from the treasury"
         }?`}
         confirmText={isProcessing ? "Processing..." : "Confirm"}
         isLoading={isProcessing}

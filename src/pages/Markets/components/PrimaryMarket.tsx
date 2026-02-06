@@ -120,7 +120,9 @@ const volumeData = [
 ];
 
 export default function PrimaryMarket() {
-  const [selectedListing, setSelectedListing] = useState<MarketListing | null>(null);
+  const [selectedListing, setSelectedListing] = useState<MarketListing | null>(
+    null,
+  );
   const [searchQuery, setSearchQuery] = useState("");
 
   const totalMarketCap = 15.7; // Billions
@@ -129,7 +131,7 @@ export default function PrimaryMarket() {
   const filteredListings = primaryListings.filter(
     (listing) =>
       listing.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      listing.symbol.toLowerCase().includes(searchQuery.toLowerCase())
+      listing.symbol.toLowerCase().includes(searchQuery.toLowerCase()),
   );
 
   const getTypeLabel = (type: string) => {
@@ -153,7 +155,9 @@ export default function PrimaryMarket() {
                 <Activity size={20} className="text-primary" />
               </div>
               <div>
-                <p className="text-2xl font-bold text-foreground">{primaryListings.length}</p>
+                <p className="text-2xl font-bold text-foreground">
+                  {primaryListings.length}
+                </p>
                 <p className="text-sm text-muted-foreground">Listed Assets</p>
               </div>
             </div>
@@ -166,8 +170,12 @@ export default function PrimaryMarket() {
                 <DollarSign size={20} className="text-success" />
               </div>
               <div>
-                <p className="text-2xl font-bold text-foreground">${totalMarketCap}B</p>
-                <p className="text-sm text-muted-foreground">Total Market Cap</p>
+                <p className="text-2xl font-bold text-foreground">
+                  ${totalMarketCap}B
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  Total Market Cap
+                </p>
               </div>
             </div>
           </CardContent>
@@ -179,7 +187,9 @@ export default function PrimaryMarket() {
                 <TrendingUp size={20} className="text-primary" />
               </div>
               <div>
-                <p className="text-2xl font-bold text-foreground">${totalVolume}M</p>
+                <p className="text-2xl font-bold text-foreground">
+                  ${totalVolume}M
+                </p>
                 <p className="text-sm text-muted-foreground">24h Volume</p>
               </div>
             </div>
@@ -193,7 +203,9 @@ export default function PrimaryMarket() {
               </div>
               <div>
                 <p className="text-2xl font-bold text-foreground">68.8K</p>
-                <p className="text-sm text-muted-foreground">Total Participants</p>
+                <p className="text-sm text-muted-foreground">
+                  Total Participants
+                </p>
               </div>
             </div>
           </CardContent>
@@ -212,8 +224,15 @@ export default function PrimaryMarket() {
           <div className="h-[200px]">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={volumeData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                <XAxis dataKey="date" stroke="hsl(var(--muted-foreground))" fontSize={12} />
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  stroke="hsl(var(--border))"
+                />
+                <XAxis
+                  dataKey="date"
+                  stroke="hsl(var(--muted-foreground))"
+                  fontSize={12}
+                />
                 <YAxis
                   stroke="hsl(var(--muted-foreground))"
                   fontSize={12}
@@ -302,8 +321,12 @@ export default function PrimaryMarket() {
                   >
                     <td className="py-4 px-4">
                       <div>
-                        <p className="font-medium text-foreground">{listing.symbol}</p>
-                        <p className="text-sm text-muted-foreground">{listing.name}</p>
+                        <p className="font-medium text-foreground">
+                          {listing.symbol}
+                        </p>
+                        <p className="text-sm text-muted-foreground">
+                          {listing.name}
+                        </p>
                       </div>
                     </td>
                     <td className="py-4 px-4">
@@ -311,31 +334,37 @@ export default function PrimaryMarket() {
                         {getTypeLabel(listing.type)}
                       </span>
                     </td>
-                    <td className="py-4 px-4 font-medium text-foreground">{listing.price}</td>
+                    <td className="py-4 px-4 font-medium text-foreground">
+                      {listing.price}
+                    </td>
                     <td className="py-4 px-4">
                       <span
                         className={`font-medium ${
                           listing.change24h > 0
                             ? "text-success"
                             : listing.change24h < 0
-                            ? "text-destructive"
-                            : "text-muted-foreground"
+                              ? "text-destructive"
+                              : "text-muted-foreground"
                         }`}
                       >
                         {listing.change24h > 0 ? "+" : ""}
                         {listing.change24h}%
                       </span>
                     </td>
-                    <td className="py-4 px-4 text-muted-foreground">{listing.marketCap}</td>
-                    <td className="py-4 px-4 text-muted-foreground">{listing.volume24h}</td>
+                    <td className="py-4 px-4 text-muted-foreground">
+                      {listing.marketCap}
+                    </td>
+                    <td className="py-4 px-4 text-muted-foreground">
+                      {listing.volume24h}
+                    </td>
                     <td className="py-4 px-4">
                       <StatusBadge
                         variant={
                           listing.status === "active"
                             ? "success"
                             : listing.status === "suspended"
-                            ? "warning"
-                            : "destructive"
+                              ? "warning"
+                              : "destructive"
                         }
                         dot
                       >
@@ -367,14 +396,18 @@ export default function PrimaryMarket() {
         width="lg"
       >
         {selectedListing && (
-          <div className="p-6 space-y-6">
+          <div className="p-0 space-y-6">
             {/* Price */}
             <Card className="bg-gradient-to-br from-primary/5 to-transparent">
               <CardContent className="p-4">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm text-muted-foreground">Current Price</p>
-                    <p className="text-3xl font-bold text-foreground">{selectedListing.price}</p>
+                    <p className="text-sm text-muted-foreground">
+                      Current Price
+                    </p>
+                    <p className="text-3xl font-bold text-foreground">
+                      {selectedListing.price}
+                    </p>
                   </div>
                   <div className="text-right">
                     <span
@@ -382,8 +415,8 @@ export default function PrimaryMarket() {
                         selectedListing.change24h > 0
                           ? "text-success"
                           : selectedListing.change24h < 0
-                          ? "text-destructive"
-                          : "text-muted-foreground"
+                            ? "text-destructive"
+                            : "text-muted-foreground"
                       }`}
                     >
                       {selectedListing.change24h > 0 ? "+" : ""}
@@ -399,15 +432,21 @@ export default function PrimaryMarket() {
             <div className="grid grid-cols-2 gap-4">
               <div className="p-4 bg-muted/50 rounded-xl">
                 <p className="text-xs text-muted-foreground">Market Cap</p>
-                <p className="font-semibold text-foreground">{selectedListing.marketCap}</p>
+                <p className="font-semibold text-foreground">
+                  {selectedListing.marketCap}
+                </p>
               </div>
               <div className="p-4 bg-muted/50 rounded-xl">
                 <p className="text-xs text-muted-foreground">24h Volume</p>
-                <p className="font-semibold text-foreground">{selectedListing.volume24h}</p>
+                <p className="font-semibold text-foreground">
+                  {selectedListing.volume24h}
+                </p>
               </div>
               <div className="p-4 bg-muted/50 rounded-xl">
                 <p className="text-xs text-muted-foreground">Type</p>
-                <p className="font-semibold text-foreground">{getTypeLabel(selectedListing.type)}</p>
+                <p className="font-semibold text-foreground">
+                  {getTypeLabel(selectedListing.type)}
+                </p>
               </div>
               <div className="p-4 bg-muted/50 rounded-xl">
                 <p className="text-xs text-muted-foreground">Participants</p>
@@ -417,24 +456,30 @@ export default function PrimaryMarket() {
               </div>
               <div className="p-4 bg-muted/50 rounded-xl">
                 <p className="text-xs text-muted-foreground">Issuer</p>
-                <p className="font-semibold text-foreground">{selectedListing.issuer}</p>
+                <p className="font-semibold text-foreground">
+                  {selectedListing.issuer}
+                </p>
               </div>
               <div className="p-4 bg-muted/50 rounded-xl">
                 <p className="text-xs text-muted-foreground">Listing Date</p>
-                <p className="font-semibold text-foreground">{selectedListing.listingDate}</p>
+                <p className="font-semibold text-foreground">
+                  {selectedListing.listingDate}
+                </p>
               </div>
             </div>
 
             {/* Status */}
             <div className="flex items-center justify-between p-4 border border-border rounded-xl">
-              <span className="text-sm font-medium text-foreground">Trading Status</span>
+              <span className="text-sm font-medium text-foreground">
+                Trading Status
+              </span>
               <StatusBadge
                 variant={
                   selectedListing.status === "active"
                     ? "success"
                     : selectedListing.status === "suspended"
-                    ? "warning"
-                    : "destructive"
+                      ? "warning"
+                      : "destructive"
                 }
                 dot
               >

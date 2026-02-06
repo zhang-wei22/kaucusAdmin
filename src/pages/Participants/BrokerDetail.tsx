@@ -65,7 +65,8 @@ const mockEnhancedServices: ExtendedBrokerService[] = [
   {
     id: "BS001",
     serviceName: "Spot Trading",
-    serviceDescription: "Full spot trading platform with order book and matching engine",
+    serviceDescription:
+      "Full spot trading platform with order book and matching engine",
     planName: "Enterprise",
     status: "active",
     startedAt: "2024-01-15",
@@ -75,7 +76,8 @@ const mockEnhancedServices: ExtendedBrokerService[] = [
   {
     id: "BS002",
     serviceName: "Futures Trading",
-    serviceDescription: "Derivatives trading with margin and leveraged positions",
+    serviceDescription:
+      "Derivatives trading with margin and leveraged positions",
     planName: "Pro",
     status: "pending",
     startedAt: "2024-03-01",
@@ -160,7 +162,7 @@ const mockPlatformConfig = {
   configuredDate: "2024-01-15",
   amountPaid: 25000,
   subdomain: "meridian",
-  fullUrl: "https://meridian.kaucus.org",
+  fullUrl: "https://egoras.kaucus.org",
   fees: {
     tradingFee: 0.1,
     withdrawalFee: 0.5,
@@ -186,13 +188,18 @@ export default function BrokerDetailPage() {
   const [selectedUser, setSelectedUser] = useState<BrokerUser | null>(null);
 
   // Transaction detail modal
-  const [selectedTransaction, setSelectedTransaction] = useState<Deposit | Withdraw | null>(null);
-  const [transactionType, setTransactionType] = useState<"deposit" | "withdrawal">("deposit");
+  const [selectedTransaction, setSelectedTransaction] = useState<
+    Deposit | Withdraw | null
+  >(null);
+  const [transactionType, setTransactionType] = useState<
+    "deposit" | "withdrawal"
+  >("deposit");
 
   // Service modals
   const [showEnableServiceModal, setShowEnableServiceModal] = useState(false);
   const [showApproveAllModal, setShowApproveAllModal] = useState(false);
-  const [selectedService, setSelectedService] = useState<ExtendedBrokerService | null>(null);
+  const [selectedService, setSelectedService] =
+    useState<ExtendedBrokerService | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
 
   // Notifications
@@ -299,8 +306,8 @@ export default function BrokerDetailPage() {
       // Update local state
       setServices((prev) =>
         prev.map((s) =>
-          s.status === "pending" ? { ...s, status: "active" as const } : s
-        )
+          s.status === "pending" ? { ...s, status: "active" as const } : s,
+        ),
       );
       setShowApproveAllModal(false);
     } catch {
@@ -310,7 +317,9 @@ export default function BrokerDetailPage() {
     }
   };
 
-  const pendingServicesCount = services.filter((s) => s.status === "pending").length;
+  const pendingServicesCount = services.filter(
+    (s) => s.status === "pending",
+  ).length;
 
   if (isLoading) {
     return (
@@ -341,7 +350,10 @@ export default function BrokerDetailPage() {
   if (selectedUser) {
     return (
       <div className="p-6 lg:p-8 space-y-6 max-w-[1600px] mx-auto">
-        <BrokerUserDetail user={selectedUser} onBack={() => setSelectedUser(null)} />
+        <BrokerUserDetail
+          user={selectedUser}
+          onBack={() => setSelectedUser(null)}
+        />
       </div>
     );
   }
@@ -576,33 +588,55 @@ export default function BrokerDetailPage() {
               <CardContent>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="p-4 bg-success/5 rounded-lg border border-success/20">
-                    <p className="text-sm text-muted-foreground">Active Users</p>
+                    <p className="text-sm text-muted-foreground">
+                      Active Users
+                    </p>
                     <p className="text-xl font-bold text-foreground mt-1">
                       {mockAnalyticsData.activeUsers.toLocaleString()}
                     </p>
                     <p className="text-xs text-success mt-1">
-                      {((mockAnalyticsData.activeUsers / mockAnalyticsData.totalUsers) * 100).toFixed(1)}% of total
+                      {(
+                        (mockAnalyticsData.activeUsers /
+                          mockAnalyticsData.totalUsers) *
+                        100
+                      ).toFixed(1)}
+                      % of total
                     </p>
                   </div>
                   <div className="p-4 bg-warning/5 rounded-lg border border-warning/20">
-                    <p className="text-sm text-muted-foreground">Inactive Users</p>
+                    <p className="text-sm text-muted-foreground">
+                      Inactive Users
+                    </p>
                     <p className="text-xl font-bold text-foreground mt-1">
                       {mockAnalyticsData.inactiveUsers.toLocaleString()}
                     </p>
                     <p className="text-xs text-warning mt-1">
-                      {((mockAnalyticsData.inactiveUsers / mockAnalyticsData.totalUsers) * 100).toFixed(1)}% of total
+                      {(
+                        (mockAnalyticsData.inactiveUsers /
+                          mockAnalyticsData.totalUsers) *
+                        100
+                      ).toFixed(1)}
+                      % of total
                     </p>
                   </div>
                   <div className="p-4 bg-primary/5 rounded-lg border border-primary/20">
-                    <p className="text-sm text-muted-foreground">Total Deposits</p>
+                    <p className="text-sm text-muted-foreground">
+                      Total Deposits
+                    </p>
                     <p className="text-xl font-bold text-foreground mt-1">
                       ${(mockAnalyticsData.totalDeposits / 1000000).toFixed(2)}M
                     </p>
                   </div>
                   <div className="p-4 bg-accent rounded-lg border border-border">
-                    <p className="text-sm text-muted-foreground">Total Withdrawals</p>
+                    <p className="text-sm text-muted-foreground">
+                      Total Withdrawals
+                    </p>
                     <p className="text-xl font-bold text-foreground mt-1">
-                      ${(mockAnalyticsData.totalWithdrawals / 1000000).toFixed(2)}M
+                      $
+                      {(mockAnalyticsData.totalWithdrawals / 1000000).toFixed(
+                        2,
+                      )}
+                      M
                     </p>
                   </div>
                 </div>
@@ -762,7 +796,10 @@ export default function BrokerDetailPage() {
                               }}
                               className="p-2 hover:bg-muted rounded-lg transition-colors"
                             >
-                              <Eye size={16} className="text-muted-foreground" />
+                              <Eye
+                                size={16}
+                                className="text-muted-foreground"
+                              />
                             </button>
                           </td>
                         </tr>
@@ -847,7 +884,8 @@ export default function BrokerDetailPage() {
                           </span>
                         </div>
                       </div>
-                      {(service.status === "suspended" || service.status === "inactive") && (
+                      {(service.status === "suspended" ||
+                        service.status === "inactive") && (
                         <button
                           onClick={() => {
                             setSelectedService(service);
@@ -878,26 +916,38 @@ export default function BrokerDetailPage() {
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="flex items-center justify-between py-2 border-b border-border">
-                  <span className="text-sm text-muted-foreground">Configuration Date</span>
+                  <span className="text-sm text-muted-foreground">
+                    Configuration Date
+                  </span>
                   <div className="flex items-center gap-2">
                     <Calendar size={14} className="text-muted-foreground" />
                     <span className="font-medium">
-                      {new Date(mockPlatformConfig.configuredDate).toLocaleDateString()}
+                      {new Date(
+                        mockPlatformConfig.configuredDate,
+                      ).toLocaleDateString()}
                     </span>
                   </div>
                 </div>
                 <div className="flex items-center justify-between py-2 border-b border-border">
-                  <span className="text-sm text-muted-foreground">Amount Paid</span>
+                  <span className="text-sm text-muted-foreground">
+                    Amount Paid
+                  </span>
                   <span className="font-medium text-success">
                     ${mockPlatformConfig.amountPaid.toLocaleString()}
                   </span>
                 </div>
                 <div className="flex items-center justify-between py-2 border-b border-border">
-                  <span className="text-sm text-muted-foreground">Subdomain</span>
-                  <span className="font-mono text-sm">{mockPlatformConfig.subdomain}</span>
+                  <span className="text-sm text-muted-foreground">
+                    Subdomain
+                  </span>
+                  <span className="font-mono text-sm">
+                    {mockPlatformConfig.subdomain}
+                  </span>
                 </div>
                 <div className="flex items-center justify-between py-2">
-                  <span className="text-sm text-muted-foreground">Full URL</span>
+                  <span className="text-sm text-muted-foreground">
+                    Full URL
+                  </span>
                   <a
                     href={mockPlatformConfig.fullUrl}
                     target="_blank"
@@ -920,31 +970,41 @@ export default function BrokerDetailPage() {
               </CardHeader>
               <CardContent className="space-y-3">
                 <div className="flex items-center justify-between py-2 border-b border-border">
-                  <span className="text-sm text-muted-foreground">Trading Fee</span>
+                  <span className="text-sm text-muted-foreground">
+                    Trading Fee
+                  </span>
                   <span className="font-medium text-foreground">
                     {mockPlatformConfig.fees.tradingFee}%
                   </span>
                 </div>
                 <div className="flex items-center justify-between py-2 border-b border-border">
-                  <span className="text-sm text-muted-foreground">Maker Fee</span>
+                  <span className="text-sm text-muted-foreground">
+                    Maker Fee
+                  </span>
                   <span className="font-medium text-foreground">
                     {mockPlatformConfig.fees.makerFee}%
                   </span>
                 </div>
                 <div className="flex items-center justify-between py-2 border-b border-border">
-                  <span className="text-sm text-muted-foreground">Taker Fee</span>
+                  <span className="text-sm text-muted-foreground">
+                    Taker Fee
+                  </span>
                   <span className="font-medium text-foreground">
                     {mockPlatformConfig.fees.takerFee}%
                   </span>
                 </div>
                 <div className="flex items-center justify-between py-2 border-b border-border">
-                  <span className="text-sm text-muted-foreground">Withdrawal Fee</span>
+                  <span className="text-sm text-muted-foreground">
+                    Withdrawal Fee
+                  </span>
                   <span className="font-medium text-foreground">
                     {mockPlatformConfig.fees.withdrawalFee}%
                   </span>
                 </div>
                 <div className="flex items-center justify-between py-2">
-                  <span className="text-sm text-muted-foreground">Deposit Fee</span>
+                  <span className="text-sm text-muted-foreground">
+                    Deposit Fee
+                  </span>
                   <span className="font-medium text-foreground">
                     {mockPlatformConfig.fees.depositFee}%
                   </span>
@@ -1010,7 +1070,9 @@ export default function BrokerDetailPage() {
               </Card>
               <Card>
                 <CardContent className="p-4">
-                  <p className="text-sm text-muted-foreground">Avg Registrations/Month</p>
+                  <p className="text-sm text-muted-foreground">
+                    Avg Registrations/Month
+                  </p>
                   <p className="text-2xl font-bold text-foreground mt-1">
                     {mockAnalyticsData.avgRegistrationPerMonth.toLocaleString()}
                   </p>
@@ -1026,7 +1088,9 @@ export default function BrokerDetailPage() {
               </Card>
               <Card>
                 <CardContent className="p-4">
-                  <p className="text-sm text-muted-foreground">Inactive Users</p>
+                  <p className="text-sm text-muted-foreground">
+                    Inactive Users
+                  </p>
                   <p className="text-2xl font-bold text-warning mt-1">
                     {mockAnalyticsData.inactiveUsers.toLocaleString()}
                   </p>
@@ -1038,7 +1102,9 @@ export default function BrokerDetailPage() {
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               <Card className="bg-success/5 border-success/20">
                 <CardContent className="p-4">
-                  <p className="text-sm text-muted-foreground">Total Deposits</p>
+                  <p className="text-sm text-muted-foreground">
+                    Total Deposits
+                  </p>
                   <p className="text-2xl font-bold text-foreground mt-1">
                     ${(mockAnalyticsData.totalDeposits / 1000000).toFixed(2)}M
                   </p>
@@ -1046,9 +1112,12 @@ export default function BrokerDetailPage() {
               </Card>
               <Card className="bg-warning/5 border-warning/20">
                 <CardContent className="p-4">
-                  <p className="text-sm text-muted-foreground">Total Withdrawals</p>
+                  <p className="text-sm text-muted-foreground">
+                    Total Withdrawals
+                  </p>
                   <p className="text-2xl font-bold text-foreground mt-1">
-                    ${(mockAnalyticsData.totalWithdrawals / 1000000).toFixed(2)}M
+                    ${(mockAnalyticsData.totalWithdrawals / 1000000).toFixed(2)}
+                    M
                   </p>
                 </CardContent>
               </Card>
@@ -1076,7 +1145,9 @@ export default function BrokerDetailPage() {
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-sm text-muted-foreground">All Time Trades</p>
+                      <p className="text-sm text-muted-foreground">
+                        All Time Trades
+                      </p>
                       <p className="text-3xl font-bold text-foreground mt-1">
                         {mockAnalyticsData.allTimeTrades.toLocaleString()}
                       </p>
@@ -1091,9 +1162,13 @@ export default function BrokerDetailPage() {
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-sm text-muted-foreground">All Time Volume</p>
+                      <p className="text-sm text-muted-foreground">
+                        All Time Volume
+                      </p>
                       <p className="text-3xl font-bold text-foreground mt-1">
-                        ${(mockAnalyticsData.allTimeVolume / 1000000).toFixed(2)}M
+                        $
+                        {(mockAnalyticsData.allTimeVolume / 1000000).toFixed(2)}
+                        M
                       </p>
                     </div>
                     <div className="p-4 rounded-xl bg-success/10">
@@ -1108,13 +1183,18 @@ export default function BrokerDetailPage() {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <Card>
                 <CardHeader>
-                  <CardTitle className="text-lg">Trading Volume (10 Days)</CardTitle>
+                  <CardTitle className="text-lg">
+                    Trading Volume (10 Days)
+                  </CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div className="h-64">
                     <ResponsiveContainer width="100%" height="100%">
                       <AreaChart data={mockVolumeData}>
-                        <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
+                        <CartesianGrid
+                          strokeDasharray="3 3"
+                          className="stroke-muted"
+                        />
                         <XAxis
                           dataKey="date"
                           tickFormatter={(value) =>
@@ -1126,11 +1206,16 @@ export default function BrokerDetailPage() {
                           className="text-muted-foreground text-xs"
                         />
                         <YAxis
-                          tickFormatter={(value) => `$${(value / 1000000).toFixed(1)}M`}
+                          tickFormatter={(value) =>
+                            `$${(value / 1000000).toFixed(1)}M`
+                          }
                           className="text-muted-foreground text-xs"
                         />
                         <Tooltip
-                          formatter={(value: number) => [`$${value.toLocaleString()}`, "Volume"]}
+                          formatter={(value: number) => [
+                            `$${value.toLocaleString()}`,
+                            "Volume",
+                          ]}
                           contentStyle={{
                             backgroundColor: "hsl(var(--card))",
                             border: "1px solid hsl(var(--border))",
@@ -1152,13 +1237,18 @@ export default function BrokerDetailPage() {
 
               <Card>
                 <CardHeader>
-                  <CardTitle className="text-lg">Trade Count (10 Days)</CardTitle>
+                  <CardTitle className="text-lg">
+                    Trade Count (10 Days)
+                  </CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div className="h-64">
                     <ResponsiveContainer width="100%" height="100%">
                       <AreaChart data={mockTradesData}>
-                        <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
+                        <CartesianGrid
+                          strokeDasharray="3 3"
+                          className="stroke-muted"
+                        />
                         <XAxis
                           dataKey="date"
                           tickFormatter={(value) =>
@@ -1171,7 +1261,10 @@ export default function BrokerDetailPage() {
                         />
                         <YAxis className="text-muted-foreground text-xs" />
                         <Tooltip
-                          formatter={(value: number) => [value.toLocaleString(), "Trades"]}
+                          formatter={(value: number) => [
+                            value.toLocaleString(),
+                            "Trades",
+                          ]}
                           contentStyle={{
                             backgroundColor: "hsl(var(--card))",
                             border: "1px solid hsl(var(--border))",
@@ -1287,11 +1380,16 @@ export default function BrokerDetailPage() {
                                 {deposit.email}
                               </td>
                               <td className="py-4 px-4 text-sm text-muted-foreground">
-                                {new Date(deposit.created_at).toLocaleDateString()}
+                                {new Date(
+                                  deposit.created_at,
+                                ).toLocaleDateString()}
                               </td>
                               <td className="py-4 px-4">
                                 <button className="p-2 hover:bg-muted rounded-lg transition-colors">
-                                  <Eye size={16} className="text-muted-foreground" />
+                                  <Eye
+                                    size={16}
+                                    className="text-muted-foreground"
+                                  />
                                 </button>
                               </td>
                             </tr>
@@ -1379,11 +1477,16 @@ export default function BrokerDetailPage() {
                                 {withdrawal.rid}
                               </td>
                               <td className="py-4 px-4 text-sm text-muted-foreground">
-                                {new Date(withdrawal.created_at).toLocaleDateString()}
+                                {new Date(
+                                  withdrawal.created_at,
+                                ).toLocaleDateString()}
                               </td>
                               <td className="py-4 px-4">
                                 <button className="p-2 hover:bg-muted rounded-lg transition-colors">
-                                  <Eye size={16} className="text-muted-foreground" />
+                                  <Eye
+                                    size={16}
+                                    className="text-muted-foreground"
+                                  />
                                 </button>
                               </td>
                             </tr>
