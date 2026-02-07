@@ -17,7 +17,6 @@ import {
   LogIn,
   Activity,
   Eye,
-  CheckCircle,
   Settings,
   Calendar,
 } from "lucide-react";
@@ -28,20 +27,29 @@ import {
   getLicenseStatusLabel,
 } from "@/components/ui/status-badge";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { ConfirmationModal } from "@/components/ui/confirmation-modal";
 import {
   mockApi,
   type Participant,
   type BrokerUser,
-  type BrokerService,
   type ChartDataPoint,
 } from "@/lib/mock-data";
-import { GET_ALL_COMPANY_SERVICES } from "@/features/companyServices/lib/companyServicesApi";
-import { ENABLE_COMPANY_SERVICE } from "@/Dashboard/UserManagement/models/companyServiceApi";
 import { LIST_DEPOSITS } from "@/features/deposit/lib/depositApi";
 import { LIST_WITHDRAWS } from "@/features/withdraws/lib/withdrawsApi";
 import type { Deposit } from "@/features/deposit/lib/deposit.types";
 import type { Withdraw } from "@/features/withdraws/lib/withdraws.types";
+import {
+  GET_BROKER_INSTITUTION,
+  LIST_BROKER_USERS,
+} from "@/features/brokerDetail";
+import type { BrokerInstitution } from "@/features/brokerDetail";
+import {
+  GET_INSTITUTION_SERVICES,
+  GET_PLATFORM_CONFIG,
+} from "@/features/servicePlans/lib/servicePlansApi";
+import type {
+  BrokerServicePlan,
+  PlatformConfigResponse,
+} from "@/features/servicePlans/lib/servicePlans.types";
 import {
   XAxis,
   YAxis,
@@ -54,67 +62,6 @@ import {
 import Notification from "@/components/ui/Notification";
 import BrokerUserDetail from "./components/BrokerUserDetail";
 import TransactionDetailModal from "./components/TransactionDetailModal";
-
-// Extended service type for broker services
-interface ExtendedBrokerService extends BrokerService {
-  serviceType?: "stock" | "futures" | "private_market" | "options" | "spot";
-}
-
-// Mock enhanced services
-const mockEnhancedServices: ExtendedBrokerService[] = [
-  {
-    id: "BS001",
-    serviceName: "Spot Trading",
-    serviceDescription:
-      "Full spot trading platform with order book and matching engine",
-    planName: "Enterprise",
-    status: "active",
-    startedAt: "2024-01-15",
-    expiresAt: "2025-01-15",
-    serviceType: "spot",
-  },
-  {
-    id: "BS002",
-    serviceName: "Futures Trading",
-    serviceDescription:
-      "Derivatives trading with margin and leveraged positions",
-    planName: "Pro",
-    status: "pending",
-    startedAt: "2024-03-01",
-    expiresAt: "2025-03-01",
-    serviceType: "futures",
-  },
-  {
-    id: "BS003",
-    serviceName: "Private Market",
-    serviceDescription: "Access to private placement and pre-IPO offerings",
-    planName: "Premium",
-    status: "pending",
-    startedAt: "2024-06-01",
-    expiresAt: "2024-12-01",
-    serviceType: "private_market",
-  },
-  {
-    id: "BS004",
-    serviceName: "Options Trading",
-    serviceDescription: "Options contracts for hedging and speculation",
-    planName: "Enterprise",
-    status: "inactive",
-    startedAt: "2024-07-01",
-    expiresAt: "2025-07-01",
-    serviceType: "options",
-  },
-  {
-    id: "BS005",
-    serviceName: "Stock Trading",
-    serviceDescription: "Traditional equity trading on listed stocks",
-    planName: "Standard",
-    status: "suspended",
-    startedAt: "2024-02-01",
-    expiresAt: "2024-08-01",
-    serviceType: "stock",
-  },
-];
 
 // Mock analytics data
 const mockAnalyticsData = {
@@ -157,26 +104,38 @@ const mockTradesData: ChartDataPoint[] = [
   { date: "2025-01-29", value: 4521 },
 ];
 
-// Mock platform config
-const mockPlatformConfig = {
-  configuredDate: "2024-01-15",
-  amountPaid: 25000,
-  subdomain: "meridian",
-  fullUrl: "https://egoras.kaucus.org",
-  fees: {
-    tradingFee: 0.1,
-    withdrawalFee: 0.5,
-    depositFee: 0,
-    makerFee: 0.08,
-    takerFee: 0.12,
-  },
+// Helper function to determine if a service is expired or running based on expiration date
+const getServiceExpirationStatus = (
+  servicePlan: BrokerServicePlan,
+): "running" | "expired" | null => {
+  if (!servicePlan.expires_at) return null;
+
+  const expirationDate = new Date(servicePlan.expires_at);
+  const currentDate = new Date();
+
+  // If current date has exceeded the expiration date, tag as expired
+  if (currentDate > expirationDate) {
+    return "expired";
+  }
+
+  // If service has started and hasn't expired yet, tag as running
+  if (
+    servicePlan.started_at &&
+    currentDate >= new Date(servicePlan.started_at)
+  ) {
+    return "running";
+  }
+
+  return null;
 };
 
 export default function BrokerDetailPage() {
   const { id } = useParams<{ id: string }>();
-  const [broker, setBroker] = useState<Participant | null>(null);
+  const [broker, setBroker] = useState<
+    (Participant | BrokerInstitution) | null
+  >(null);
   const [users, setUsers] = useState<BrokerUser[]>([]);
-  const [services, setServices] = useState<ExtendedBrokerService[]>([]);
+  const [services, setServices] = useState<BrokerServicePlan[]>([]);
   const [signupData, setSignupData] = useState<ChartDataPoint[]>([]);
   const [deposits, setDeposits] = useState<Deposit[]>([]);
   const [withdrawals, setWithdrawals] = useState<Withdraw[]>([]);
@@ -194,23 +153,14 @@ export default function BrokerDetailPage() {
   const [transactionType, setTransactionType] = useState<
     "deposit" | "withdrawal"
   >("deposit");
-
-  // Service modals
-  const [showEnableServiceModal, setShowEnableServiceModal] = useState(false);
-  const [showApproveAllModal, setShowApproveAllModal] = useState(false);
-  const [selectedService, setSelectedService] =
-    useState<ExtendedBrokerService | null>(null);
-  const [isProcessing, setIsProcessing] = useState(false);
+  const [platformConfig, setPlatformConfig] = useState<
+    PlatformConfigResponse["data"] | null
+  >(null);
 
   // Notifications
   const [notifications, setNotifications] = useState<
     { message: string; type: "success" | "error"; id: number }[]
   >([]);
-
-  const addNotification = (message: string, type: "success" | "error") => {
-    const id = Date.now();
-    setNotifications((prev) => [...prev, { message, type, id }]);
-  };
 
   const removeNotification = (id: number) => {
     setNotifications((prev) => prev.filter((n) => n.id !== id));
@@ -221,41 +171,81 @@ export default function BrokerDetailPage() {
       if (!id) return;
       setIsLoading(true);
       try {
-        const [
-          brokerData,
-          usersData,
-          servicesData,
-          chartData,
-          depositsData,
-          withdrawalsData,
-        ] = await Promise.all([
-          mockApi.getParticipantById(id),
-          mockApi.getBrokerUsers(id),
-          mockApi.getBrokerServices(id),
-          mockApi.getSignupChartData(id),
-          LIST_DEPOSITS(),
-          LIST_WITHDRAWS(),
-        ]);
+        let brokerData: (Participant | BrokerInstitution) | null = null;
 
-        setBroker(brokerData || null);
+        // Try to fetch from API first
+        const apiBroker = await GET_BROKER_INSTITUTION(id);
+        if (apiBroker) {
+          brokerData = apiBroker;
+          console.log("Loaded broker from API:", brokerData);
+          const brokerInstitution = brokerData as BrokerInstitution;
+          console.log("📋 Broker member_id:", brokerInstitution?.member_id);
+        } else {
+          // Fall back to mock data
+          const mockBroker = await mockApi.getParticipantById(id);
+          if (mockBroker) {
+            brokerData = mockBroker;
+            console.log("Loaded broker from mock data:", brokerData);
+          }
+        }
+
+        const [usersData, chartData, depositsData, withdrawalsData] =
+          await Promise.all([
+            LIST_BROKER_USERS(id, brokerData?.name || "Broker").then(
+              (apiUsers) => {
+                if (apiUsers) {
+                  console.log("🟢 Loaded users from API");
+                  return apiUsers as typeof apiUsers;
+                }
+                // Fallback to mock data if API fails
+                console.log("🟡 Falling back to mock users");
+                return mockApi.getBrokerUsers(id);
+              },
+            ),
+            mockApi.getSignupChartData(id),
+            LIST_DEPOSITS({
+              institution: "broker",
+              trustee_id: id,
+            }),
+            LIST_WITHDRAWS({
+              institution: "broker",
+              trustee_id: id,
+            }),
+          ]);
+
+        setBroker(brokerData);
         setUsers(usersData);
-        // Use enhanced mock services
-        setServices(mockEnhancedServices);
         setSignupData(chartData);
         setDeposits(depositsData || []);
         setWithdrawals(withdrawalsData || []);
+        // Fetch institution services using institution ID
+        console.log(
+          "📋 BrokerDetail - About to fetch services with institution id:",
+          id,
+        );
+        console.log("📋 BrokerDetail - institution id type:", typeof id);
 
-        // Also try to fetch real company services
-        try {
-          const realServices = await GET_ALL_COMPANY_SERVICES();
-          if (realServices && realServices.length > 0) {
-            console.log("Real services available:", realServices);
-          }
-        } catch {
-          console.log("Using mock services");
-        }
-      } catch {
-        console.error("Failed to fetch broker data");
+        const servicePlansData = id ? await GET_INSTITUTION_SERVICES(id) : [];
+
+        setServices(servicePlansData || []);
+        console.log(
+          "📋 BrokerDetail - Institution services loaded:",
+          servicePlansData,
+        );
+
+        // Fetch platform configuration using institution id
+        console.log(
+          "📋 BrokerDetail - About to fetch platform config with id:",
+          id,
+        );
+        const platformConfigData = await GET_PLATFORM_CONFIG(id);
+        setPlatformConfig(platformConfigData);
+        console.log(
+          "📋 BrokerDetail - Platform config loaded:",
+          platformConfigData,
+        );
+      } catch (error) {
+        console.error("Failed to fetch broker data:", error);
       } finally {
         setIsLoading(false);
       }
@@ -263,63 +253,6 @@ export default function BrokerDetailPage() {
 
     fetchData();
   }, [id]);
-
-  const handleEnableService = async () => {
-    if (!selectedService || !broker) return;
-
-    setIsProcessing(true);
-    try {
-      await ENABLE_COMPANY_SERVICE({
-        company_id: broker.id,
-        service_id: selectedService.id,
-      });
-      addNotification(
-        `Successfully enabled ${selectedService.serviceName}`,
-        "success",
-      );
-      setShowEnableServiceModal(false);
-      setSelectedService(null);
-    } catch {
-      addNotification("Failed to enable service", "error");
-    } finally {
-      setIsProcessing(false);
-    }
-  };
-
-  const handleApproveAllServices = async () => {
-    setIsProcessing(true);
-    try {
-      // Mock approve all pending services
-      const pendingServices = services.filter((s) => s.status === "pending");
-      for (const service of pendingServices) {
-        if (broker) {
-          await ENABLE_COMPANY_SERVICE({
-            company_id: broker.id,
-            service_id: service.id,
-          });
-        }
-      }
-      addNotification(
-        `Successfully approved ${pendingServices.length} pending services`,
-        "success",
-      );
-      // Update local state
-      setServices((prev) =>
-        prev.map((s) =>
-          s.status === "pending" ? { ...s, status: "active" as const } : s,
-        ),
-      );
-      setShowApproveAllModal(false);
-    } catch {
-      addNotification("Failed to approve services", "error");
-    } finally {
-      setIsProcessing(false);
-    }
-  };
-
-  const pendingServicesCount = services.filter(
-    (s) => s.status === "pending",
-  ).length;
 
   if (isLoading) {
     return (
@@ -387,18 +320,35 @@ export default function BrokerDetailPage() {
             </div>
             <div>
               <h1 className="text-2xl lg:text-3xl font-semibold text-foreground">
-                {broker.name}
+                {broker?.name}
               </h1>
               <div className="flex flex-wrap items-center gap-3 mt-2">
-                <StatusBadge variant={getStatusVariant(broker.status)} dot>
-                  {broker.status}
+                <StatusBadge
+                  variant={getStatusVariant(broker?.status || "pending")}
+                  dot
+                >
+                  {broker?.status || "pending"}
                 </StatusBadge>
-                <StatusBadge variant={getStatusVariant(broker.licenseStatus)}>
-                  {getLicenseStatusLabel(broker.licenseStatus)}
+                <StatusBadge
+                  variant={getStatusVariant(
+                    "country" in (broker || {})
+                      ? (broker as BrokerInstitution).kyc
+                          ?.verification_status || "pending"
+                      : (broker as Participant).licenseStatus || "pending",
+                  )}
+                >
+                  {"country" in (broker || {})
+                    ? (broker as BrokerInstitution).kyc?.verification_status ||
+                      "pending"
+                    : getLicenseStatusLabel(
+                        (broker as Participant).licenseStatus || "pending",
+                      )}
                 </StatusBadge>
                 <span className="text-sm text-muted-foreground flex items-center gap-1">
                   <MapPin size={14} />
-                  {broker.jurisdiction}
+                  {"country" in (broker || {})
+                    ? (broker as BrokerInstitution).country
+                    : (broker as Participant).jurisdiction}
                 </span>
               </div>
             </div>
@@ -406,10 +356,10 @@ export default function BrokerDetailPage() {
 
           <div className="flex flex-wrap gap-2">
             <span className="px-3 py-1.5 bg-muted rounded-lg text-sm font-medium text-muted-foreground">
-              {broker.KaucusNumber}
+              {(broker as Participant).KaucusNumber}
             </span>
             <span className="px-3 py-1.5 bg-muted rounded-lg text-sm font-medium text-muted-foreground">
-              {broker.accountNumber}
+              {(broker as Participant).accountNumber}
             </span>
           </div>
         </div>
@@ -440,7 +390,10 @@ export default function BrokerDetailPage() {
               </div>
               <div>
                 <p className="text-2xl font-bold text-foreground">
-                  {broker.totalSignups?.toLocaleString() || 0}
+                  {"totalSignups" in (broker || {})
+                    ? (broker as Participant).totalSignups?.toLocaleString() ||
+                      0
+                    : users.length.toLocaleString()}
                 </p>
                 <p className="text-sm text-muted-foreground">Signups (30d)</p>
               </div>
@@ -455,7 +408,10 @@ export default function BrokerDetailPage() {
               </div>
               <div>
                 <p className="text-2xl font-bold text-foreground">
-                  {broker.totalSignins?.toLocaleString() || 0}
+                  {"totalSignins" in (broker || {})
+                    ? (broker as Participant).totalSignins?.toLocaleString() ||
+                      0
+                    : deposits.length.toLocaleString()}
                 </p>
                 <p className="text-sm text-muted-foreground">Sign-ins (30d)</p>
               </div>
@@ -505,26 +461,49 @@ export default function BrokerDetailPage() {
               <CardContent className="space-y-4">
                 <div className="flex items-center gap-3">
                   <Mail size={18} className="text-muted-foreground" />
-                  <span className="text-sm">{broker.contactEmail}</span>
+                  <span className="text-sm">
+                    {"contactEmail" in (broker || {})
+                      ? (broker as Participant).contactEmail
+                      : (broker as BrokerInstitution).contact_information
+                          .contact_email || "N/A"}
+                  </span>
                 </div>
                 <div className="flex items-center gap-3">
                   <Phone size={18} className="text-muted-foreground" />
-                  <span className="text-sm">{broker.contactPhone}</span>
+                  <span className="text-sm">
+                    {"contactPhone" in (broker || {})
+                      ? (broker as Participant).contactPhone
+                      : (broker as BrokerInstitution).contact_information
+                          .contact_phone || "N/A"}
+                  </span>
                 </div>
                 <div className="flex items-center gap-3">
                   <MapPin size={18} className="text-muted-foreground" />
-                  <span className="text-sm">{broker.address}</span>
+                  <span className="text-sm">
+                    {(broker as BrokerInstitution).contact_information
+                      .address || "N/A"}
+                  </span>
                 </div>
-                {broker.website && (
+                {(("website" in (broker || {}) &&
+                  (broker as Participant).website) ||
+                  ("website" in (broker || {}) &&
+                    (broker as BrokerInstitution).contact_information
+                      .website)) && (
                   <div className="flex items-center gap-3">
                     <Globe size={18} className="text-muted-foreground" />
                     <a
-                      href={broker.website}
+                      href={
+                        (broker as BrokerInstitution).contact_information
+                          .website
+                      }
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-sm text-primary hover:underline flex items-center gap-1"
                     >
-                      {broker.website}
+                      {
+                        (broker as BrokerInstitution).contact_information
+                          .website
+                      }
                       <ExternalLink size={12} />
                     </a>
                   </div>
@@ -543,40 +522,52 @@ export default function BrokerDetailPage() {
                     Subdomain
                   </span>
                   <a
-                    href={mockPlatformConfig.fullUrl}
+                    href={
+                      (broker as BrokerInstitution).platform_details.subdomain
+                    }
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-sm font-medium text-primary hover:underline flex items-center gap-1"
                   >
-                    {mockPlatformConfig.fullUrl}
+                    {(broker as BrokerInstitution).platform_details.subdomain}
                     <ExternalLink size={12} />
                   </a>
                 </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-muted-foreground">
-                    Registration Date
-                  </span>
-                  <span className="text-sm font-medium">
-                    {new Date(broker.registrationDate).toLocaleDateString()}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-muted-foreground">
-                    Last Activity
-                  </span>
-                  <span className="text-sm font-medium">
-                    {new Date(broker.lastActivity).toLocaleDateString()}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-muted-foreground">
-                    Documents
-                  </span>
-                  <span className="text-sm font-medium">
-                    {broker.documentsVerified}/{broker.documentsSubmitted}{" "}
-                    verified
-                  </span>
-                </div>
+                {"registrationDate" in (broker || {}) && (
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-muted-foreground">
+                      Registration Date
+                    </span>
+                    <span className="text-sm font-medium">
+                      {new Date(
+                        (broker as Participant).registrationDate,
+                      ).toLocaleDateString()}
+                    </span>
+                  </div>
+                )}
+                {"lastActivity" in (broker || {}) && (
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-muted-foreground">
+                      Last Activity
+                    </span>
+                    <span className="text-sm font-medium">
+                      {new Date(
+                        (broker as Participant).lastActivity,
+                      ).toLocaleDateString()}
+                    </span>
+                  </div>
+                )}
+                {"documentsVerified" in (broker || {}) && (
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-muted-foreground">
+                      Documents
+                    </span>
+                    <span className="text-sm font-medium">
+                      {(broker as Participant).documentsVerified}/
+                      {(broker as Participant).documentsSubmitted} verified
+                    </span>
+                  </div>
+                )}
               </CardContent>
             </Card>
 
@@ -725,9 +716,9 @@ export default function BrokerDetailPage() {
                         <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
                           Account
                         </th>
-                        <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
+                        {/* <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
                           Balance
-                        </th>
+                        </th> */}
                         <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
                           KYC Level
                         </th>
@@ -762,7 +753,7 @@ export default function BrokerDetailPage() {
                           <td className="py-4 px-4 text-sm font-mono">
                             {user.accountNumber}
                           </td>
-                          <td className="py-4 px-4">
+                          {/* <td className="py-4 px-4">
                             <div>
                               <p className="font-medium text-foreground">
                                 ${user.balance.available.toLocaleString()}
@@ -774,7 +765,7 @@ export default function BrokerDetailPage() {
                                 </p>
                               )}
                             </div>
-                          </td>
+                          </td> */}
                           <td className="py-4 px-4">
                             <span className="px-2 py-1 bg-primary/10 text-primary text-xs font-medium rounded">
                               Level {user.kycLevel}
@@ -816,20 +807,9 @@ export default function BrokerDetailPage() {
         <TabsContent value="services">
           <Card>
             <CardHeader>
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-lg">
-                  Deployed Services ({services.length})
-                </CardTitle>
-                {pendingServicesCount > 0 && (
-                  <button
-                    onClick={() => setShowApproveAllModal(true)}
-                    className="flex items-center gap-2 px-4 py-2 bg-success text-success-foreground rounded-lg text-sm font-medium hover:bg-success/90 transition-colors"
-                  >
-                    <CheckCircle size={16} />
-                    Approve All Pending ({pendingServicesCount})
-                  </button>
-                )}
-              </div>
+              <CardTitle className="text-lg">
+                Service Plans ({services.length})
+              </CardTitle>
             </CardHeader>
             <CardContent>
               {services.length === 0 ? (
@@ -838,66 +818,102 @@ export default function BrokerDetailPage() {
                     className="mx-auto text-muted-foreground mb-4"
                     size={48}
                   />
-                  <p className="text-muted-foreground">No services deployed</p>
+                  <p className="text-muted-foreground">
+                    No service plans found
+                  </p>
                 </div>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {services.map((service) => (
-                    <div
-                      key={service.id}
-                      className="p-4 border border-border rounded-xl hover:border-primary/50 transition-colors"
-                    >
-                      <div className="flex items-start justify-between mb-3">
-                        <div className="p-2 rounded-lg bg-primary/10">
-                          <Server size={20} className="text-primary" />
+                  {services.map((servicePlan) => {
+                    const expirationStatus =
+                      getServiceExpirationStatus(servicePlan);
+
+                    return (
+                      <div
+                        key={servicePlan.id}
+                        className="p-4 border border-border rounded-xl hover:border-primary/50 transition-colors"
+                      >
+                        <div className="flex items-start justify-between mb-3">
+                          <div className="p-2 rounded-lg bg-primary/10">
+                            <Server size={20} className="text-primary" />
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <StatusBadge
+                              variant={getStatusVariant(servicePlan.status)}
+                              dot
+                            >
+                              {servicePlan.status}
+                            </StatusBadge>
+                            {expirationStatus && (
+                              <StatusBadge
+                                variant={
+                                  expirationStatus === "expired"
+                                    ? "destructive"
+                                    : "success"
+                                }
+                                dot
+                              >
+                                {expirationStatus}
+                              </StatusBadge>
+                            )}
+                          </div>
                         </div>
-                        <StatusBadge
-                          variant={getStatusVariant(service.status)}
-                          dot
-                        >
-                          {service.status}
-                        </StatusBadge>
+                        <h4 className="font-semibold text-foreground mb-1">
+                          {servicePlan.service.name}
+                        </h4>
+                        <p className="text-sm text-muted-foreground mb-3 line-clamp-2">
+                          {servicePlan.service.description}
+                        </p>
+                        <div className="space-y-1 text-xs text-muted-foreground">
+                          <div className="flex justify-between">
+                            <span>Service Code:</span>
+                            <span className="font-medium text-foreground capitalize">
+                              {servicePlan.service.code.replace("_", " ")}
+                            </span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span>Plan:</span>
+                            <span className="font-medium text-foreground">
+                              {servicePlan.plan.plan_name}
+                            </span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span>Fee:</span>
+                            <span className="font-medium text-foreground">
+                              {servicePlan.plan.fee_amount}{" "}
+                              {servicePlan.plan.currency}
+                            </span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span>Billing:</span>
+                            <span className="font-medium text-foreground capitalize">
+                              {servicePlan.plan.billing_cycle.replace("_", " ")}
+                            </span>
+                          </div>
+                          {servicePlan.started_at && (
+                            <div className="flex justify-between">
+                              <span>Started:</span>
+                              <span className="font-medium text-foreground">
+                                {new Date(
+                                  servicePlan.started_at,
+                                ).toLocaleDateString()}
+                              </span>
+                            </div>
+                          )}
+                          {servicePlan.expires_at && (
+                            <div className="flex justify-between">
+                              <span>Expires:</span>
+                              <span className="font-medium text-foreground">
+                                {new Date(
+                                  servicePlan.expires_at,
+                                ).toLocaleDateString()}
+                              </span>
+                            </div>
+                          )}
+                        </div>
                       </div>
-                      <h4 className="font-semibold text-foreground mb-1">
-                        {service.serviceName}
-                      </h4>
-                      <p className="text-sm text-muted-foreground mb-3 line-clamp-2">
-                        {service.serviceDescription}
-                      </p>
-                      <div className="space-y-1 text-xs text-muted-foreground">
-                        <div className="flex justify-between">
-                          <span>Type:</span>
-                          <span className="font-medium text-foreground capitalize">
-                            {service.serviceType?.replace("_", " ") || "N/A"}
-                          </span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span>Plan:</span>
-                          <span className="font-medium text-foreground">
-                            {service.planName}
-                          </span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span>Expires:</span>
-                          <span className="font-medium text-foreground">
-                            {new Date(service.expiresAt).toLocaleDateString()}
-                          </span>
-                        </div>
-                      </div>
-                      {(service.status === "suspended" ||
-                        service.status === "inactive") && (
-                        <button
-                          onClick={() => {
-                            setSelectedService(service);
-                            setShowEnableServiceModal(true);
-                          }}
-                          className="w-full mt-3 px-3 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors"
-                        >
-                          Enable Service
-                        </button>
-                      )}
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </CardContent>
@@ -922,9 +938,12 @@ export default function BrokerDetailPage() {
                   <div className="flex items-center gap-2">
                     <Calendar size={14} className="text-muted-foreground" />
                     <span className="font-medium">
-                      {new Date(
-                        mockPlatformConfig.configuredDate,
-                      ).toLocaleDateString()}
+                      {platformConfig?.platform_configuration
+                        ? new Date(
+                            platformConfig.platform_configuration
+                              .configuration_date,
+                          ).toLocaleDateString()
+                        : "N/A"}
                     </span>
                   </div>
                 </div>
@@ -933,7 +952,9 @@ export default function BrokerDetailPage() {
                     Amount Paid
                   </span>
                   <span className="font-medium text-success">
-                    ${mockPlatformConfig.amountPaid.toLocaleString()}
+                    {platformConfig?.platform_configuration?.amount_paid
+                      ? `$${Number(platformConfig.platform_configuration.amount_paid).toLocaleString()}`
+                      : "N/A"}
                   </span>
                 </div>
                 <div className="flex items-center justify-between py-2 border-b border-border">
@@ -941,7 +962,7 @@ export default function BrokerDetailPage() {
                     Subdomain
                   </span>
                   <span className="font-mono text-sm">
-                    {mockPlatformConfig.subdomain}
+                    {platformConfig?.platform_configuration?.subdomain || "N/A"}
                   </span>
                 </div>
                 <div className="flex items-center justify-between py-2">
@@ -949,14 +970,37 @@ export default function BrokerDetailPage() {
                     Full URL
                   </span>
                   <a
-                    href={mockPlatformConfig.fullUrl}
+                    href={
+                      platformConfig?.platform_configuration?.full_url || "#"
+                    }
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-sm font-medium text-primary hover:underline flex items-center gap-1"
                   >
-                    {mockPlatformConfig.fullUrl}
+                    {platformConfig?.platform_configuration?.full_url || "N/A"}
                     <ExternalLink size={12} />
                   </a>
+                </div>
+                <div className="flex items-center justify-between py-2">
+                  <span className="text-sm text-muted-foreground">
+                    Broker Name
+                  </span>
+                  <span className="font-medium">
+                    {platformConfig?.platform_configuration?.broker_name ||
+                      "N/A"}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between py-2">
+                  <span className="text-sm text-muted-foreground">Status</span>
+                  <StatusBadge
+                    variant={getStatusVariant(
+                      platformConfig?.platform_configuration?.status ||
+                        "inactive",
+                    )}
+                    dot
+                  >
+                    {platformConfig?.platform_configuration?.status || "N/A"}
+                  </StatusBadge>
                 </div>
               </CardContent>
             </Card>
@@ -974,7 +1018,7 @@ export default function BrokerDetailPage() {
                     Trading Fee
                   </span>
                   <span className="font-medium text-foreground">
-                    {mockPlatformConfig.fees.tradingFee}%
+                    {platformConfig?.fee_configuration?.trading_fee || "N/A"}
                   </span>
                 </div>
                 <div className="flex items-center justify-between py-2 border-b border-border">
@@ -982,7 +1026,7 @@ export default function BrokerDetailPage() {
                     Maker Fee
                   </span>
                   <span className="font-medium text-foreground">
-                    {mockPlatformConfig.fees.makerFee}%
+                    {platformConfig?.fee_configuration?.maker_fee || "N/A"}
                   </span>
                 </div>
                 <div className="flex items-center justify-between py-2 border-b border-border">
@@ -990,7 +1034,7 @@ export default function BrokerDetailPage() {
                     Taker Fee
                   </span>
                   <span className="font-medium text-foreground">
-                    {mockPlatformConfig.fees.takerFee}%
+                    {platformConfig?.fee_configuration?.taker_fee || "N/A"}
                   </span>
                 </div>
                 <div className="flex items-center justify-between py-2 border-b border-border">
@@ -998,7 +1042,7 @@ export default function BrokerDetailPage() {
                     Withdrawal Fee
                   </span>
                   <span className="font-medium text-foreground">
-                    {mockPlatformConfig.fees.withdrawalFee}%
+                    {platformConfig?.fee_configuration?.withdrawal_fee || "N/A"}
                   </span>
                 </div>
                 <div className="flex items-center justify-between py-2">
@@ -1006,7 +1050,7 @@ export default function BrokerDetailPage() {
                     Deposit Fee
                   </span>
                   <span className="font-medium text-foreground">
-                    {mockPlatformConfig.fees.depositFee}%
+                    {platformConfig?.fee_configuration?.deposit_fee || "N/A"}
                   </span>
                 </div>
               </CardContent>
@@ -1030,21 +1074,28 @@ export default function BrokerDetailPage() {
                     </div>
                     <div className="flex-1 flex justify-center">
                       <div className="px-4 py-1 bg-background rounded text-xs font-mono text-muted-foreground">
-                        {mockPlatformConfig.fullUrl}
+                        {platformConfig?.platform_configuration?.full_url ||
+                          "N/A"}
                       </div>
                     </div>
                   </div>
                   <div className="aspect-video bg-card flex items-center justify-center">
-                    <iframe
-                      src={mockPlatformConfig.fullUrl}
-                      className="w-full h-full"
-                      title="Platform Preview"
-                      sandbox="allow-scripts allow-same-origin"
-                      loading="lazy"
-                      onError={(e) => {
-                        e.currentTarget.style.display = "none";
-                      }}
-                    />
+                    {platformConfig?.platform_configuration?.full_url ? (
+                      <iframe
+                        src={platformConfig.platform_configuration.full_url}
+                        className="w-full h-full"
+                        title="Platform Preview"
+                        sandbox="allow-scripts allow-same-origin"
+                        loading="lazy"
+                        onError={(e) => {
+                          e.currentTarget.style.display = "none";
+                        }}
+                      />
+                    ) : (
+                      <p className="text-muted-foreground">
+                        No platform URL available
+                      </p>
+                    )}
                   </div>
                 </div>
                 <p className="text-xs text-muted-foreground text-center mt-3">
@@ -1327,7 +1378,10 @@ export default function BrokerDetailPage() {
                         <thead>
                           <tr className="border-b border-border">
                             <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
-                              TID
+                              ID
+                            </th>
+                            <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
+                              Member ID
                             </th>
                             <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
                               Currency
@@ -1336,10 +1390,13 @@ export default function BrokerDetailPage() {
                               Amount
                             </th>
                             <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
-                              State
+                              Fee
                             </th>
                             <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
-                              Email
+                              Status
+                            </th>
+                            <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
+                              Address
                             </th>
                             <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
                               Created At
@@ -1360,24 +1417,30 @@ export default function BrokerDetailPage() {
                               }}
                             >
                               <td className="py-4 px-4 text-sm font-mono">
-                                {deposit.tid}
+                                {deposit.id}
                               </td>
                               <td className="py-4 px-4 text-sm font-medium">
-                                {deposit.currency}
+                                {deposit.member_id}
+                              </td>
+                              <td className="py-4 px-4 text-sm font-medium">
+                                {deposit.currency_id}
                               </td>
                               <td className="py-4 px-4 text-sm font-medium">
                                 {deposit.amount}
                               </td>
+                              <td className="py-4 px-4 text-sm text-muted-foreground">
+                                {deposit.fee}
+                              </td>
                               <td className="py-4 px-4 text-sm">
                                 <StatusBadge
-                                  variant={getStatusVariant(deposit.state)}
+                                  variant={getStatusVariant(deposit.aasm_state)}
                                   dot
                                 >
-                                  {deposit.state}
+                                  {deposit.aasm_state}
                                 </StatusBadge>
                               </td>
-                              <td className="py-4 px-4 text-sm text-muted-foreground">
-                                {deposit.email}
+                              <td className="py-4 px-4 text-sm text-muted-foreground truncate max-w-xs">
+                                {deposit.address}
                               </td>
                               <td className="py-4 px-4 text-sm text-muted-foreground">
                                 {new Date(
@@ -1418,7 +1481,10 @@ export default function BrokerDetailPage() {
                         <thead>
                           <tr className="border-b border-border">
                             <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
-                              TID
+                              ID
+                            </th>
+                            <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
+                              Member ID
                             </th>
                             <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
                               Currency
@@ -1427,10 +1493,13 @@ export default function BrokerDetailPage() {
                               Amount
                             </th>
                             <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
-                              State
+                              Fee
                             </th>
                             <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
-                              Email
+                              Sum
+                            </th>
+                            <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
+                              Status
                             </th>
                             <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
                               RID
@@ -1454,24 +1523,32 @@ export default function BrokerDetailPage() {
                               }}
                             >
                               <td className="py-4 px-4 text-sm font-mono">
-                                {withdrawal.tid}
+                                {withdrawal.id}
                               </td>
                               <td className="py-4 px-4 text-sm font-medium">
-                                {withdrawal.currency}
+                                {withdrawal.member_id}
+                              </td>
+                              <td className="py-4 px-4 text-sm font-medium">
+                                {withdrawal.currency_id}
                               </td>
                               <td className="py-4 px-4 text-sm font-medium">
                                 {withdrawal.amount}
                               </td>
-                              <td className="py-4 px-4 text-sm">
-                                <StatusBadge
-                                  variant={getStatusVariant(withdrawal.state)}
-                                  dot
-                                >
-                                  {withdrawal.state}
-                                </StatusBadge>
+                              <td className="py-4 px-4 text-sm text-muted-foreground">
+                                {withdrawal.fee}
                               </td>
                               <td className="py-4 px-4 text-sm text-muted-foreground">
-                                {withdrawal.email}
+                                {withdrawal.sum}
+                              </td>
+                              <td className="py-4 px-4 text-sm">
+                                <StatusBadge
+                                  variant={getStatusVariant(
+                                    withdrawal.aasm_state,
+                                  )}
+                                  dot
+                                >
+                                  {withdrawal.aasm_state}
+                                </StatusBadge>
                               </td>
                               <td className="py-4 px-4 text-sm font-mono">
                                 {withdrawal.rid}
@@ -1501,33 +1578,6 @@ export default function BrokerDetailPage() {
           </Card>
         </TabsContent>
       </Tabs>
-
-      {/* Enable Service Modal */}
-      <ConfirmationModal
-        isOpen={showEnableServiceModal}
-        onClose={() => setShowEnableServiceModal(false)}
-        onConfirm={handleEnableService}
-        title="Enable Service"
-        message={`Are you sure you want to enable "${selectedService?.serviceName}" for ${broker.name}?`}
-        type="approve"
-        confirmText="Enable Service"
-        isLoading={isProcessing}
-      />
-
-      {/* Approve All Services Modal */}
-      <ConfirmationModal
-        isOpen={showApproveAllModal}
-        onClose={() => setShowApproveAllModal(false)}
-        onConfirm={handleApproveAllServices}
-        title="Approve All Pending Services"
-        message={`Are you sure you want to approve all ${pendingServicesCount} pending services for ${broker.name}? This action will enable: ${services
-          .filter((s) => s.status === "pending")
-          .map((s) => s.serviceName)
-          .join(", ")}`}
-        type="approve"
-        confirmText="Approve All"
-        isLoading={isProcessing}
-      />
 
       {/* Transaction Detail Modal */}
       <TransactionDetailModal

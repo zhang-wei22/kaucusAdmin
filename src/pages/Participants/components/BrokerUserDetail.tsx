@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowLeft,
   User,
@@ -20,6 +20,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { StatusBadge, getStatusVariant } from "@/components/ui/status-badge";
 import type { BrokerUser } from "@/lib/mock-data";
+import { GET_USER_BALANCES } from "@/features/brokerDetail";
+import type { UserBalancesData } from "@/features/brokerDetail";
 
 // Extended user data with more fields
 interface ExtendedBrokerUser extends BrokerUser {
@@ -268,8 +270,23 @@ export default function BrokerUserDetail({
   onBack,
 }: BrokerUserDetailProps) {
   const [activeTab, setActiveTab] = useState("info");
-  const [assetView, setAssetView] = useState<"broker" | "smart">("broker");
   const [tradeFilter, setTradeFilter] = useState<string>("");
+  const [userBalances, setUserBalances] = useState<UserBalancesData | null>(
+    null,
+  );
+  const [isLoadingBalances, setIsLoadingBalances] = useState(false);
+
+  // Fetch user balances from API
+  useEffect(() => {
+    const fetchBalances = async () => {
+      setIsLoadingBalances(true);
+      const balances = await GET_USER_BALANCES(user.uid, user.brokerId);
+      setUserBalances(balances);
+      setIsLoadingBalances(false);
+    };
+
+    fetchBalances();
+  }, [user.uid, user.brokerId]);
 
   // Extend user with mock data
   const extendedUser: ExtendedBrokerUser = {
@@ -581,103 +598,97 @@ export default function BrokerUserDetail({
             <CardHeader>
               <div className="flex items-center justify-between">
                 <CardTitle className="text-lg">User Assets</CardTitle>
-                <div className="flex items-center gap-2 bg-muted p-1 rounded-lg">
-                  <button
-                    onClick={() => setAssetView("broker")}
-                    className={`px-4 py-1.5 text-sm font-medium rounded-md transition-colors ${
-                      assetView === "broker"
-                        ? "bg-background text-foreground shadow-sm"
-                        : "text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    Broker Account
-                  </button>
-                  <button
-                    onClick={() => setAssetView("smart")}
-                    className={`px-4 py-1.5 text-sm font-medium rounded-md transition-colors ${
-                      assetView === "smart"
-                        ? "bg-background text-foreground shadow-sm"
-                        : "text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    Smart Account
-                  </button>
-                </div>
               </div>
             </CardHeader>
             <CardContent>
-              <div className="overflow-x-auto">
-                <table className="w-full">
-                  <thead>
-                    <tr className="border-b border-border">
-                      <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
-                        Asset
-                      </th>
-                      <th className="text-right py-3 px-4 text-sm font-medium text-muted-foreground">
-                        Balance
-                      </th>
-                      <th className="text-right py-3 px-4 text-sm font-medium text-muted-foreground">
-                        Available
-                      </th>
-                      <th className="text-right py-3 px-4 text-sm font-medium text-muted-foreground">
-                        Locked
-                      </th>
-                      <th className="text-right py-3 px-4 text-sm font-medium text-muted-foreground">
-                        Value (USD)
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {(assetView === "broker"
-                      ? mockUserAssets
-                      : mockSmartAccountAssets
-                    ).map((asset) => (
-                      <tr
-                        key={asset.id}
-                        className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors"
-                      >
-                        <td className="py-4 px-4">
-                          <div className="flex items-center gap-3">
-                            <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-xs font-bold text-primary">
-                              {asset.symbol.slice(0, 2)}
-                            </div>
-                            <div>
-                              <p className="font-medium text-foreground">
-                                {asset.symbol}
-                              </p>
-                              <p className="text-xs text-muted-foreground">
-                                {asset.name}
-                              </p>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="py-4 px-4 text-right font-medium">
-                          {asset.balance.toLocaleString()}
-                        </td>
-                        <td className="py-4 px-4 text-right text-success">
-                          {asset.available.toLocaleString()}
-                        </td>
-                        <td className="py-4 px-4 text-right text-muted-foreground">
-                          {asset.locked.toLocaleString()}
-                        </td>
-                        <td className="py-4 px-4 text-right font-medium">
-                          ${asset.value.toLocaleString()}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <div className="mt-4 p-4 bg-muted/50 rounded-lg flex justify-between items-center">
-                <span className="font-medium text-foreground">Total Value</span>
-                <span className="text-xl font-bold text-foreground">
-                  $
-                  {(assetView === "broker"
-                    ? totalBrokerBalance
-                    : totalSmartBalance
-                  ).toLocaleString()}
-                </span>
-              </div>
+              {/* Display API balances if available */}
+              {userBalances && userBalances.hasBalances ? (
+                <div className="space-y-4">
+                  {userBalances.balances.map((balance, idx) => (
+                    <div
+                      key={idx}
+                      className="border border-border rounded-lg p-4"
+                    >
+                      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        <div>
+                          <p className="text-sm text-muted-foreground mb-1">
+                            Available
+                          </p>
+                          <p className="text-lg font-semibold text-foreground">
+                            ₦{balance.available.toLocaleString()}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-sm text-muted-foreground mb-1">
+                            Locked
+                          </p>
+                          <p className="text-lg font-semibold text-foreground">
+                            ₦{balance.locked.toLocaleString()}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-sm text-muted-foreground mb-1">
+                            Balance
+                          </p>
+                          <p className="text-lg font-semibold text-foreground">
+                            ₦{balance.balance.toLocaleString()}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-sm text-muted-foreground mb-1">
+                            Value
+                          </p>
+                          <p className="text-lg font-semibold text-foreground">
+                            ₦{balance.value.toLocaleString()}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="mt-3 pt-3 border-t border-border">
+                        <p className="text-xs text-muted-foreground">
+                          Currency: {balance.currency}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                  <div className="mt-6 p-4 bg-muted/50 rounded-lg flex justify-between items-center">
+                    <span className="font-medium text-foreground">
+                      Total Value
+                    </span>
+                    <span className="text-xl font-bold text-foreground">
+                      ₦{userBalances.total.toLocaleString()}
+                    </span>
+                  </div>
+                </div>
+              ) : userBalances && !userBalances.hasBalances ? (
+                <div className="py-12 text-center">
+                  <Wallet className="w-16 h-16 mx-auto text-muted-foreground/40 mb-4" />
+                  <h3 className="text-lg font-semibold text-foreground mb-2">
+                    No Balances Found
+                  </h3>
+                  <p className="text-sm text-muted-foreground">
+                    This user does not have any balances on record. They may
+                    need to complete account setup or make their first deposit.
+                  </p>
+                </div>
+              ) : isLoadingBalances ? (
+                <div className="py-12 text-center">
+                  <RefreshCw className="w-8 h-8 mx-auto text-muted-foreground/60 mb-3 animate-spin" />
+                  <p className="text-sm text-muted-foreground">
+                    Loading balances...
+                  </p>
+                </div>
+              ) : (
+                <div className="py-12 text-center">
+                  <Wallet className="w-16 h-16 mx-auto text-muted-foreground/40 mb-4" />
+                  <h3 className="text-lg font-semibold text-foreground mb-2">
+                    Unable to Load Balances
+                  </h3>
+                  <p className="text-sm text-muted-foreground">
+                    There was an error loading the balance information. Please
+                    try again later.
+                  </p>
+                </div>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
