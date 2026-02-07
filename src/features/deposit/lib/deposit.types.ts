@@ -5,35 +5,35 @@
 
 export interface Deposit {
   id: number;
-  tid: string;
-  currency: string;
-  type: "fiat" | "coin";
-  blockchain_key: string;
+  member_id: number;
+  currency_id: string;
   amount: string;
   fee: string;
   txid: string;
-  state: "submitted" | "pending" | "completed" | "failed" | "cancelled";
+  tid: string;
+  aasm_state: "submitted" | "pending" | "completed" | "failed" | "cancelled";
+  type: "Deposit";
+  txout: string | null;
+  address: string;
+  block_number: number | null;
+  spread: string | null;
+  from_addresses: string[] | null;
+  transfer_type: number | null;
+  error: string | null;
+  blockchain_key: string;
+  trustee: string;
+  completed_at: string | null;
   created_at: string;
   updated_at: string;
-  completed_at: string | null;
-  member: number;
-  uid: string;
-  email: string;
-  address?: string;
-  protocol?: string;
-  warning?: string | null;
-  from_addresses?: string[];
-  confirmations?: string;
-  transfer_type?: string | null;
-  txout?: number;
-  block_number?: number;
 }
 
 export interface ListDepositsParams {
   limit?: number;
   page?: number;
+  institution?: string;
+  trustee_id?: string;
   state?: string;
-  id?: string;
+  deposit_id?: string;
   txid?: string;
   address?: string;
   tid?: string;
