@@ -447,6 +447,7 @@ export default function AllEntitiesPage() {
             Entities ({filteredEntities.length})
           </CardTitle>
         </CardHeader>
+        
         <CardContent>
           {filteredEntities.length === 0 ? (
             <div className="text-center py-12">
@@ -473,6 +474,7 @@ export default function AllEntitiesPage() {
                         <h3 className="font-semibold text-foreground">
                           {entity.companyName}
                         </h3>
+                        
                         <p className="text-sm text-muted-foreground">
                           {entity.companyId} • {entity.jurisdiction}
                         </p>

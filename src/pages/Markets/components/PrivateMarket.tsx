@@ -1,4 +1,5 @@
-import { useState } from "react";
+import ApiClient from "@/exchange/client";
+import { useState, useEffect } from "react";
 import {
   Lock,
   Users,
@@ -18,113 +19,70 @@ interface PrivateDeal {
   id: string;
   dealName: string;
   issuer: string;
-  dealType: "equity" | "debt" | "convertible" | "real_estate";
+  dealType: string;
   targetAmount: string;
   raisedAmount: string;
   minInvestment: string;
   investors: number;
   maxInvestors: number;
-  status: "open" | "closing" | "closed" | "pending_approval";
+  status: string;
   deadline: string;
   createdAt: string;
   description: string;
 }
 
-const privateDeals: PrivateDeal[] = [
-  {
-    id: "PD001",
-    dealName: "TechStart Series A",
-    issuer: "TechStart Inc.",
-    dealType: "equity",
-    targetAmount: "$5,000,000",
-    raisedAmount: "$3,250,000",
-    minInvestment: "$50,000",
-    investors: 18,
-    maxInvestors: 35,
-    status: "open",
-    deadline: "2025-03-15",
-    createdAt: "2025-01-15",
-    description: "Series A funding round for AI-powered fintech platform",
-  },
-  {
-    id: "PD002",
-    dealName: "Lagos Office Complex",
-    issuer: "Prime Realty Holdings",
-    dealType: "real_estate",
-    targetAmount: "$12,000,000",
-    raisedAmount: "$12,000,000",
-    minInvestment: "$100,000",
-    investors: 45,
-    maxInvestors: 50,
-    status: "closing",
-    deadline: "2025-02-28",
-    createdAt: "2024-11-01",
-    description: "Grade A office development in Victoria Island, Lagos",
-  },
-  {
-    id: "PD003",
-    dealName: "GreenEnergy Bonds",
-    issuer: "GreenEnergy Corp",
-    dealType: "debt",
-    targetAmount: "$8,000,000",
-    raisedAmount: "$2,400,000",
-    minInvestment: "$25,000",
-    investors: 12,
-    maxInvestors: 100,
-    status: "open",
-    deadline: "2025-04-30",
-    createdAt: "2025-01-20",
-    description: "5-year corporate bonds for solar farm expansion",
-  },
-  {
-    id: "PD004",
-    dealName: "AgriTech Convertible",
-    issuer: "FarmFresh Technologies",
-    dealType: "convertible",
-    targetAmount: "$3,000,000",
-    raisedAmount: "$0",
-    minInvestment: "$25,000",
-    investors: 0,
-    maxInvestors: 40,
-    status: "pending_approval",
-    deadline: "2025-05-15",
-    createdAt: "2025-01-28",
-    description: "Convertible notes for agricultural technology startup",
-  },
-  {
-    id: "PD005",
-    dealName: "Meridian Growth Fund",
-    issuer: "Meridian Capital",
-    dealType: "equity",
-    targetAmount: "$20,000,000",
-    raisedAmount: "$20,000,000",
-    minInvestment: "$500,000",
-    investors: 25,
-    maxInvestors: 25,
-    status: "closed",
-    deadline: "2024-12-31",
-    createdAt: "2024-09-01",
-    description: "Private equity fund focused on West African markets",
-  },
-];
+const GET_PRIVATE_MARKET = async () => {
+  const { data } = await new ApiClient("broker").get(
+    "/admin/market/private-market"
+  );
+  return data;
+};
 
 export default function PrivateMarket() {
   const [selectedDeal, setSelectedDeal] = useState<PrivateDeal | null>(null);
   const [showApprovalModal, setShowApprovalModal] = useState(false);
-  const [approvalAction, setApprovalAction] = useState<"approve" | "reject">(
-    "approve",
-  );
+  const [deals, setDeals] = useState<PrivateDeal[]>([]);
+  const [approvalAction, setApprovalAction] = useState<"approve" | "reject">("approve",);
+  const [openDeals, setOpenDeals] = useState(0);
+  const [totalDeals, setTotalDeals] = useState(0);
+  const [totalInvestors, setTotalInvestors] = useState(0);
+  const [totalRaised, setTotalRaised] = useState(0);
 
-  const openDeals = privateDeals.filter((d) => d.status === "open").length;
-  const totalRaised = 37.65; // Millions
-  const totalInvestors = 100;
+  useEffect(() => {
+    GET_PRIVATE_MARKET().then((res) => {
+      if (res?.securities) {
+        const adapted = res.securities.map((s: any) => ({
+          id: s.id,
+          dealName: s.security_name,
+          issuer: s.issuer,
+          dealType: s.security_type.toLowerCase(),
+          targetAmount: `$${s.target.toLocaleString()}`,
+          raisedAmount: `$${s.funded.toLocaleString()}`,
+          minInvestment: `$${s.minimum_investment.toLocaleString()}`,
+          investors: s.number_of_investors,
+          maxInvestors: s.max_investors,
+          status: s.status,
+          deadline: s.deadline,
+          createdAt: s.created_at,
+          description: s.description,
+        }));
+
+        setDeals(adapted);
+        setOpenDeals(res.open_deals);
+        setTotalDeals(res.total_deals);
+        setTotalInvestors(res.total_investors);
+        setTotalRaised(res.total_raised)
+      }
+    });
+  }, []);
+
 
   const getDealTypeLabel = (type: string) => {
     const labels: Record<string, string> = {
       equity: "Equity",
       debt: "Debt",
-      convertible: "Convertible",
-      real_estate: "Real Estate",
+      // convertible: "Convertible",
+      // real_estate: "Real Estate",
     };
     return labels[type] || type;
   };
@@ -153,7 +111,7 @@ export default function PrivateMarket() {
               </div>
               <div>
                 <p className="text-2xl font-bold text-foreground">
-                  {privateDeals.length}
+                  {totalDeals}
                 </p>
                 <p className="text-sm text-muted-foreground">Total Deals</p>
               </div>
@@ -183,7 +141,7 @@ export default function PrivateMarket() {
               </div>
               <div>
                 <p className="text-2xl font-bold text-foreground">
-                  ${totalRaised}M
+                  ${Number(totalRaised).toLocaleString()}
                 </p>
                 <p className="text-sm text-muted-foreground">Total Raised</p>
               </div>
@@ -209,7 +167,7 @@ export default function PrivateMarket() {
 
       {/* Deals Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {privateDeals.map((deal) => (
+        {deals.map((deal) => (
           <Card
             key={deal.id}
             className="hover-lift cursor-pointer"
@@ -232,7 +190,7 @@ export default function PrivateMarket() {
                 </div>
                 <StatusBadge
                   variant={
-                    deal.status === "open"
+                    deal.status === "approved"
                       ? "success"
                       : deal.status === "closing"
                         ? "warning"
@@ -241,7 +199,7 @@ export default function PrivateMarket() {
                           : "muted"
                   }
                 >
-                  {deal.status.replace("_", " ")}
+                  {deal.status}
                 </StatusBadge>
               </div>
 
@@ -286,6 +244,7 @@ export default function PrivateMarket() {
                   </div>
                   <span className="px-2 py-0.5 bg-muted rounded text-xs font-medium">
                     {getDealTypeLabel(deal.dealType)}
+                    {/* {deal.dealType} */}
                   </span>
                 </div>
               </div>
@@ -352,6 +311,7 @@ export default function PrivateMarket() {
                 <p className="text-xs text-muted-foreground">Deal Type</p>
                 <p className="font-semibold text-foreground">
                   {getDealTypeLabel(selectedDeal.dealType)}
+                  {/* {selectedDeal.dealType} */}
                 </p>
               </div>
               <div className="p-4 bg-muted/50 rounded-xl">
@@ -381,7 +341,7 @@ export default function PrivateMarket() {
               </span>
               <StatusBadge
                 variant={
-                  selectedDeal.status === "open"
+                  selectedDeal.status === "approved"
                     ? "success"
                     : selectedDeal.status === "closing"
                       ? "warning"
@@ -435,9 +395,8 @@ export default function PrivateMarket() {
         onClose={() => setShowApprovalModal(false)}
         onConfirm={handleApproval}
         title={approvalAction === "approve" ? "Approve Deal" : "Reject Deal"}
-        message={`Are you sure you want to ${
-          approvalAction === "approve" ? "approve" : "reject"
-        } this private placement deal?`}
+        message={`Are you sure you want to ${approvalAction === "approve" ? "approve" : "reject"
+          } this private placement deal?`}
         type={approvalAction === "approve" ? "approve" : "reject"}
         confirmText={approvalAction === "approve" ? "Approve" : "Reject"}
       />
