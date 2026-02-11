@@ -459,6 +459,7 @@ export default function LicensingPage() {
                                                 {getLicenseTypeLabel(license.type)}
                                             </div>
                                         ))}
+                                        {/* <div className="flex alig">Hey</div> */}
                                     </div>
                                 </div>
                             ))}
