@@ -28,6 +28,7 @@ export interface Deposit {
 }
 
 export interface ListDepositsParams {
+  [x: string]: string;
   limit?: number;
   page?: number;
   institution?: string;
