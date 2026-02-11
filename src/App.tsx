@@ -59,6 +59,11 @@ import SystemEventsPage from "./pages/Audit/SystemEventsPage";
 
 // Auth layout
 import Public from "./Layout/Public";
+import Broadcasts from "./Dashboard/Broadcasts";
+import TeamManagement from "./Dashboard/TeamManagement";
+import BlockchainComponent from "./Dashboard/Blockchain";
+import FeesSchedule from "./Dashboard/FeesSchedule";
+import AuditPage from "./pages/Audit";
 
 function App() {
   return (
@@ -158,6 +163,15 @@ function App() {
         <Route path="/admin/controls" element={<SystemControlsPage />} />
 
         {/* Audit & Logs */}
+        <Route path="/audit" element={<AuditPage />} />
+        <Route path="/audit/:category" element={<AuditPage />} />
+
+        {/* Settings */}
+        <Route path="/settings/broadcast" element={<Broadcasts />} />
+        <Route path="/settings/team-management" element={<TeamManagement />} />
+        <Route path="/settings/blockchain" element={<BlockchainComponent />} />
+        <Route path="/settings/fees-schedule" element={<FeesSchedule
+         />} />
         <Route path="/audit" element={<AdminActionsPage />} />
         <Route path="/audit/admin-actions" element={<AdminActionsPage />} />
         <Route

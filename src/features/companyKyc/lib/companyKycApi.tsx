@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import ApiClient from "@/exchange/client";
 import type { CompanyKycQueryParams } from "./companyKyc.types";
 

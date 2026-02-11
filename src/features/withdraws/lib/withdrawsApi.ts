@@ -11,6 +11,11 @@ export const LIST_WITHDRAWS = async (
   try {
     const queryParams = new URLSearchParams();
 
+    // Add institution and trustee_id if provided (new API parameters)
+    if (params?.institution)
+      queryParams.append("institution", params.institution);
+    if (params?.trustee_id) queryParams.append("id", params.trustee_id);
+
     const limit = params?.limit || 100;
     const page = params?.page || 1;
 
@@ -21,7 +26,8 @@ export const LIST_WITHDRAWS = async (
     if (params?.state) queryParams.append("state", params.state);
     if (params?.blockchain_key)
       queryParams.append("blockchain_key", params.blockchain_key);
-    if (params?.id) queryParams.append("id", params.id);
+    if (params?.withdraw_id)
+      queryParams.append("withdraw_id", params.withdraw_id);
     if (params?.txid) queryParams.append("txid", params.txid);
     if (params?.tid) queryParams.append("tid", params.tid);
     if (params?.confirmations)
@@ -40,18 +46,19 @@ export const LIST_WITHDRAWS = async (
     if (params?.order_by) queryParams.append("order_by", params.order_by);
 
     const queryString = queryParams.toString();
-    const url = `/admin/withdraws${queryString ? `?${queryString}` : ""}`;
+    const url = `/admin/company/withdrawals${queryString ? `?${queryString}` : ""}`;
 
     console.log("🔍 LIST_WITHDRAWS - Requesting URL:", url);
 
-    const { data: res } = await new ApiClient("trade").get(url);
+    const { data: res } = await new ApiClient("broker").get(url);
 
     console.log("🔍 LIST_WITHDRAWS - API Response:", res);
 
-    if (Array.isArray(res)) {
-      return res;
-    } else if (res && Array.isArray(res.data)) {
+    // API returns wrapped response with data array
+    if (res && Array.isArray(res.data)) {
       return res.data;
+    } else if (Array.isArray(res)) {
+      return res;
     }
 
     console.warn("❌ LIST_WITHDRAWS - Unexpected response format:", res);
