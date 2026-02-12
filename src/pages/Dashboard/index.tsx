@@ -11,11 +11,11 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusBadge, getStatusVariant } from "@/components/ui/status-badge";
 import {
-  mockApi,
+  GET_DASHBOARD_OVERVIEW,
   type DashboardStats,
   type ComplianceAlert,
   type LicenseApplication,
-} from "@/lib/mock-data";
+} from "@/features/dashboard";
 
 interface StatCardProps {
   title: string;
@@ -102,16 +102,29 @@ export default function DashboardPage() {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [statsData, alertsData, applicationsData] = await Promise.all([
-          mockApi.getDashboardStats(),
-          mockApi.getComplianceAlerts(),
-          mockApi.getLicenseApplications(),
-        ]);
-        setStats(statsData);
-        setAlerts(alertsData);
-        setRecentApplications(applicationsData.slice(0, 5));
+        console.log("📊 Dashboard - Fetching data...");
+        const dashboardData = await GET_DASHBOARD_OVERVIEW();
+        console.log("📊 Dashboard - Received data:", dashboardData);
+
+        if (dashboardData) {
+          console.log("📊 Dashboard - Setting stats:", dashboardData.stats);
+          console.log(
+            "📊 Dashboard - Setting alerts:",
+            dashboardData.complianceAlerts,
+          );
+          console.log(
+            "📊 Dashboard - Setting applications:",
+            dashboardData.applications,
+          );
+
+          setStats(dashboardData.stats);
+          setAlerts(dashboardData.complianceAlerts || []);
+          setRecentApplications((dashboardData.applications || []).slice(0, 5));
+        } else {
+          console.warn("📊 Dashboard - No data returned from API");
+        }
       } catch (error) {
-        console.error("Failed to fetch dashboard data:", error);
+        console.error("❌ Dashboard - Failed to fetch dashboard data:", error);
       } finally {
         setIsLoading(false);
       }
@@ -146,14 +159,14 @@ export default function DashboardPage() {
           title="Licensed Brokers"
           value={stats?.activeBrokers || 0}
           icon={Building2}
-          change={{ value: 12, isPositive: true }}
+          // change={{ value: 12, isPositive: true }}
           subtitle={`${stats?.totalBrokers || 0} total registered`}
         />
         <StatCard
           title="Pending Applications"
           value={stats?.pendingApplications || 0}
           icon={FileCheck}
-          change={{ value: 8, isPositive: false }}
+          // change={{ value: 8, isPositive: false }}
         />
         <StatCard
           title="Active Markets"
@@ -164,7 +177,7 @@ export default function DashboardPage() {
           title="Compliance Alerts"
           value={stats?.complianceAlerts || 0}
           icon={AlertTriangle}
-          change={{ value: 3, isPositive: false }}
+          // change={{ value: 3, isPositive: false }}
         />
       </div>
 
