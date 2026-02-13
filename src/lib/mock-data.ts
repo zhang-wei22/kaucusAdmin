@@ -202,11 +202,11 @@ export interface DashboardStats {
   systemHealth: "healthy" | "degraded" | "critical";
 }
 
-export interface ChartDataPoint {
-  date: string;
-  value: number;
-  label?: string;
-}
+// export interface ChartDataPoint {
+//   date: string;
+//   value: number;
+//   label?: string;
+// }
 
 // Mock Data Generators
 

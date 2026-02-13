@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
 import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import {
@@ -5,7 +6,7 @@ import {
   Building2,
   Users,
   TrendingUp,
-  Calendar,
+  // Calendar,
   Mail,
   Phone,
   MapPin,
@@ -17,7 +18,7 @@ import {
   PauseCircle,
   PlayCircle,
   Eye,
-  XCircle,
+  // XCircle,
   Briefcase,
   Globe,
 } from "lucide-react";
@@ -26,7 +27,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   StatusBadge,
   getStatusVariant,
-  getLicenseStatusLabel,
+  // getLicenseStatusLabel,
 } from "@/components/ui/status-badge";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { ConfirmationModal } from "@/components/ui/confirmation-modal";
@@ -34,7 +35,6 @@ import {
   mockApi,
   type Participant,
   type IssuingHouseOffer,
-  type ChartDataPoint,
 } from "@/lib/mock-data";
 import {
   AreaChart,
@@ -48,10 +48,13 @@ import {
   Bar,
 } from "recharts";
 import Notification from "@/components/ui/Notification";
+import { GET_ISSUING_HOUSE } from "@/features/issuingHouseDetail";
+import type { IssuingHouse } from "@/features/issuingHouseDetail";
+import { ChartDataPoint } from "@/features/issuingHouseDetail/lib/issuingHouse.types";
 
 export default function IssuingHouseDetailPage() {
   const { id } = useParams<{ id: string }>();
-  const [entity, setEntity] = useState<Participant | null>(null);
+  const [entity, setEntity] = useState<Participant | IssuingHouse | null>(null);
   const [offers, setOffers] = useState<IssuingHouseOffer[]>([]);
   const [volumeData, setVolumeData] = useState<ChartDataPoint[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -85,15 +88,49 @@ export default function IssuingHouseDetailPage() {
       if (!id) return;
       setIsLoading(true);
       try {
-        const [entityData, offersData, chartData] = await Promise.all([
-          mockApi.getParticipantById(id),
-          mockApi.getIssuingHouseOffers(id),
-          mockApi.getVolumeChartData(),
-        ]);
+        const apiIssuingHouse = await GET_ISSUING_HOUSE(id);
+        setEntity(apiIssuingHouse || null);
 
-        setEntity(entityData || null);
-        setOffers(offersData);
-        setVolumeData(chartData);
+        // Use chart_data from API response
+        if (
+          apiIssuingHouse &&
+          "chart_data" in apiIssuingHouse &&
+          apiIssuingHouse.chart_data
+        ) {
+          setVolumeData(apiIssuingHouse.chart_data);
+        }
+
+        // Use detailed_offerings from API response
+        if (
+          apiIssuingHouse &&
+          "detailed_offerings" in apiIssuingHouse &&
+          apiIssuingHouse.detailed_offerings
+        ) {
+          const detailedOfferingsConverted: IssuingHouseOffer[] =
+            apiIssuingHouse.detailed_offerings.map((offering) => ({
+              id: offering.id,
+              name: offering.name,
+              type: offering.type as
+                | "IPO"
+                | "Rights Issue"
+                | "Private Placement",
+              status: offering.status as
+                | "pending"
+                | "approved"
+                | "ongoing"
+                | "completed"
+                | "cancelled",
+              issuer: offering.issuer,
+              targetAmount: offering.target_amount,
+              raisedAmount: offering.raised_amount,
+              currency: offering.currency,
+              startDate: offering.start_date,
+              endDate: offering.end_date,
+              investorsCount: offering.investors_count,
+              underwriters: offering.underwriters,
+            }));
+          setOffers(detailedOfferingsConverted);
+        }
       } catch (error) {
         console.error("Failed to fetch data:", error);
       } finally {
@@ -131,10 +168,7 @@ export default function IssuingHouseDetailPage() {
     setIsProcessing(true);
     try {
       await new Promise((resolve) => setTimeout(resolve, 1000));
-      addNotification(
-        `Declined offer: ${selectedOffer.name}`,
-        "success",
-      );
+      addNotification(`Declined offer: ${selectedOffer.name}`, "success");
       setShowDeclineModal(false);
       setShowOfferDetail(false);
       setSelectedOffer(null);
@@ -228,24 +262,34 @@ export default function IssuingHouseDetailPage() {
                 <StatusBadge variant={getStatusVariant(entity.status)} dot>
                   {entity.status}
                 </StatusBadge>
-                <StatusBadge variant={getStatusVariant(entity.licenseStatus)}>
-                  {getLicenseStatusLabel(entity.licenseStatus)}
-                </StatusBadge>
+                {entity && "kyc" in entity && entity.kyc && (
+                  <StatusBadge
+                    variant={getStatusVariant(entity.kyc.verification_status)}
+                  >
+                    {entity.kyc.verification_status}
+                  </StatusBadge>
+                )}
                 <span className="text-sm text-muted-foreground flex items-center gap-1">
                   <MapPin size={14} />
-                  {entity.jurisdiction}
+                  {"country" in entity ? entity.country : entity.jurisdiction}
                 </span>
               </div>
             </div>
           </div>
 
           <div className="flex flex-wrap gap-2">
-            <span className="px-3 py-1.5 bg-muted rounded-lg text-sm font-medium text-muted-foreground">
-              {entity.KaucusNumber}
-            </span>
-            <span className="px-3 py-1.5 bg-muted rounded-lg text-sm font-medium text-muted-foreground">
-              {entity.accountNumber}
-            </span>
+            {entity &&
+              "registration_number" in entity &&
+              entity.registration_number && (
+                <span className="px-3 py-1.5 bg-muted rounded-lg text-sm font-medium text-muted-foreground">
+                  {entity.registration_number}
+                </span>
+              )}
+            {entity && "kyc" in entity && entity.kyc?.license_number && (
+              <span className="px-3 py-1.5 bg-muted rounded-lg text-sm font-medium text-muted-foreground">
+                {entity.kyc.license_number}
+              </span>
+            )}
           </div>
         </div>
       </div>
@@ -260,7 +304,9 @@ export default function IssuingHouseDetailPage() {
               </div>
               <div>
                 <p className="text-2xl font-bold text-foreground">
-                  {pendingOffers.length}
+                  {entity && "overview" in entity && entity.overview
+                    ? entity.overview.pending
+                    : "—"}
                 </p>
                 <p className="text-sm text-muted-foreground">Pending</p>
               </div>
@@ -275,7 +321,9 @@ export default function IssuingHouseDetailPage() {
               </div>
               <div>
                 <p className="text-2xl font-bold text-foreground">
-                  {ongoingOffers.length}
+                  {entity && "overview" in entity && entity.overview
+                    ? entity.overview.ongoing
+                    : "—"}
                 </p>
                 <p className="text-sm text-muted-foreground">Ongoing</p>
               </div>
@@ -290,7 +338,9 @@ export default function IssuingHouseDetailPage() {
               </div>
               <div>
                 <p className="text-2xl font-bold text-foreground">
-                  {completedOffers.length}
+                  {entity && "overview" in entity && entity.overview
+                    ? entity.overview.completed
+                    : "—"}
                 </p>
                 <p className="text-sm text-muted-foreground">Completed</p>
               </div>
@@ -305,7 +355,9 @@ export default function IssuingHouseDetailPage() {
               </div>
               <div>
                 <p className="text-2xl font-bold text-foreground">
-                  {totalInvestors.toLocaleString()}
+                  {entity && "overview" in entity && entity.overview
+                    ? entity.overview.investors
+                    : "—"}
                 </p>
                 <p className="text-sm text-muted-foreground">Investors</p>
               </div>
@@ -320,7 +372,9 @@ export default function IssuingHouseDetailPage() {
               </div>
               <div>
                 <p className="text-2xl font-bold text-foreground">
-                  ${(totalVolume / 1000000).toFixed(1)}M
+                  {entity && "overview" in entity && entity.overview
+                    ? entity.overview.total_raised
+                    : "—"}
                 </p>
                 <p className="text-sm text-muted-foreground">Total Raised</p>
               </div>
@@ -341,6 +395,7 @@ export default function IssuingHouseDetailPage() {
           <TabsTrigger value="investors">Investors</TabsTrigger>
           <TabsTrigger value="underwriters">Underwriters</TabsTrigger>
           <TabsTrigger value="analytics">Analytics</TabsTrigger>
+          <TabsTrigger value="fees">Fees</TabsTrigger>
         </TabsList>
 
         {/* Overview Tab - Enhanced */}
@@ -352,18 +407,45 @@ export default function IssuingHouseDetailPage() {
                 <CardTitle className="text-lg">Contact Information</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="flex items-center gap-3">
-                  <Mail size={18} className="text-muted-foreground" />
-                  <span className="text-sm">{entity.contactEmail}</span>
-                </div>
-                <div className="flex items-center gap-3">
-                  <Phone size={18} className="text-muted-foreground" />
-                  <span className="text-sm">{entity.contactPhone}</span>
-                </div>
-                <div className="flex items-center gap-3">
-                  <MapPin size={18} className="text-muted-foreground" />
-                  <span className="text-sm">{entity.address}</span>
-                </div>
+                {entity &&
+                "contact_information" in entity &&
+                entity.contact_information ? (
+                  <>
+                    <div className="flex items-center gap-3">
+                      <Mail size={18} className="text-muted-foreground" />
+                      <span className="text-sm">
+                        {entity.contact_information.contact_email}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <Phone size={18} className="text-muted-foreground" />
+                      <span className="text-sm">
+                        {entity.contact_information.contact_phone}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <MapPin size={18} className="text-muted-foreground" />
+                      <span className="text-sm">
+                        {entity.contact_information.address}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <Globe size={18} className="text-muted-foreground" />
+                      <a
+                        href={entity.contact_information.website}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-sm text-primary hover:underline"
+                      >
+                        {entity.contact_information.website}
+                      </a>
+                    </div>
+                  </>
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    No contact information available
+                  </p>
+                )}
               </CardContent>
             </Card>
 
@@ -378,24 +460,44 @@ export default function IssuingHouseDetailPage() {
               <CardContent className="space-y-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div className="p-3 bg-muted/50 rounded-lg">
-                    <p className="text-xs text-muted-foreground mb-1">Total Offers</p>
-                    <p className="text-xl font-bold text-foreground">{offers.length}</p>
-                  </div>
-                  <div className="p-3 bg-muted/50 rounded-lg">
-                    <p className="text-xs text-muted-foreground mb-1">Success Rate</p>
-                    <p className="text-xl font-bold text-success">
-                      {offers.length > 0 ? ((completedOffers.length / offers.length) * 100).toFixed(0) : 0}%
+                    <p className="text-xs text-muted-foreground mb-1">
+                      Total Offers
                     </p>
-                  </div>
-                  <div className="p-3 bg-muted/50 rounded-lg">
-                    <p className="text-xs text-muted-foreground mb-1">Avg Raise</p>
                     <p className="text-xl font-bold text-foreground">
-                      ${offers.length > 0 ? (totalVolume / offers.length / 1000000).toFixed(1) : 0}M
+                      {entity && "statistics" in entity && entity.statistics
+                        ? entity.statistics.total_offerings
+                        : "—"}
                     </p>
                   </div>
                   <div className="p-3 bg-muted/50 rounded-lg">
-                    <p className="text-xs text-muted-foreground mb-1">Underwriters</p>
-                    <p className="text-xl font-bold text-foreground">{uniqueUnderwriters.length}</p>
+                    <p className="text-xs text-muted-foreground mb-1">
+                      Success Rate
+                    </p>
+                    <p className="text-xl font-bold text-success">
+                      {entity && "statistics" in entity && entity.statistics
+                        ? entity.statistics.success_rate
+                        : "—"}
+                    </p>
+                  </div>
+                  <div className="p-3 bg-muted/50 rounded-lg">
+                    <p className="text-xs text-muted-foreground mb-1">
+                      Avg Raise
+                    </p>
+                    <p className="text-xl font-bold text-foreground">
+                      {entity && "statistics" in entity && entity.statistics
+                        ? entity.statistics.total_capital_raised
+                        : "—"}
+                    </p>
+                  </div>
+                  <div className="p-3 bg-muted/50 rounded-lg">
+                    <p className="text-xs text-muted-foreground mb-1">
+                      Total Investors
+                    </p>
+                    <p className="text-xl font-bold text-foreground">
+                      {entity && "statistics" in entity && entity.statistics
+                        ? entity.statistics.total_investors.toLocaleString()
+                        : "—"}
+                    </p>
                   </div>
                 </div>
               </CardContent>
@@ -457,29 +559,9 @@ export default function IssuingHouseDetailPage() {
         </TabsContent>
 
         {/* Overview Tab */}
+
         <TabsContent value="overview">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Contact Info */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-lg">Contact Information</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="flex items-center gap-3">
-                  <Mail size={18} className="text-muted-foreground" />
-                  <span className="text-sm">{entity.contactEmail}</span>
-                </div>
-                <div className="flex items-center gap-3">
-                  <Phone size={18} className="text-muted-foreground" />
-                  <span className="text-sm">{entity.contactPhone}</span>
-                </div>
-                <div className="flex items-center gap-3">
-                  <MapPin size={18} className="text-muted-foreground" />
-                  <span className="text-sm">{entity.address}</span>
-                </div>
-              </CardContent>
-            </Card>
-
             {/* Volume Chart */}
             <Card>
               <CardHeader>
@@ -553,86 +635,93 @@ export default function IssuingHouseDetailPage() {
                 </div>
               ) : (
                 <div className="space-y-4">
-                  {offers.map((offer) => (
-                    <div
-                      key={offer.id}
-                      className="p-4 border border-border rounded-xl hover:border-primary/50 transition-colors cursor-pointer"
-                      onClick={() => {
-                        setSelectedOffer(offer);
-                        setShowOfferDetail(true);
-                      }}
-                    >
-                      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-                        <div className="flex items-start gap-3">
-                          {getOfferStatusIcon(offer.status)}
-                          <div>
-                            <h4 className="font-semibold text-foreground">
-                              {offer.name}
-                            </h4>
-                            <p className="text-sm text-muted-foreground">
-                              {offer.type} • {offer.issuer}
-                            </p>
+                  {offers.map((offer) => {
+                    return (
+                      <div
+                        key={offer.id}
+                        className="p-4 border border-border rounded-xl hover:border-primary/50 transition-colors cursor-pointer"
+                        onClick={() => {
+                          setSelectedOffer(offer);
+                          setShowOfferDetail(true);
+                        }}
+                      >
+                        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                          <div className="flex items-start gap-3">
+                            {getOfferStatusIcon(offer.status)}
+                            <div>
+                              <h4 className="font-semibold text-foreground">
+                                {offer.name}
+                              </h4>
+                              <p className="text-sm text-muted-foreground">
+                                {offer.type} • {offer.issuer}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-4">
+                            <div className="text-right">
+                              <p className="text-sm text-muted-foreground">
+                                Raised / Target
+                              </p>
+                              <p className="font-semibold text-foreground">
+                                ${(offer.raisedAmount / 1000000).toFixed(1)}M /
+                                ${(offer.targetAmount / 1000000).toFixed(1)}M
+                              </p>
+                            </div>
+                            <div className="text-right">
+                              <p className="text-sm text-muted-foreground">
+                                Investors
+                              </p>
+                              <p className="font-semibold text-foreground">
+                                {offer.investorsCount.toLocaleString()}
+                              </p>
+                            </div>
+                            <StatusBadge
+                              variant={getStatusVariant(offer.status)}
+                            >
+                              {offer.status}
+                            </StatusBadge>
+
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setSelectedOffer(offer);
+                                setShowOfferDetail(true);
+                              }}
+                              className="p-2 hover:bg-muted rounded-lg transition-colors"
+                            >
+                              <Eye
+                                size={16}
+                                className="text-muted-foreground"
+                              />
+                            </button>
                           </div>
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-4">
-                          <div className="text-right">
-                            <p className="text-sm text-muted-foreground">
-                              Raised / Target
-                            </p>
-                            <p className="font-semibold text-foreground">
-                              ${(offer.raisedAmount / 1000000).toFixed(1)}M / $
-                              {(offer.targetAmount / 1000000).toFixed(1)}M
-                            </p>
+                        {/* Progress bar */}
+                        <div className="mt-4">
+                          <div className="flex justify-between text-xs text-muted-foreground mb-1">
+                            <span>Progress</span>
+                            <span>
+                              {(
+                                (offer.raisedAmount / offer.targetAmount) *
+                                100
+                              ).toFixed(1)}
+                              %
+                            </span>
                           </div>
-                          <div className="text-right">
-                            <p className="text-sm text-muted-foreground">
-                              Investors
-                            </p>
-                            <p className="font-semibold text-foreground">
-                              {offer.investorsCount.toLocaleString()}
-                            </p>
+                          <div className="h-2 bg-muted rounded-full overflow-hidden">
+                            <div
+                              className="h-full bg-primary rounded-full transition-all"
+                              style={{
+                                width: `${Math.min((offer.raisedAmount / offer.targetAmount) * 100, 100)}%`,
+                              }}
+                            />
                           </div>
-                          <StatusBadge variant={getStatusVariant(offer.status)}>
-                            {offer.status}
-                          </StatusBadge>
-
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setSelectedOffer(offer);
-                              setShowOfferDetail(true);
-                            }}
-                            className="p-2 hover:bg-muted rounded-lg transition-colors"
-                          >
-                            <Eye size={16} className="text-muted-foreground" />
-                          </button>
                         </div>
                       </div>
-
-                      {/* Progress bar */}
-                      <div className="mt-4">
-                        <div className="flex justify-between text-xs text-muted-foreground mb-1">
-                          <span>Progress</span>
-                          <span>
-                            {(
-                              (offer.raisedAmount / offer.targetAmount) *
-                              100
-                            ).toFixed(1)}
-                            %
-                          </span>
-                        </div>
-                        <div className="h-2 bg-muted rounded-full overflow-hidden">
-                          <div
-                            className="h-full bg-primary rounded-full transition-all"
-                            style={{
-                              width: `${Math.min((offer.raisedAmount / offer.targetAmount) * 100, 100)}%`,
-                            }}
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </CardContent>
@@ -643,22 +732,100 @@ export default function IssuingHouseDetailPage() {
         <TabsContent value="investors">
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Investors Summary</CardTitle>
+              <CardTitle className="text-lg flex items-center gap-2">
+                <Users size={20} />
+                Investors
+              </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-center py-12">
-                <Users
-                  className="mx-auto text-muted-foreground mb-4"
-                  size={48}
-                />
-                <p className="text-muted-foreground">
-                  Investor details coming soon
-                </p>
-                <p className="text-sm text-muted-foreground mt-2">
-                  Total investors across all offers:{" "}
-                  {totalInvestors.toLocaleString()}
-                </p>
-              </div>
+              {!entity ||
+              !("investors" in entity) ||
+              !entity.investors ||
+              entity.investors.length === 0 ? (
+                <div className="text-center py-12">
+                  <Users
+                    className="mx-auto text-muted-foreground mb-4"
+                    size={48}
+                  />
+                  <p className="text-muted-foreground">
+                    No investor records available
+                  </p>
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full">
+                    <thead>
+                      <tr className="border-b border-border">
+                        <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
+                          Name
+                        </th>
+                        <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
+                          Type
+                        </th>
+                        <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
+                          Email
+                        </th>
+                        <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
+                          KYC Status
+                        </th>
+                        <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
+                          Subscriptions
+                        </th>
+                        <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
+                          Total Invested
+                        </th>
+                        <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
+                          Last Activity
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {entity.investors.map((investor) => (
+                        <tr
+                          key={investor.id}
+                          className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors"
+                        >
+                          <td className="py-4 px-4">
+                            <span className="font-medium text-foreground">
+                              {investor.name}
+                            </span>
+                          </td>
+                          <td className="py-4 px-4 text-sm text-muted-foreground">
+                            <span className="px-2 py-1 bg-muted rounded text-xs">
+                              {investor.type}
+                            </span>
+                          </td>
+                          <td className="py-4 px-4 text-sm text-muted-foreground">
+                            {investor.email}
+                          </td>
+                          <td className="py-4 px-4">
+                            <StatusBadge
+                              variant={
+                                investor.kyc_status === "Verified"
+                                  ? "success"
+                                  : "warning"
+                              }
+                            >
+                              {investor.kyc_status}
+                            </StatusBadge>
+                          </td>
+                          <td className="py-4 px-4 text-sm text-foreground">
+                            {investor.subscriptions}
+                          </td>
+                          <td className="py-4 px-4 text-sm font-medium text-foreground">
+                            {(investor.total_invested / 1000000).toFixed(1)}M
+                          </td>
+                          <td className="py-4 px-4 text-sm text-muted-foreground">
+                            {new Date(
+                              investor.last_activity,
+                            ).toLocaleDateString()}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
@@ -757,6 +924,113 @@ export default function IssuingHouseDetailPage() {
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Fees Tab */}
+        <TabsContent value="fees">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg flex items-center gap-2">
+                <DollarSign size={20} />
+                Fee Configurations
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {!entity ||
+              !("fee_configuration" in entity) ||
+              !entity.fee_configuration ? (
+                <div className="text-center py-12">
+                  <DollarSign
+                    className="mx-auto text-muted-foreground mb-4"
+                    size={48}
+                  />
+                  <p className="text-muted-foreground">
+                    No fee configurations available
+                  </p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  <Card className="bg-muted/30 border-border">
+                    <CardContent className="pt-6">
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="text-sm font-medium text-muted-foreground">
+                          IPO Commission
+                        </span>
+                      </div>
+                      <p className="text-2xl font-bold">
+                        {entity.fee_configuration.ipo_commission || "—"}
+                      </p>
+                    </CardContent>
+                  </Card>
+
+                  <Card className="bg-muted/30 border-border">
+                    <CardContent className="pt-6">
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="text-sm font-medium text-muted-foreground">
+                          Underwriting Fee
+                        </span>
+                      </div>
+                      <p className="text-2xl font-bold">
+                        {entity.fee_configuration.underwriting_fee || "—"}
+                      </p>
+                    </CardContent>
+                  </Card>
+
+                  <Card className="bg-muted/30 border-border">
+                    <CardContent className="pt-6">
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="text-sm font-medium text-muted-foreground">
+                          Advisory Fee
+                        </span>
+                      </div>
+                      <p className="text-2xl font-bold">
+                        {entity.fee_configuration.advisory_fee || "—"}
+                      </p>
+                    </CardContent>
+                  </Card>
+
+                  <Card className="bg-muted/30 border-border">
+                    <CardContent className="pt-6">
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="text-sm font-medium text-muted-foreground">
+                          Bond Issue Fee
+                        </span>
+                      </div>
+                      <p className="text-2xl font-bold">
+                        {entity.fee_configuration.bond_issue_fee || "—"}
+                      </p>
+                    </CardContent>
+                  </Card>
+
+                  <Card className="bg-muted/30 border-border">
+                    <CardContent className="pt-6">
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="text-sm font-medium text-muted-foreground">
+                          Rights Issue Fee
+                        </span>
+                      </div>
+                      <p className="text-2xl font-bold">
+                        {entity.fee_configuration.rights_issue_fee || "—"}
+                      </p>
+                    </CardContent>
+                  </Card>
+
+                  <Card className="bg-muted/30 border-border">
+                    <CardContent className="pt-6">
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="text-sm font-medium text-muted-foreground">
+                          Minimum Fee
+                        </span>
+                      </div>
+                      <p className="text-2xl font-bold">
+                        {entity.fee_configuration.minimum_fee || "—"}
+                      </p>
+                    </CardContent>
+                  </Card>
+                </div>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
