@@ -40,6 +40,8 @@ export interface BrokerInstitution {
   contact_information: ContactInformation;
   kyc: KYC;
   platform_details: PlatformDetails;
+  CreatedAt: string
+  UpdatedAt: string
 }
 
 export interface BrokerInstitutionApiResponse {

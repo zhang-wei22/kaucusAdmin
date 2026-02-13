@@ -11,6 +11,8 @@ import {
 import { mockApi, type Participant } from "@/lib/mock-data";
 import { LIST_BROKER_INSTITUTIONS } from "@/features/brokerDetail";
 import type { BrokerInstitution } from "@/features/brokerDetail";
+import { LIST_ISSUING_HOUSES } from "@/features/issuingHouseDetail";
+import type { IssuingHouse } from "@/features/issuingHouseDetail";
 
 const participantTypeMap: Record<string, string> = {
   brokers: "broker",
@@ -22,7 +24,7 @@ const participantTypeMap: Record<string, string> = {
 export default function ParticipantsPage() {
   const { type } = useParams<{ type: string }>();
   const [participants, setParticipants] = useState<
-    Participant[] | BrokerInstitution[]
+    Participant[] | BrokerInstitution[] | IssuingHouse[]
   >([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
@@ -39,9 +41,12 @@ export default function ParticipantsPage() {
     const fetchParticipants = async () => {
       setIsLoading(true);
       try {
-        // Use API for brokers, mock data for others
+        // Use API for brokers and issuing houses, mock data for others
         if (type === "brokers") {
           const data = await LIST_BROKER_INSTITUTIONS();
+          setParticipants(data || []);
+        } else if (type === "issuing-houses") {
+          const data = await LIST_ISSUING_HOUSES();
           setParticipants(data || []);
         } else {
           const data = await mockApi.getParticipants(participantType);
@@ -200,10 +205,16 @@ export default function ParticipantsPage() {
                 <tbody>
                   {filteredParticipants.map((participant) => {
                     const isBroker = "country" in participant;
+                    const isIssuingHouse =
+                      "jurisdiction" in participant &&
+                      "license" in participant &&
+                      "documents" in participant &&
+                      !("country" in participant);
                     const name = "name" in participant ? participant.name : "";
                     const jurisdiction = isBroker
                       ? (participant as BrokerInstitution).country
-                      : (participant as Participant).jurisdiction;
+                      : (participant as Participant | IssuingHouse)
+                          .jurisdiction;
                     const status =
                       "status" in participant ? participant.status : "pending";
 
@@ -223,9 +234,11 @@ export default function ParticipantsPage() {
                         <td className="py-4 px-4 text-sm text-muted-foreground">
                           {isBroker
                             ? "Broker"
-                            : getParticipantTypeLabel(
-                                (participant as Participant).type,
-                              )}
+                            : isIssuingHouse
+                              ? "Issuing House"
+                              : getParticipantTypeLabel(
+                                  (participant as Participant).type,
+                                )}
                         </td>
                         <td className="py-4 px-4 text-sm text-muted-foreground">
                           {jurisdiction}
@@ -246,6 +259,14 @@ export default function ParticipantsPage() {
                               {(participant as BrokerInstitution).kyc
                                 ?.verification_status || "pending"}
                             </StatusBadge>
+                          ) : isIssuingHouse ? (
+                            <StatusBadge
+                              variant={getStatusVariant(
+                                (participant as IssuingHouse).license,
+                              )}
+                            >
+                              {(participant as IssuingHouse).license}
+                            </StatusBadge>
                           ) : (
                             <StatusBadge
                               variant={getStatusVariant(
@@ -261,16 +282,20 @@ export default function ParticipantsPage() {
                         <td className="py-4 px-4 text-sm text-muted-foreground">
                           {isBroker
                             ? "—"
-                            : `${(participant as Participant).documentsVerified}/${(participant as Participant).documentsSubmitted} verified`}
+                            : isIssuingHouse
+                              ? (participant as IssuingHouse).documents
+                              : `${(participant as Participant).documentsVerified}/${(participant as Participant).documentsSubmitted} verified`}
                         </td>
                         <td className="py-4 px-4 text-sm text-muted-foreground">
                           {isBroker
                             ? new Date(
                                 (participant as BrokerInstitution).UpdatedAt,
                               ).toLocaleDateString()
-                            : new Date(
-                                (participant as Participant).lastActivity,
-                              ).toLocaleDateString()}
+                            : isIssuingHouse
+                              ? (participant as IssuingHouse).last_activity
+                              : new Date(
+                                  (participant as Participant).lastActivity,
+                                ).toLocaleDateString()}
                         </td>
                       </tr>
                     );
