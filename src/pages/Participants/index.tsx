@@ -8,11 +8,10 @@ import {
   getParticipantTypeLabel,
   getLicenseStatusLabel,
 } from "@/components/ui/status-badge";
-import { mockApi, type Participant } from "@/lib/mock-data";
+import { mockApi } from "@/lib/mock-data";
 import { LIST_BROKER_INSTITUTIONS } from "@/features/brokerDetail";
-import type { BrokerInstitution } from "@/features/brokerDetail";
 import { LIST_ISSUING_HOUSES } from "@/features/issuingHouseDetail";
-import type { IssuingHouse } from "@/features/issuingHouseDetail";
+import type { ApiParticipant } from "@/types/ApiParticipant";
 
 const participantTypeMap: Record<string, string> = {
   brokers: "broker",
@@ -23,18 +22,19 @@ const participantTypeMap: Record<string, string> = {
 
 export default function ParticipantsPage() {
   const { type } = useParams<{ type: string }>();
-  const [participants, setParticipants] = useState<
-    Participant[] | BrokerInstitution[] | IssuingHouse[]
-  >([]);
+  // const [participants, setParticipants] = useState<
+  //   Participant[] | BrokerInstitution[] | IssuingHouse[]
+  // >([]);
+  const [participants, setParticipants] = useState<ApiParticipant[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
 
   const participantType = type ? participantTypeMap[type] : undefined;
   const pageTitle = type
     ? type
-        .split("-")
-        .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-        .join(" ")
+      .split("-")
+      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+      .join(" ")
     : "All Participants";
 
   useEffect(() => {
@@ -50,7 +50,8 @@ export default function ParticipantsPage() {
           setParticipants(data || []);
         } else {
           const data = await mockApi.getParticipants(participantType);
-          setParticipants(data);
+          // Cast or map to ApiParticipant[] for type safety
+          setParticipants(data as unknown as ApiParticipant[]);
         }
       } catch (error) {
         console.error("Failed to fetch participants:", error);
@@ -63,9 +64,8 @@ export default function ParticipantsPage() {
   }, [participantType, type]);
 
   const filteredParticipants = participants.filter((p) => {
-    const name = "name" in p ? p.name : "";
-    const country =
-      "country" in p ? p.country : "jurisdiction" in p ? p.jurisdiction : "";
+    const name = p.name || "";
+    const country = p.country || p.jurisdiction || "";
     return (
       name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       country.toLowerCase().includes(searchQuery.toLowerCase())
@@ -204,20 +204,11 @@ export default function ParticipantsPage() {
                 </thead>
                 <tbody>
                   {filteredParticipants.map((participant) => {
-                    const isBroker = "country" in participant;
-                    const isIssuingHouse =
-                      "jurisdiction" in participant &&
-                      "license" in participant &&
-                      "documents" in participant &&
-                      !("country" in participant);
-                    const name = "name" in participant ? participant.name : "";
-                    const jurisdiction = isBroker
-                      ? (participant as BrokerInstitution).country
-                      : (participant as Participant | IssuingHouse)
-                          .jurisdiction;
-                    const status =
-                      "status" in participant ? participant.status : "pending";
-
+                    const docs = participant.kyc?.document_url
+                      ? JSON.parse(participant.kyc.document_url)
+                      : [];
+                    const jurisdiction = participant.country || participant.jurisdiction || "";
+                    const status = participant.status || "pending";
                     return (
                       <tr
                         key={participant.id}
@@ -228,74 +219,32 @@ export default function ParticipantsPage() {
                             to={`/participants/${type}/${participant.id}`}
                             className="font-medium text-foreground hover:text-primary transition-colors"
                           >
-                            {name}
+                            {participant.name}
                           </Link>
                         </td>
                         <td className="py-4 px-4 text-sm text-muted-foreground">
-                          {isBroker
-                            ? "Broker"
-                            : isIssuingHouse
-                              ? "Issuing House"
-                              : getParticipantTypeLabel(
-                                  (participant as Participant).type,
-                                )}
+                          {participant.type}
                         </td>
                         <td className="py-4 px-4 text-sm text-muted-foreground">
                           {jurisdiction}
                         </td>
                         <td className="py-4 px-4">
                           <StatusBadge variant={getStatusVariant(status)} dot>
-                            {status}
+                            {status.charAt(0).toUpperCase() + status.slice(1).toLowerCase()}
                           </StatusBadge>
                         </td>
                         <td className="py-4 px-4">
-                          {isBroker ? (
-                            <StatusBadge
-                              variant={getStatusVariant(
-                                (participant as BrokerInstitution).kyc
-                                  ?.verification_status,
-                              )}
-                            >
-                              {(participant as BrokerInstitution).kyc
-                                ?.verification_status || "pending"}
-                            </StatusBadge>
-                          ) : isIssuingHouse ? (
-                            <StatusBadge
-                              variant={getStatusVariant(
-                                (participant as IssuingHouse).license,
-                              )}
-                            >
-                              {(participant as IssuingHouse).license}
-                            </StatusBadge>
-                          ) : (
-                            <StatusBadge
-                              variant={getStatusVariant(
-                                (participant as Participant).licenseStatus,
-                              )}
-                            >
-                              {getLicenseStatusLabel(
-                                (participant as Participant).licenseStatus,
-                              )}
-                            </StatusBadge>
-                          )}
+                          <StatusBadge
+                            variant={getStatusVariant(participant.kyc?.verification_status)}
+                          >
+                            {participant.kyc?.verification_status.charAt(0).toUpperCase() + participant.kyc?.verification_status.slice(1).toLowerCase() || "pending"}
+                          </StatusBadge>
                         </td>
                         <td className="py-4 px-4 text-sm text-muted-foreground">
-                          {isBroker
-                            ? "—"
-                            : isIssuingHouse
-                              ? (participant as IssuingHouse).documents
-                              : `${(participant as Participant).documentsVerified}/${(participant as Participant).documentsSubmitted} verified`}
+                          {docs.length} documents
                         </td>
                         <td className="py-4 px-4 text-sm text-muted-foreground">
-                          {isBroker
-                            ? new Date(
-                                (participant as BrokerInstitution).UpdatedAt,
-                              ).toLocaleDateString()
-                            : isIssuingHouse
-                              ? (participant as IssuingHouse).last_activity
-                              : new Date(
-                                  (participant as Participant).lastActivity,
-                                ).toLocaleDateString()}
+                          {new Date(participant.updated_at).toLocaleDateString()}
                         </td>
                       </tr>
                     );
