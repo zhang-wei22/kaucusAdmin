@@ -232,6 +232,7 @@ export default function LicensingPage() {
     const handleApproveKyc = async (kycId: string) => {
         setIsProcessing(true);
 
+
         try {
             await APPROVE_COMPANY_KYC({ kyc_id: kycId });
 
@@ -243,10 +244,19 @@ export default function LicensingPage() {
                         : k
                 )
             );
+
+
+            alert("KYC Approved successfully");
+
+
         } catch (err) {
+
             console.error("Approval failed", err);
+            alert("Failed to approve KYC. Please try again.");
         } finally {
             setIsProcessing(false);
+            setShowApproveModal(false);
+
         }
     };
 
@@ -377,7 +387,7 @@ export default function LicensingPage() {
                         onClick={(e) => {
                             e.stopPropagation();
                             setShowFilterMenu((p) => !p);
-                        }} 
+                        }}
                         className="flex items-center gap-2 px-4 py-2.5 border border-input rounded-lg text-sm font-medium hover:bg-muted transition-colors"
                     >
                         <Filter size={16} />
