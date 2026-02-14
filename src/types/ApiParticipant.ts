@@ -19,6 +19,7 @@ export interface ApiParticipant {
   type: "Issuing House" | "Broker" | "Dealer";
   updated_at: string;
   created_at: string;
+  member_id?: number;
   kyc?: ApiKYC;
   address?: string;
   contact_email?: string;

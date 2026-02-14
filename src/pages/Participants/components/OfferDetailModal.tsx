@@ -26,9 +26,31 @@ export default function OfferDetailModal({
 }: Props) {
   const progress = (offer.raisedAmount / offer.targetAmount) * 100;
 
+  // Helper to format date or show N/A
+  const formatDate = (date: string | null | undefined) => {
+    if (!date) return "N/A";
+    const d = new Date(date);
+    if (isNaN(d.getTime())) return "N/A";
+    // Format: Mon, Feb 2, 2027
+    return d.toLocaleDateString("en-US", {
+      weekday: "short",
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+    });
+  };
+
+  
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-      <div className="bg-background w-full max-w-2xl rounded-2xl shadow-2xl max-h-[90vh] overflow-y-auto">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+      onClick={onClose}
+    >
+      <div
+        className="bg-background w-full max-w-2xl rounded-2xl shadow-2xl max-h-[90vh] overflow-y-auto"
+        onClick={e => e.stopPropagation()}
+      >
         {/* Header */}
         <div className="flex items-start justify-between p-6 border-b border-border">
           <div className="flex items-start gap-4">
@@ -47,7 +69,7 @@ export default function OfferDetailModal({
                 <StatusBadge variant={getStatusVariant(offer.status)}>
                   {offer.status}
                 </StatusBadge>
-              </div>
+              </div> 
             </div>
           </div>
           <button
@@ -104,8 +126,7 @@ export default function OfferDetailModal({
                 <span className="text-sm">Duration</span>
               </div>
               <p className="text-sm font-medium text-foreground">
-                {new Date(offer.startDate).toLocaleDateString()} -{" "}
-                {new Date(offer.endDate).toLocaleDateString()}
+                {formatDate(offer.startDate)} - {formatDate(offer.endDate)}
               </p>
             </div>
           </div>
@@ -148,23 +169,13 @@ export default function OfferDetailModal({
             <div>
               <p className="text-xs text-muted-foreground mb-1">Start Date</p>
               <p className="text-sm font-medium text-foreground">
-                {new Date(offer.startDate).toLocaleDateString("en-US", {
-                  weekday: "short",
-                  year: "numeric",
-                  month: "short",
-                  day: "numeric",
-                })}
+                {formatDate(offer.startDate)}
               </p>
             </div>
             <div>
               <p className="text-xs text-muted-foreground mb-1">End Date</p>
               <p className="text-sm font-medium text-foreground">
-                {new Date(offer.endDate).toLocaleDateString("en-US", {
-                  weekday: "short",
-                  year: "numeric",
-                  month: "short",
-                  day: "numeric",
-                })}
+                {formatDate(offer.endDate)}
               </p>
             </div>
           </div>

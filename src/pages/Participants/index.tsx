@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useNavigate } from "react-router-dom";
 import { Building2, Search, Filter } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -22,9 +22,7 @@ const participantTypeMap: Record<string, string> = {
 
 export default function ParticipantsPage() {
   const { type } = useParams<{ type: string }>();
-  // const [participants, setParticipants] = useState<
-  //   Participant[] | BrokerInstitution[] | IssuingHouse[]
-  // >([]);
+  const navigate = useNavigate();
   const [participants, setParticipants] = useState<ApiParticipant[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
@@ -212,15 +210,16 @@ export default function ParticipantsPage() {
                     return (
                       <tr
                         key={participant.id}
+                        onClick={() => navigate(`/participants/${type}/${participant.id}`)}
                         className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors"
                       >
                         <td className="py-4 px-4">
-                          <Link
+                          {/* <Link
                             to={`/participants/${type}/${participant.id}`}
                             className="font-medium text-foreground hover:text-primary transition-colors"
-                          >
+                          > */}
                             {participant.name}
-                          </Link>
+                          {/* </Link> */}
                         </td>
                         <td className="py-4 px-4 text-sm text-muted-foreground">
                           {participant.type}

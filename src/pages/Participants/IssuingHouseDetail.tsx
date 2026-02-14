@@ -48,13 +48,16 @@ import {
   Bar,
 } from "recharts";
 import Notification from "@/components/ui/Notification";
-import { GET_ISSUING_HOUSE } from "@/features/issuingHouseDetail";
-import type { IssuingHouse } from "@/features/issuingHouseDetail";
+import { GET_ISSUING_HOUSE, GET_ISSUING_HOUSE_OFFERS } from "@/features/issuingHouseDetail/lib/issuingHouseApi";
+import type { IssuingHouse } from "@/features/issuingHouseDetail/lib/issuingHouse.types";
+import { useIssuingHouseStore } from "@/features/issuingHouseDetail/stores/issuingHouseStore";
 import { ChartDataPoint } from "@/features/issuingHouseDetail/lib/issuingHouse.types";
 
 export default function IssuingHouseDetailPage() {
   const { id } = useParams<{ id: string }>();
   const [entity, setEntity] = useState<Participant | IssuingHouse | null>(null);
+  const issuingHouseStoreEntity = useIssuingHouseStore((state) => state.entity);
+  const setStoreEntity = useIssuingHouseStore((state) => state.setEntity);
   const [offers, setOffers] = useState<IssuingHouseOffer[]>([]);
   const [volumeData, setVolumeData] = useState<ChartDataPoint[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -83,12 +86,48 @@ export default function IssuingHouseDetailPage() {
     setNotifications((prev) => prev.filter((n) => n.id !== id));
   };
 
+  // The API response includes a 'debt' property, but the imported type does not. Add it inline for mapping.
+  type IssuingHouseOfferAPIWithDebt = import("@/features/issuingHouseDetail/lib/issuingHouse.types").IssuingHouseOfferAPI & { debt?: { debt_type?: string; debt_amount?: number } };
+
+  const mapApiOfferToUi = (offer: IssuingHouseOfferAPIWithDebt): IssuingHouseOffer => {
+    // Map API type to allowed IssuingHouseOffer.type
+    let mappedType: "IPO" | "Rights Issue" | "Private Placement" = "IPO";
+    const apiType = offer.debt?.debt_type || offer.equity?.equity_type || "";
+    if (/right/i.test(apiType)) mappedType = "Rights Issue";
+    else if (/private/i.test(apiType)) mappedType = "Private Placement";
+    else if (/ipo/i.test(apiType)) mappedType = "IPO";
+    // fallback: if not matched, default to "IPO"
+
+    return {
+      id: String(offer.id),
+      name: offer.issuer?.legal_name || "",
+      type: mappedType,
+      raisedAmount: offer.debt?.debt_amount || offer.equity?.raise_amount || 0,
+      targetAmount: offer.debt?.debt_amount || offer.equity?.raise_amount || 0,
+      status: offer.status as any,
+      issuer: offer.issuer?.legal_name || "",
+      currency: "NGN",
+      startDate: offer.created_at,
+      endDate: offer.admission_date,
+      investorsCount: 0,
+      underwriters: [],
+    };
+  };
+
+
   useEffect(() => {
     const fetchData = async () => {
       if (!id) return;
       setIsLoading(true);
       try {
-        const apiIssuingHouse = await GET_ISSUING_HOUSE(id);
+        // Use store if available
+        let apiIssuingHouse: IssuingHouse | null = null;
+        if (issuingHouseStoreEntity && issuingHouseStoreEntity.id === id) {
+          apiIssuingHouse = issuingHouseStoreEntity;
+        } else {
+          apiIssuingHouse = await GET_ISSUING_HOUSE(id);
+          if (apiIssuingHouse) setStoreEntity(apiIssuingHouse);
+        }
         setEntity(apiIssuingHouse || null);
 
         // Use chart_data from API response
@@ -100,36 +139,19 @@ export default function IssuingHouseDetailPage() {
           setVolumeData(apiIssuingHouse.chart_data);
         }
 
-        // Use detailed_offerings from API response
-        if (
-          apiIssuingHouse &&
-          "detailed_offerings" in apiIssuingHouse &&
-          apiIssuingHouse.detailed_offerings
-        ) {
-          const detailedOfferingsConverted: IssuingHouseOffer[] =
-            apiIssuingHouse.detailed_offerings.map((offering) => ({
-              id: offering.id,
-              name: offering.name,
-              type: offering.type as
-                | "IPO"
-                | "Rights Issue"
-                | "Private Placement",
-              status: offering.status as
-                | "pending"
-                | "approved"
-                | "ongoing"
-                | "completed"
-                | "cancelled",
-              issuer: offering.issuer,
-              targetAmount: offering.target_amount,
-              raisedAmount: offering.raised_amount,
-              currency: offering.currency,
-              startDate: offering.start_date,
-              endDate: offering.end_date,
-              investorsCount: offering.investors_count,
-              underwriters: offering.underwriters,
-            }));
-          setOffers(detailedOfferingsConverted);
+        // Only fetch offers if tab is 'offers' and entity is loaded with member_id
+        if (activeTab === "offers" && apiIssuingHouse && "member_id" in apiIssuingHouse && apiIssuingHouse.member_id) {
+          const memberId = apiIssuingHouse.member_id;
+          if (typeof memberId === "number" && !isNaN(memberId)) {
+            const offersRes = await GET_ISSUING_HOUSE_OFFERS(memberId);
+            if (offersRes) {
+              setOffers(offersRes.map(mapApiOfferToUi));
+            } else {
+              setOffers([]);
+            }
+          } else {
+            setOffers([]);
+          }
         }
       } catch (error) {
         console.error("Failed to fetch data:", error);
@@ -139,7 +161,7 @@ export default function IssuingHouseDetailPage() {
     };
 
     fetchData();
-  }, [id]);
+  }, [id, activeTab, issuingHouseStoreEntity]);
 
   const handleApproveOffer = async () => {
     if (!selectedOffer) return;
@@ -408,8 +430,8 @@ export default function IssuingHouseDetailPage() {
               </CardHeader>
               <CardContent className="space-y-4">
                 {entity &&
-                "contact_information" in entity &&
-                entity.contact_information ? (
+                  "contact_information" in entity &&
+                  entity.contact_information ? (
                   <>
                     <div className="flex items-center gap-3">
                       <Mail size={18} className="text-muted-foreground" />
@@ -617,6 +639,7 @@ export default function IssuingHouseDetailPage() {
           </div>
         </TabsContent>
 
+        {/* Offers Tab */}
         <TabsContent value="offers">
           <Card>
             <CardHeader>
@@ -679,7 +702,7 @@ export default function IssuingHouseDetailPage() {
                             <StatusBadge
                               variant={getStatusVariant(offer.status)}
                             >
-                              {offer.status}
+                              {offer.status.charAt(0).toUpperCase() + offer.status.slice(1).toLowerCase()}
                             </StatusBadge>
 
                             <button
@@ -739,9 +762,9 @@ export default function IssuingHouseDetailPage() {
             </CardHeader>
             <CardContent>
               {!entity ||
-              !("investors" in entity) ||
-              !entity.investors ||
-              entity.investors.length === 0 ? (
+                !("investors" in entity) ||
+                !entity.investors ||
+                entity.investors.length === 0 ? (
                 <div className="text-center py-12">
                   <Users
                     className="mx-auto text-muted-foreground mb-4"
@@ -939,8 +962,8 @@ export default function IssuingHouseDetailPage() {
             </CardHeader>
             <CardContent>
               {!entity ||
-              !("fee_configuration" in entity) ||
-              !entity.fee_configuration ? (
+                !("fee_configuration" in entity) ||
+                !entity.fee_configuration ? (
                 <div className="text-center py-12">
                   <DollarSign
                     className="mx-auto text-muted-foreground mb-4"

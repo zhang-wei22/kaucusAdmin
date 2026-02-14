@@ -5,6 +5,7 @@ import type {
   IssuingHouseQueryParams,
   IssuingHouseApiResponse,
   IssuingHouseListResponse,
+  IssuingHouseOfferAPI,
 } from "./issuingHouse.types";
 import type { ApiParticipant } from "@/types/ApiParticipant";
 
@@ -58,12 +59,33 @@ export const GET_ISSUING_HOUSE = async (
     return response?.data || null;
   } catch (error: any) {
     console.error(
-      "❌ GET_ISSUING_HOUSE - Failed:",
+      " GET_ISSUING_HOUSE - Failed:",
       error.response?.data || error.message || error,
     );
     return null;
   }
 };
+
+//Get Issuing House Offers
+export const GET_ISSUING_HOUSE_OFFERS = async (
+  id: number
+): Promise<IssuingHouseOfferAPI[] | null> => {
+  try {
+    // https://www.cubegroup.io/api/v2/broker/admin/company/issuing-houses/4644/securities
+    const { data: res } = await new ApiClient("broker").get(`/admin/company/issuing-houses/${id}/securities`);
+
+    console.log("🔍 GET_ISSUING_HOUSE_OFFERS - API Response:", res);
+
+    return res?.data || null;
+  } catch (error: any) {
+    console.error(
+      "GET_ISSUING_HOUSE_OFFERS - Failed:",
+      error.response?.data || error.message || error,
+    );
+    return null;
+  }
+};
+
 
 /**
  * Update issuing house status
