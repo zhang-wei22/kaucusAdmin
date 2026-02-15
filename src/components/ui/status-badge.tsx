@@ -71,7 +71,8 @@ export function getStatusVariant(status: string): BadgeVariant {
     critical: "destructive",
     inactive: "muted",
   };
-  return statusMap[status.toLowerCase()] || "muted";
+  // return statusMap[status.toLowerCase()] || "muted";
+  return statusMap[status] || "muted";
 }
 
 export function getLicenseStatusLabel(status: string): string {

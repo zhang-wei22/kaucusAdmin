@@ -1,3 +1,4 @@
+// import { ApiParticipant } from './brokerInstitution.types';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import ApiClient from "@/exchange/client";
 import type {
@@ -6,13 +7,16 @@ import type {
   BrokerInstitutionApiResponse,
   BrokerInstitutionListResponse,
 } from "./brokerInstitution.types";
+import type { ApiParticipant } from "@/types/ApiParticipant";
 
 /**
  * Fetch all broker institutions
  */
+
+
 export const LIST_BROKER_INSTITUTIONS = async (
   params?: BrokerInstitutionQueryParams,
-): Promise<BrokerInstitution[] | null> => {
+): Promise<ApiParticipant[] | null> => {
   try {
     const limit = params?.limit || 100;
     const page = params?.page || 1;
@@ -26,7 +30,8 @@ export const LIST_BROKER_INSTITUTIONS = async (
 
     // API returns wrapped in data object
     const response = res as BrokerInstitutionListResponse;
-    return Array.isArray(response?.data) ? response.data : [];
+    return response.data as unknown as ApiParticipant[];
+    // return Array.isArray(response?.data) ? response.data : [];
   } catch (error: any) {
     console.error(
       "❌ LIST_BROKER_INSTITUTIONS - Failed:",
@@ -40,8 +45,8 @@ export const LIST_BROKER_INSTITUTIONS = async (
  * Fetch a single broker institution by ID
  */
 export const GET_BROKER_INSTITUTION = async (
-  id: string,
-): Promise<BrokerInstitution | null> => {
+  id: string
+): Promise<ApiParticipant | null> => {
   try {
     const url = `/admin/company/institutions/${id}`;
 
@@ -53,7 +58,7 @@ export const GET_BROKER_INSTITUTION = async (
 
     // Handle response wrapped in data object
     const response = res as BrokerInstitutionApiResponse;
-    return response?.data || null;
+    return response?.data as unknown as ApiParticipant || null;
   } catch (error: any) {
     console.error(
       "❌ GET_BROKER_INSTITUTION - Failed:",
@@ -68,8 +73,8 @@ export const GET_BROKER_INSTITUTION = async (
  */
 export const UPDATE_BROKER_INSTITUTION_STATUS = async (
   id: string,
-  status: string,
-): Promise<BrokerInstitution | null> => {
+  status: string
+): Promise<ApiParticipant | null> => {
   try {
     const url = `/admin/company/institutions/${id}/status`;
 
@@ -80,7 +85,7 @@ export const UPDATE_BROKER_INSTITUTION_STATUS = async (
     console.log("🔍 UPDATE_BROKER_INSTITUTION_STATUS - API Response:", res);
 
     const response = res as BrokerInstitutionApiResponse;
-    return response?.data || null;
+    return response?.data as unknown as ApiParticipant || null;
   } catch (error: any) {
     console.error(
       "❌ UPDATE_BROKER_INSTITUTION_STATUS - Failed:",
@@ -94,8 +99,8 @@ export const UPDATE_BROKER_INSTITUTION_STATUS = async (
  * Approve broker institution
  */
 export const APPROVE_BROKER_INSTITUTION = async (
-  id: string,
-): Promise<BrokerInstitution | null> => {
+  id: string
+): Promise<ApiParticipant | null> => {
   return UPDATE_BROKER_INSTITUTION_STATUS(id, "approved");
 };
 
@@ -103,7 +108,7 @@ export const APPROVE_BROKER_INSTITUTION = async (
  * Reject broker institution
  */
 export const REJECT_BROKER_INSTITUTION = async (
-  id: string,
-): Promise<BrokerInstitution | null> => {
+  id: string
+): Promise<ApiParticipant | null> => {
   return UPDATE_BROKER_INSTITUTION_STATUS(id, "rejected");
 };

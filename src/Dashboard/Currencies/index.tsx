@@ -45,15 +45,15 @@ const Currencies = () => {
             currency.status === "active" ||
             currency.status === true,
         }));
-        console.log("✅ Transformed Data:", transformedData);
+        console.log("Transformed Data:", transformedData);
         setCurrencies(transformedData);
       } else {
-        console.warn("❌ Invalid data format received from API", data);
+        console.warn("Invalid data format received from API", data);
         // Fall back to dummy data if API returns invalid format
         setCurrencies(DUMMY_CURRENCIES);
       }
     } catch (err) {
-      console.error("❌ Failed to fetch currencies:", err);
+      console.error("Failed to fetch currencies:", err);
       setError("Failed to load currencies. Showing demo data.");
       // Fallback to dummy data on error
       setCurrencies(DUMMY_CURRENCIES);

@@ -80,7 +80,8 @@ export interface IssuingHouseOffer {
   id: string;
   name: string;
   type: "IPO" | "Rights Issue" | "Private Placement";
-  status: "pending" | "approved" | "ongoing" | "completed" | "cancelled";
+  // status: "pending" | "approved" | "ongoing" | "completed" | "cancelled";
+  status: string;
   issuer: string;
   targetAmount: number;
   raisedAmount: number;
