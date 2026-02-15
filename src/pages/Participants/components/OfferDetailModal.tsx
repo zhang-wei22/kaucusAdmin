@@ -95,7 +95,7 @@ export default function OfferDetailModal({
           {/* Key Metrics */}
           <div className="grid grid-cols-2 gap-4">
             <div className="p-4 bg-muted/50 rounded-xl">
-              <div className="flex items-center gap-2 text-muted-foreground mb-1">
+              <div className="flex items-center gap-2 text-muted-foreground mb-1"> 
                 <DollarSign size={16} />
                 <span className="text-sm">Target Amount</span>
               </div>
