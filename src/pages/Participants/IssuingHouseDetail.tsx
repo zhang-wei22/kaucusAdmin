@@ -62,6 +62,7 @@ export default function IssuingHouseDetailPage() {
   const [offers, setOffers] = useState<IssuingHouseOffer[]>([]);
   const [volumeData, setVolumeData] = useState<ChartDataPoint[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isOffersLoading, setIsOffersLoading] = useState(false);
   const [activeTab, setActiveTab] = useState("overview");
 
   // Modal states
@@ -139,59 +140,58 @@ export default function IssuingHouseDetailPage() {
         ) {
           setVolumeData(apiIssuingHouse.chart_data);
         }
-
-        // Only fetch offers if tab is 'offers' and entity is loaded with member_id
-        if (activeTab === "offers" && apiIssuingHouse && "member_id" in apiIssuingHouse && apiIssuingHouse.member_id) {
-          const memberId = apiIssuingHouse.member_id;
-          if (typeof memberId === "number" && !isNaN(memberId)) {
-            const offersRes = await GET_ISSUING_HOUSE_OFFERS(memberId);
-            if (offersRes) {
-              setOffers(offersRes.map(mapApiOfferToUi));
-            } else {
-              setOffers([]);
-            }
-          } else {
-            setOffers([]);
-          }
-        }
       } catch (error) {
         console.error("Failed to fetch data:", error);
       } finally {
         setIsLoading(false);
       }
     };
-
     fetchData();
-  }, [id, activeTab]);
+  }, [id, issuingHouseStoreEntity]);
+
+  // Fetch offers only when offers tab is active
+  useEffect(() => {
+    const fetchOffers = async () => {
+      if (activeTab !== "offers" || !entity || !("member_id" in entity) || !entity.member_id) {
+        setOffers([]);
+        return;
+      }
+      const memberId = entity.member_id;
+      if (typeof memberId === "number" && !isNaN(memberId)) {
+        setIsOffersLoading(true);
+        try {
+          const offersRes = await GET_ISSUING_HOUSE_OFFERS(memberId);
+          if (offersRes) {
+            setOffers(offersRes.map(mapApiOfferToUi));
+          } else {
+            setOffers([]);
+          }
+        } catch (error) {
+          setOffers([]);
+        } finally {
+          setIsOffersLoading(false);
+        }
+      } else {
+        setOffers([]);
+      }
+    };
+    fetchOffers();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTab, entity]);
 
   // Handle Approve
   const handleApproveOffer = async () => {
     if (!selectedOffer) return;
-
     setIsProcessing(true);
     try {
       const securityId = selectedOffer.id;
-      console.log(securityId);
-
+      setIsOffersLoading(true);
       const res = await new ApiClient("broker").post(`/admin/company/institutions/securities/${securityId}/approve`);
-
-      const updatedUi = mapApiOfferToUi(res.data);
-
-      setOffers(prev =>
-        prev.map(o =>
-          o.id === updatedUi.id ? updatedUi : o
-        )
-      );
-
-      setSelectedOffer(prev =>
-        prev ? updatedUi : prev
-      );
-
-      addNotification(
-        `Successfully approved offer: ${selectedOffer.name}`,
-        "success",
-      );
-
+      // Use the response to update the offer in the list
+      const updatedUi = mapApiOfferToUi(res.data.data || res.data);
+      setOffers((prev) => prev.map((o) => (o.id === updatedUi.id ? updatedUi : o)));
+      setSelectedOffer((prev) => (prev && prev.id === updatedUi.id ? updatedUi : prev));
+      addNotification(`Successfully approved offer: ${selectedOffer.name}`, "success");
       setShowApproveModal(false);
       setShowOfferDetail(false);
       setSelectedOffer(null);
@@ -199,33 +199,25 @@ export default function IssuingHouseDetailPage() {
       addNotification("Failed to approve offer", "error");
     } finally {
       setIsProcessing(false);
+      setIsOffersLoading(false);
     }
   };
 
   const handleDeclineOffer = async () => {
     if (!selectedOffer) return;
-
     setIsProcessing(true);
     try {
       const securityId = selectedOffer.id;
+      setIsOffersLoading(true);
+      const res = await new ApiClient("broker").post(`/admin/company/institutions/securities/${securityId}/status`, {
+        status: "declined",
+      });
 
-      const res = await new ApiClient("broker").post(`/admin/company/institutions/securities/${securityId}/reject`);
-
-      const updatedUi = mapApiOfferToUi(res.data);
-
-      setOffers(prev =>
-        prev.map(o =>
-          o.id === updatedUi.id ? updatedUi : o
-        )
-      );
-
-      setSelectedOffer(prev =>
-        prev ? updatedUi : prev
-      );
-
-
+      // Use the response to update the offer in the list 
+      const updatedUi = mapApiOfferToUi(res.data.data || res.data);
+      setOffers((prev) => prev.map((o) => (o.id === updatedUi.id ? updatedUi : o)));
+      setSelectedOffer((prev) => (prev && prev.id === updatedUi.id ? updatedUi : prev));
       addNotification(`Declined offer: ${selectedOffer.name}`, "success");
-
       setShowDeclineModal(false);
       setShowOfferDetail(false);
       setSelectedOffer(null);
@@ -233,6 +225,7 @@ export default function IssuingHouseDetailPage() {
       addNotification("Failed to decline offer", "error");
     } finally {
       setIsProcessing(false);
+      setIsOffersLoading(false);
     }
   };
 
@@ -259,13 +252,7 @@ export default function IssuingHouseDetailPage() {
     ...new Set(offers.flatMap((o) => o.underwriters)),
   ];
 
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center h-[60vh]">
-        <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-      </div>
-    );
-  }
+  // Remove page-level spinner. Only show skeleton for offers tab below.
 
   if (!entity) {
     return (
@@ -682,7 +669,26 @@ export default function IssuingHouseDetailPage() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              {offers.length === 0 ? (
+              {isOffersLoading ? (
+                <div className="space-y-4">
+                  {[...Array(4)].map((_, idx) => (
+                    <div
+                      key={idx}
+                      className="relative overflow-hidden rounded-xl border border-border bg-card p-4 shadow-sm"
+                    >
+                      <div className="space-y-3">
+                        <div className="h-4 w-1/3 rounded-md bg-muted" />
+                        <div className="h-3 w-1/4 rounded-md bg-muted" />
+                        <div className="h-3 w-1/2 rounded-md bg-muted" />
+                      </div>
+
+                      {/* Shimmer overlay */}
+                      <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(120deg,transparent,rgba(255,255,255,0.35),transparent)] bg-[length:200%_100%] animate-[shimmer_1.4s_infinite]" />
+                    </div>
+                  ))}
+
+                </div>
+              ) : offers.length === 0 ? (
                 <div className="text-center py-12">
                   <FileText
                     className="mx-auto text-muted-foreground mb-4"
