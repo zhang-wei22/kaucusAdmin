@@ -100,7 +100,7 @@ export default function OfferDetailModal({
                 <span className="text-sm">Target Amount</span>
               </div>
               <p className="text-xl font-bold text-foreground">
-                ${(offer.targetAmount / 1000000).toFixed(1)}M
+                ₦{(offer.targetAmount / 1000000).toFixed(1)}M
               </p>
             </div>
             <div className="p-4 bg-muted/50 rounded-xl">
@@ -109,7 +109,7 @@ export default function OfferDetailModal({
                 <span className="text-sm">Amount Raised</span>
               </div>
               <p className="text-xl font-bold text-success">
-                ${(offer.raisedAmount / 1000000).toFixed(1)}M
+                ₦{(offer.raisedAmount / 1000000).toFixed(1)}M
               </p>
             </div>
             <div className="p-4 bg-muted/50 rounded-xl">
