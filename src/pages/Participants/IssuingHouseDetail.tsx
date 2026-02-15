@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
+import ApiClient from "@/exchange/client";
 import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import {
@@ -161,19 +162,36 @@ export default function IssuingHouseDetailPage() {
     };
 
     fetchData();
-  }, [id, activeTab, issuingHouseStoreEntity]);
+  }, [id, activeTab]);
 
+  // Handle Approve
   const handleApproveOffer = async () => {
     if (!selectedOffer) return;
 
     setIsProcessing(true);
     try {
-      // Mock approval
-      await new Promise((resolve) => setTimeout(resolve, 1000));
+      const securityId = selectedOffer.id;
+      console.log(securityId);
+
+      const res = await new ApiClient("broker").post(`/admin/company/institutions/securities/${securityId}/approve`);
+
+      const updatedUi = mapApiOfferToUi(res.data);
+
+      setOffers(prev =>
+        prev.map(o =>
+          o.id === updatedUi.id ? updatedUi : o
+        )
+      );
+
+      setSelectedOffer(prev =>
+        prev ? updatedUi : prev
+      );
+
       addNotification(
         `Successfully approved offer: ${selectedOffer.name}`,
         "success",
       );
+
       setShowApproveModal(false);
       setShowOfferDetail(false);
       setSelectedOffer(null);
@@ -189,8 +207,25 @@ export default function IssuingHouseDetailPage() {
 
     setIsProcessing(true);
     try {
-      await new Promise((resolve) => setTimeout(resolve, 1000));
+      const securityId = selectedOffer.id;
+
+      const res = await new ApiClient("broker").post(`/admin/company/institutions/securities/${securityId}/reject`);
+
+      const updatedUi = mapApiOfferToUi(res.data);
+
+      setOffers(prev =>
+        prev.map(o =>
+          o.id === updatedUi.id ? updatedUi : o
+        )
+      );
+
+      setSelectedOffer(prev =>
+        prev ? updatedUi : prev
+      );
+
+
       addNotification(`Declined offer: ${selectedOffer.name}`, "success");
+
       setShowDeclineModal(false);
       setShowOfferDetail(false);
       setSelectedOffer(null);
@@ -581,7 +616,6 @@ export default function IssuingHouseDetailPage() {
         </TabsContent>
 
         {/* Overview Tab */}
-
         <TabsContent value="overview">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Volume Chart */}

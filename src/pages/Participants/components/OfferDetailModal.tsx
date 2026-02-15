@@ -40,7 +40,8 @@ export default function OfferDetailModal({
     });
   };
 
-  
+  console.log(offer);
+
 
   return (
     <div
@@ -69,7 +70,7 @@ export default function OfferDetailModal({
                 <StatusBadge variant={getStatusVariant(offer.status)}>
                   {offer.status}
                 </StatusBadge>
-              </div> 
+              </div>
             </div>
           </div>
           <button
@@ -182,7 +183,7 @@ export default function OfferDetailModal({
         </div>
 
         {/* Actions for pending offers */}
-        {offer.status === "pending" && (
+        {offer.status === "submitted" && (
           <div className="flex items-center gap-3 p-6 border-t border-border">
             <button
               onClick={onDecline}
