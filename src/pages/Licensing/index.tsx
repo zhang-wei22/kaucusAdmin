@@ -389,6 +389,14 @@ export default function LicensingPage() {
         </div>
 
         <div className="flex gap-2 flex-wrap">
+            <Button
+            variant={statusFilter === "approved" ? "default" : "outline"}
+            size="sm"
+            onClick={() => setStatusFilter("approved")}
+          >
+            <CheckCircle size={16} />
+            Approved
+          </Button>
           <Button
             variant={statusFilter === "pending" ? "default" : "outline"}
             size="sm"
@@ -396,14 +404,6 @@ export default function LicensingPage() {
           >
             <Clock size={16} />
             Pending
-          </Button>
-          <Button
-            variant={statusFilter === "approved" ? "default" : "outline"}
-            size="sm"
-            onClick={() => setStatusFilter("approved")}
-          >
-            <CheckCircle size={16} />
-            Approved
           </Button>
           <Button
             variant={statusFilter === "rejected" ? "default" : "outline"}
