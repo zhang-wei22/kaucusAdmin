@@ -1,3 +1,4 @@
+import ApiClient from "@/exchange/client";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -51,164 +52,164 @@ interface Entity {
 }
 
 // Mock data for entities
-const mockEntities: Entity[] = [
-  {
-    id: "E001",
-    companyName: "Meridian Capital Group",
-    companyId: "CMP-001",
-    email: "legal@meridian.ng",
-    phone: "+234 1 234 5678",
-    jurisdiction: "Nigeria",
-    registrationDate: "2024-01-15",
-    licenses: [
-      {
-        id: "L001",
-        licenseType: "broker",
-        status: "approved",
-        submittedDate: "2024-01-10",
-        reviewedDate: "2024-01-20",
-        kycDocuments: [
-          {
-            id: "KYC001",
-            name: "Certificate of Incorporation",
-            type: "pdf",
-            url: "https://example.com/docs/cert.pdf",
-            status: "approved",
-            uploadedAt: "2024-01-10",
-          },
-          {
-            id: "KYC002",
-            name: "Director ID",
-            type: "image",
-            url: "https://images.unsplash.com/photo-1633332755192-727a05c4013d?w=400",
-            status: "approved",
-            uploadedAt: "2024-01-10",
-          },
-        ],
-      },
-      {
-        id: "L002",
-        licenseType: "dealer",
-        status: "pending",
-        submittedDate: "2025-01-15",
-        kycDocuments: [
-          {
-            id: "KYC003",
-            name: "Dealer Application Form",
-            type: "pdf",
-            url: "https://example.com/docs/dealer-app.pdf",
-            status: "pending",
-            uploadedAt: "2025-01-15",
-          },
-          {
-            id: "KYC004",
-            name: "Business License",
-            type: "image",
-            url: "https://images.unsplash.com/photo-1554224155-6726b3ff858f?w=400",
-            status: "pending",
-            uploadedAt: "2025-01-15",
-          },
-        ],
-      },
-    ],
-  },
-  {
-    id: "E002",
-    companyName: "Atlas Financial Holdings",
-    companyId: "CMP-002",
-    email: "compliance@atlas.za",
-    phone: "+27 11 987 6543",
-    jurisdiction: "South Africa",
-    registrationDate: "2023-06-20",
-    licenses: [
-      {
-        id: "L003",
-        licenseType: "issuing_house",
-        status: "approved",
-        submittedDate: "2023-06-15",
-        reviewedDate: "2023-07-01",
-        kycDocuments: [
-          {
-            id: "KYC005",
-            name: "Company Registration",
-            type: "pdf",
-            url: "https://example.com/docs/company-reg.pdf",
-            status: "approved",
-            uploadedAt: "2023-06-15",
-          },
-        ],
-      },
-      {
-        id: "L004",
-        licenseType: "broker",
-        status: "pending",
-        submittedDate: "2025-01-20",
-        kycDocuments: [
-          {
-            id: "KYC006",
-            name: "Broker License Application",
-            type: "pdf",
-            url: "https://example.com/docs/broker-app.pdf",
-            status: "pending",
-            uploadedAt: "2025-01-20",
-          },
-          {
-            id: "KYC007",
-            name: "Financial Statements",
-            type: "pdf",
-            url: "https://example.com/docs/financials.pdf",
-            status: "pending",
-            uploadedAt: "2025-01-20",
-          },
-        ],
-      },
-      {
-        id: "L005",
-        licenseType: "market_maker",
-        status: "rejected",
-        submittedDate: "2024-11-01",
-        reviewedDate: "2024-11-15",
-        kycDocuments: [
-          {
-            id: "KYC008",
-            name: "Market Maker Application",
-            type: "pdf",
-            url: "https://example.com/docs/mm-app.pdf",
-            status: "rejected",
-            uploadedAt: "2024-11-01",
-          },
-        ],
-      },
-    ],
-  },
-  {
-    id: "E003",
-    companyName: "Nile Trading Corp",
-    companyId: "CMP-003",
-    email: "admin@niletrading.eg",
-    phone: "+20 2 345 6789",
-    jurisdiction: "Egypt",
-    registrationDate: "2024-03-01",
-    licenses: [
-      {
-        id: "L006",
-        licenseType: "dealer",
-        status: "pending",
-        submittedDate: "2025-01-25",
-        kycDocuments: [
-          {
-            id: "KYC009",
-            name: "Trade License",
-            type: "image",
-            url: "https://images.unsplash.com/photo-1450101499163-c8848c66ca85?w=400",
-            status: "pending",
-            uploadedAt: "2025-01-25",
-          },
-        ],
-      },
-    ],
-  },
-];
+// const mockEntities: Entity[] = [
+//   {
+//     id: "E001",
+//     companyName: "Meridian Capital Group",
+//     companyId: "CMP-001",
+//     email: "legal@meridian.ng",
+//     phone: "+234 1 234 5678",
+//     jurisdiction: "Nigeria",
+//     registrationDate: "2024-01-15",
+//     licenses: [
+//       {
+//         id: "L001",
+//         licenseType: "broker",
+//         status: "approved",
+//         submittedDate: "2024-01-10",
+//         reviewedDate: "2024-01-20",
+//         kycDocuments: [
+//           {
+//             id: "KYC001",
+//             name: "Certificate of Incorporation",
+//             type: "pdf",
+//             url: "https://example.com/docs/cert.pdf",
+//             status: "approved",
+//             uploadedAt: "2024-01-10",
+//           },
+//           {
+//             id: "KYC002",
+//             name: "Director ID",
+//             type: "image",
+//             url: "https://images.unsplash.com/photo-1633332755192-727a05c4013d?w=400",
+//             status: "approved",
+//             uploadedAt: "2024-01-10",
+//           },
+//         ],
+//       },
+//       {
+//         id: "L002",
+//         licenseType: "dealer",
+//         status: "pending",
+//         submittedDate: "2025-01-15",
+//         kycDocuments: [
+//           {
+//             id: "KYC003",
+//             name: "Dealer Application Form",
+//             type: "pdf",
+//             url: "https://example.com/docs/dealer-app.pdf",
+//             status: "pending",
+//             uploadedAt: "2025-01-15",
+//           },
+//           {
+//             id: "KYC004",
+//             name: "Business License",
+//             type: "image",
+//             url: "https://images.unsplash.com/photo-1554224155-6726b3ff858f?w=400",
+//             status: "pending",
+//             uploadedAt: "2025-01-15",
+//           },
+//         ],
+//       },
+//     ],
+//   },
+//   {
+//     id: "E002",
+//     companyName: "Atlas Financial Holdings",
+//     companyId: "CMP-002",
+//     email: "compliance@atlas.za",
+//     phone: "+27 11 987 6543",
+//     jurisdiction: "South Africa",
+//     registrationDate: "2023-06-20",
+//     licenses: [
+//       {
+//         id: "L003",
+//         licenseType: "issuing_house",
+//         status: "approved",
+//         submittedDate: "2023-06-15",
+//         reviewedDate: "2023-07-01",
+//         kycDocuments: [
+//           {
+//             id: "KYC005",
+//             name: "Company Registration",
+//             type: "pdf",
+//             url: "https://example.com/docs/company-reg.pdf",
+//             status: "approved",
+//             uploadedAt: "2023-06-15",
+//           },
+//         ],
+//       },
+//       {
+//         id: "L004",
+//         licenseType: "broker",
+//         status: "pending",
+//         submittedDate: "2025-01-20",
+//         kycDocuments: [
+//           {
+//             id: "KYC006",
+//             name: "Broker License Application",
+//             type: "pdf",
+//             url: "https://example.com/docs/broker-app.pdf",
+//             status: "pending",
+//             uploadedAt: "2025-01-20",
+//           },
+//           {
+//             id: "KYC007",
+//             name: "Financial Statements",
+//             type: "pdf",
+//             url: "https://example.com/docs/financials.pdf",
+//             status: "pending",
+//             uploadedAt: "2025-01-20",
+//           },
+//         ],
+//       },
+//       {
+//         id: "L005",
+//         licenseType: "market_maker",
+//         status: "rejected",
+//         submittedDate: "2024-11-01",
+//         reviewedDate: "2024-11-15",
+//         kycDocuments: [
+//           {
+//             id: "KYC008",
+//             name: "Market Maker Application",
+//             type: "pdf",
+//             url: "https://example.com/docs/mm-app.pdf",
+//             status: "rejected",
+//             uploadedAt: "2024-11-01",
+//           },
+//         ],
+//       },
+//     ],
+//   },
+//   {
+//     id: "E003",
+//     companyName: "Nile Trading Corp",
+//     companyId: "CMP-003",
+//     email: "admin@niletrading.eg",
+//     phone: "+20 2 345 6789",
+//     jurisdiction: "Egypt",
+//     registrationDate: "2024-03-01",
+//     licenses: [
+//       {
+//         id: "L006",
+//         licenseType: "dealer",
+//         status: "pending",
+//         submittedDate: "2025-01-25",
+//         kycDocuments: [
+//           {
+//             id: "KYC009",
+//             name: "Trade License",
+//             type: "image",
+//             url: "https://images.unsplash.com/photo-1450101499163-c8848c66ca85?w=400",
+//             status: "pending",
+//             uploadedAt: "2025-01-25",
+//           },
+//         ],
+//       },
+//     ],
+//   },
+// ];
 
 const getLicenseTypeLabel = (type: string) => {
   const labels: Record<string, string> = {
@@ -251,10 +252,15 @@ export default function AllEntitiesPage() {
   useEffect(() => {
     const fetchData = async () => {
       setIsLoading(true);
-      // Simulate API call
-      await new Promise((resolve) => setTimeout(resolve, 500));
-      setEntities(mockEntities);
+      try {
+        const res = await new ApiClient("broker").get("/admin/entities");
+        setEntities(res.data.entities);
+        // setEntities(mockEntities);
+      } catch (err) {
+        console.error(err);
+      } finally {
       setIsLoading(false);
+      }
     };
 
     fetchData();
@@ -447,7 +453,7 @@ export default function AllEntitiesPage() {
             Entities ({filteredEntities.length})
           </CardTitle>
         </CardHeader>
-        
+
         <CardContent>
           {filteredEntities.length === 0 ? (
             <div className="text-center py-12">
@@ -474,9 +480,10 @@ export default function AllEntitiesPage() {
                         <h3 className="font-semibold text-foreground">
                           {entity.companyName}
                         </h3>
-                        
+
                         <p className="text-sm text-muted-foreground">
-                          {entity.companyId} • {entity.jurisdiction}
+                          {/* {entity.companyId} •  */}
+                          {entity.jurisdiction}
                         </p>
                       </div>
                     </div>
@@ -488,13 +495,12 @@ export default function AllEntitiesPage() {
                     {entity.licenses.map((license) => (
                       <div
                         key={license.id}
-                        className={`flex items-center gap-1.5 px-2 py-1 rounded-full text-xs font-medium border ${
-                          license.status === "approved"
+                        className={`flex items-center gap-1.5 px-2 py-1 rounded-full text-xs font-medium border ${license.status === "approved"
                             ? "bg-success/10 text-success border-success/20"
                             : license.status === "rejected"
                               ? "bg-destructive/10 text-destructive border-destructive/20"
                               : "bg-warning/10 text-warning border-warning/20"
-                        }`}
+                          }`}
                       >
                         {getStatusIcon(license.status)}
                         {getLicenseTypeLabel(license.licenseType)}
@@ -513,7 +519,7 @@ export default function AllEntitiesPage() {
         isOpen={isDrawerOpen}
         onClose={handleCloseDrawer}
         title={selectedEntity?.companyName || "Entity Details"}
-        subtitle={selectedEntity?.companyId}
+        // subtitle={selectedEntity?.companyId}
         width="xl"
       >
         {selectedEntity && (
@@ -569,7 +575,7 @@ export default function AllEntitiesPage() {
                       value={license.id}
                       className="text-xs"
                     >
-                      {getLicenseTypeLabel(license.licenseType)}
+                      {getLicenseTypeLabel(license.licenseType).charAt(0).toUpperCase() + getLicenseTypeLabel(license.licenseType).replace('_', ' ').slice(1).toLowerCase()}
                     </TabsTrigger>
                   ))}
                 </TabsList>
