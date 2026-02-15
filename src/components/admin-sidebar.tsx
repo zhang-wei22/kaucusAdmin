@@ -249,11 +249,12 @@ export default function AdminSidebar({
           <NavItem
             icon={FileCheck}
             label="Licensing & Approvals"
+            href="/licensing"
             isActive={isGroupActive(["/licensing"])}
             isCollapsed={isCollapsed}
             defaultOpen={isGroupActive(["/licensing"])}
-          >
-            <SubNavItem
+          />
+            {/* <SubNavItem
               label="Approved"
               href="/licensing/approved"
               isActive={isActive("/licensing/approved")}
@@ -267,8 +268,7 @@ export default function AdminSidebar({
               label="Rejected"
               href="/licensing/rejected"
               isActive={isActive("/licensing/rejected")}
-            />
-          </NavItem>
+            /> */}
 
           {/* Markets */}
           <NavItem
