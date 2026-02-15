@@ -116,7 +116,8 @@ export default function LicensingPage() {
     "pending" | "approved" | "rejected"
   >("pending");
 
-  // Approval modals
+  // Approval modals  
+  
   const [showApproveModal, setShowApproveModal] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
 
