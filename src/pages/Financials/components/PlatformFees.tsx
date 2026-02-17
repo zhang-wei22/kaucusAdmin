@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   DollarSign,
   TrendingUp,
@@ -10,6 +10,8 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { SideDrawer } from "@/components/ui/side-drawer";
+import { FeesFilter } from "./FeesFilter";
+import { exportToCSV } from "@/components/ExportToCsv";
 import {
   AreaChart,
   Area,
@@ -19,99 +21,115 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from "recharts";
+import {
+  GET_PLATFORM_STATS,
+  GET_PLATFORM_FEES,
+} from "@/features/platformFees/platformFeesApi";
+import {
+  Data,
+  ChartData,
+  Metrics,
+  PlatformFeesQueryParams,
+} from "@/features/platformFees/platformFees.types";
 
-interface PlatformFee {
-  id: string;
+interface PlatformFee extends Data {
   entity: string;
-  entityType: "broker" | "dealer" | "issuing_house" | "market_maker";
-  feeType: "trading" | "listing" | "settlement" | "subscription";
-  amount: string;
-  currency: string;
-  period: string;
-  status: "paid" | "pending" | "overdue";
-  dueDate: string;
-  paidDate?: string;
 }
-
-const platformFees: PlatformFee[] = [
-  {
-    id: "PF001",
-    entity: "Meridian Capital",
-    entityType: "broker",
-    feeType: "trading",
-    amount: "$12,450.00",
-    currency: "USD",
-    period: "January 2025",
-    status: "paid",
-    dueDate: "2025-02-05",
-    paidDate: "2025-02-01",
-  },
-  {
-    id: "PF002",
-    entity: "Atlas Securities",
-    entityType: "broker",
-    feeType: "subscription",
-    amount: "$5,000.00",
-    currency: "USD",
-    period: "Q1 2025",
-    status: "paid",
-    dueDate: "2025-01-15",
-    paidDate: "2025-01-10",
-  },
-  {
-    id: "PF003",
-    entity: "Nile Issuing House",
-    entityType: "issuing_house",
-    feeType: "listing",
-    amount: "$25,000.00",
-    currency: "USD",
-    period: "IPO Listing Fee",
-    status: "pending",
-    dueDate: "2025-02-10",
-  },
-  {
-    id: "PF004",
-    entity: "Gold Coast Trading",
-    entityType: "dealer",
-    feeType: "settlement",
-    amount: "$3,200.00",
-    currency: "USD",
-    period: "January 2025",
-    status: "overdue",
-    dueDate: "2025-01-25",
-  },
-  {
-    id: "PF005",
-    entity: "Sahara Market Makers",
-    entityType: "market_maker",
-    feeType: "trading",
-    amount: "$18,750.00",
-    currency: "USD",
-    period: "January 2025",
-    status: "paid",
-    dueDate: "2025-02-05",
-    paidDate: "2025-01-28",
-  },
-];
-
-const revenueData = [
-  { month: "Aug", revenue: 85000 },
-  { month: "Sep", revenue: 92000 },
-  { month: "Oct", revenue: 98000 },
-  { month: "Nov", revenue: 110000 },
-  { month: "Dec", revenue: 125000 },
-  { month: "Jan", revenue: 142000 },
-];
-
-const stats = [
-  { label: "Total Revenue (MTD)", value: "$142,000", change: "+13.6%" },
-  { label: "Collected", value: "$128,500", change: "+15.2%" },
-  { label: "Pending", value: "$10,200", change: "-8.4%" },
-  { label: "Overdue", value: "$3,300", change: "-22.1%" },
-];
 
 export default function PlatformFees() {
   const [selectedFee, setSelectedFee] = useState<PlatformFee | null>(null);
+  const [fees, setFees] = useState<PlatformFee[]>([]);
+  const [chartData, setChartData] = useState<ChartData[]>([]);
+  const [metrics, setMetrics] = useState<Metrics | null>(null);
+  const [statsData, setStatsData] = useState([
+    { label: "Total Revenue (MTD)", value: "$0", change: "+0%" },
+    { label: "Collected", value: "$0", change: "+0%" },
+    { label: "Pending", value: "$0", change: "+0%" },
+    { label: "Overdue", value: "$0", change: "+0%" },
+  ]);
+  const [loading, setLoading] = useState(true);
+  const [showFilter, setShowFilter] = useState(false);
+  const [filterParams, setFilterParams] = useState<PlatformFeesQueryParams>({});
+
+  const fetchData = async (params?: PlatformFeesQueryParams) => {
+    try {
+      setLoading(true);
+
+      // Fetch both stats and fees in parallel
+      const [statsResponse, feesResponse] = await Promise.all([
+        GET_PLATFORM_STATS(),
+        GET_PLATFORM_FEES(params),
+      ]);
+
+      // Process stats response
+      if (statsResponse) {
+        setChartData(statsResponse.chart_data);
+        setMetrics(statsResponse.metrics);
+
+        // Update stats with real data
+        setStatsData([
+          {
+            label: "Total Revenue (MTD)",
+            value: `$${statsResponse.metrics.total_rev_mtd.toLocaleString()}`,
+            change: `${statsResponse.metrics.total_rev_change >= 0 ? "+" : ""}${statsResponse.metrics.total_rev_change.toFixed(2)}%`,
+          },
+          {
+            label: "Collected",
+            value: `$${statsResponse.metrics.collected.toLocaleString()}`,
+            change: `${statsResponse.metrics.collected_change >= 0 ? "+" : ""}${statsResponse.metrics.collected_change}%`,
+          },
+          {
+            label: "Pending",
+            value: `$${statsResponse.metrics.pending.toLocaleString()}`,
+            change: `${statsResponse.metrics.pending_change >= 0 ? "+" : ""}${statsResponse.metrics.pending_change}%`,
+          },
+          {
+            label: "Overdue",
+            value: `$${statsResponse.metrics.overdue.toLocaleString()}`,
+            change: `${statsResponse.metrics.overdue_change >= 0 ? "+" : ""}${statsResponse.metrics.overdue_change}%`,
+          },
+        ]);
+      }
+
+      // Process fees response
+      if (feesResponse) {
+        setFees(feesResponse.fees as PlatformFee[]);
+      }
+    } catch (error) {
+      console.error("Error fetching platform fees:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchData();
+  }, []);
+
+  const handleExportCSV = () => {
+    if (fees.length === 0) {
+      alert("No fees to export");
+      return;
+    }
+
+    const exportData = fees.map((fee) => ({
+      id: fee.id,
+      entity: fee.entity || fee.entity_id,
+      entity_type: fee.entity_type,
+      fee_type: fee.fee_type,
+      amount: `${fee.currency} ${fee.amount}`,
+      paid_amount: `${fee.currency} ${fee.paid_amount}`,
+      status: fee.status,
+      period: fee.period,
+      due_date: new Date(fee.due_date).toLocaleDateString(),
+      description: fee.description,
+    }));
+
+    exportToCSV(
+      exportData,
+      `platform-fees-${new Date().toISOString().split("T")[0]}`,
+    );
+  };
 
   const getEntityTypeLabel = (type: string) => {
     const labels: Record<string, string> = {
@@ -125,6 +143,17 @@ export default function PlatformFees() {
 
   const getFeeTypeLabel = (type: string) => {
     const labels: Record<string, string> = {
+      trading_fee: "Trading Fee",
+      listing_fee: "Listing Fee",
+      settlement_fee: "Settlement Fee",
+      subscription_fee: "Subscription Fee",
+      membership_fee: "Membership Fee",
+      ipo_fee: "IPO Fee",
+      connectivity_fee: "Connectivity Fee",
+      infrastructure_fee: "Infrastructure Fee",
+      market_data_fee: "Market Data Fee",
+      regulatory_fee: "Regulatory Fee",
+      annual_license_fee: "Annual License Fee",
       trading: "Trading Fee",
       listing: "Listing Fee",
       settlement: "Settlement Fee",
@@ -137,7 +166,7 @@ export default function PlatformFees() {
     <div className="space-y-6">
       {/* Stats */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {stats.map((stat, idx) => (
+        {statsData.map((stat, idx) => (
           <Card key={stat.label} className="hover-lift">
             <CardContent className="p-4">
               <div className="flex items-start justify-between">
@@ -189,7 +218,7 @@ export default function PlatformFees() {
         <CardContent>
           <div className="h-[250px]">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={revenueData}>
+              <AreaChart data={chartData}>
                 <CartesianGrid
                   strokeDasharray="3 3"
                   stroke="hsl(var(--border))"
@@ -232,15 +261,17 @@ export default function PlatformFees() {
       <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
         <h3 className="font-semibold text-foreground">Fee Transactions</h3>
         <div className="flex gap-2">
-          <button className="flex items-center gap-2 px-3 py-2 border border-input rounded-lg text-sm hover:bg-muted transition-colors">
-            <Calendar size={14} />
-            Date Range
-          </button>
-          <button className="flex items-center gap-2 px-3 py-2 border border-input rounded-lg text-sm hover:bg-muted transition-colors">
+          <button
+            onClick={() => setShowFilter(true)}
+            className="flex items-center gap-2 px-3 py-2 border border-input rounded-lg text-sm hover:bg-muted transition-colors"
+          >
             <Filter size={14} />
             Filters
           </button>
-          <button className="flex items-center gap-2 px-3 py-2 border border-input rounded-lg text-sm hover:bg-muted transition-colors">
+          <button
+            onClick={handleExportCSV}
+            className="flex items-center gap-2 px-3 py-2 border border-input rounded-lg text-sm hover:bg-muted transition-colors"
+          >
             <Download size={14} />
             Export
           </button>
@@ -278,25 +309,25 @@ export default function PlatformFees() {
                 </tr>
               </thead>
               <tbody>
-                {platformFees.map((fee) => (
+                {fees.map((fee) => (
                   <tr
                     key={fee.id}
                     onClick={() => setSelectedFee(fee)}
                     className="border-b border-border last:border-0 hover:bg-muted/50 cursor-pointer transition-colors"
                   >
                     <td className="py-4 px-4 font-medium text-foreground">
-                      {fee.entity}
+                      {fee.entity || fee.entity_id}
                     </td>
                     <td className="py-4 px-4 text-sm text-muted-foreground">
-                      {getEntityTypeLabel(fee.entityType)}
+                      {getEntityTypeLabel(fee.entity_type)}
                     </td>
                     <td className="py-4 px-4">
                       <span className="px-2 py-1 bg-muted rounded text-xs font-medium">
-                        {getFeeTypeLabel(fee.feeType)}
+                        {getFeeTypeLabel(fee.fee_type)}
                       </span>
                     </td>
                     <td className="py-4 px-4 font-medium text-foreground">
-                      {fee.amount}
+                      {fee.currency} {fee.amount}
                     </td>
                     <td className="py-4 px-4 text-sm text-muted-foreground">
                       {fee.period}
@@ -304,11 +335,15 @@ export default function PlatformFees() {
                     <td className="py-4 px-4">
                       <StatusBadge
                         variant={
-                          fee.status === "paid"
+                          fee.status === "paid" || fee.status === "settled"
                             ? "success"
                             : fee.status === "overdue"
                               ? "destructive"
-                              : "warning"
+                              : fee.status === "generated"
+                                ? "primary"
+                                : fee.status === "archived"
+                                  ? "muted"
+                                  : "warning"
                         }
                         dot
                       >
@@ -316,7 +351,7 @@ export default function PlatformFees() {
                       </StatusBadge>
                     </td>
                     <td className="py-4 px-4 text-sm text-muted-foreground">
-                      {fee.dueDate}
+                      {new Date(fee.due_date).toLocaleDateString()}
                     </td>
                   </tr>
                 ))}
@@ -330,9 +365,9 @@ export default function PlatformFees() {
       <SideDrawer
         isOpen={!!selectedFee}
         onClose={() => setSelectedFee(null)}
-        title={selectedFee?.entity}
+        title={selectedFee?.entity || selectedFee?.entity_id}
         subtitle={
-          selectedFee ? getFeeTypeLabel(selectedFee.feeType) : undefined
+          selectedFee ? getFeeTypeLabel(selectedFee.fee_type) : undefined
         }
         width="lg"
       >
@@ -341,11 +376,14 @@ export default function PlatformFees() {
             {/* Status */}
             <Card
               className={`${
-                selectedFee.status === "paid"
+                selectedFee.status === "paid" ||
+                selectedFee.status === "settled"
                   ? "bg-success/5 border-success/20"
                   : selectedFee.status === "overdue"
                     ? "bg-destructive/5 border-destructive/20"
-                    : "bg-warning/5 border-warning/20"
+                    : selectedFee.status === "archived"
+                      ? "bg-muted/5 border-muted/20"
+                      : "bg-warning/5 border-warning/20"
               }`}
             >
               <CardContent className="p-4">
@@ -357,7 +395,7 @@ export default function PlatformFees() {
                     </p>
                   </div>
                   <p className="text-2xl font-bold text-foreground">
-                    {selectedFee.amount}
+                    {selectedFee.currency} {selectedFee.amount}
                   </p>
                 </div>
               </CardContent>
@@ -368,13 +406,13 @@ export default function PlatformFees() {
               <div className="p-4 bg-muted/50 rounded-xl">
                 <p className="text-xs text-muted-foreground">Entity Type</p>
                 <p className="font-medium text-foreground">
-                  {getEntityTypeLabel(selectedFee.entityType)}
+                  {getEntityTypeLabel(selectedFee.entity_type)}
                 </p>
               </div>
               <div className="p-4 bg-muted/50 rounded-xl">
                 <p className="text-xs text-muted-foreground">Fee Type</p>
                 <p className="font-medium text-foreground">
-                  {getFeeTypeLabel(selectedFee.feeType)}
+                  {getFeeTypeLabel(selectedFee.fee_type)}
                 </p>
               </div>
               <div className="p-4 bg-muted/50 rounded-xl">
@@ -392,33 +430,53 @@ export default function PlatformFees() {
               <div className="p-4 bg-muted/50 rounded-xl">
                 <p className="text-xs text-muted-foreground">Due Date</p>
                 <p className="font-medium text-foreground">
-                  {selectedFee.dueDate}
+                  {new Date(selectedFee.due_date).toLocaleDateString()}
                 </p>
               </div>
-              {selectedFee.paidDate && (
-                <div className="p-4 bg-muted/50 rounded-xl">
-                  <p className="text-xs text-muted-foreground">Paid Date</p>
+              <div className="p-4 bg-muted/50 rounded-xl">
+                <p className="text-xs text-muted-foreground">Paid Amount</p>
+                <p className="font-medium text-foreground">
+                  {selectedFee.currency} {selectedFee.paid_amount}
+                </p>
+              </div>
+              {selectedFee.description && (
+                <div className="p-4 bg-muted/50 rounded-xl col-span-2">
+                  <p className="text-xs text-muted-foreground">Description</p>
                   <p className="font-medium text-foreground">
-                    {selectedFee.paidDate}
+                    {selectedFee.description}
                   </p>
                 </div>
               )}
             </div>
 
             {/* Actions */}
-            {selectedFee.status !== "paid" && (
-              <div className="flex gap-2">
-                <button className="flex-1 px-4 py-3 bg-primary text-primary-foreground rounded-lg font-medium hover:bg-primary/90 transition-colors">
-                  Record Payment
-                </button>
-                <button className="px-4 py-3 border border-input rounded-lg font-medium hover:bg-muted transition-colors">
-                  Send Reminder
-                </button>
-              </div>
-            )}
+            {selectedFee.status !== "paid" &&
+              selectedFee.status !== "settled" &&
+              selectedFee.status !== "archived" && (
+                <div className="flex gap-2">
+                  <button className="flex-1 px-4 py-3 bg-primary text-primary-foreground rounded-lg font-medium hover:bg-primary/90 transition-colors">
+                    Record Payment
+                  </button>
+                  <button className="px-4 py-3 border border-input rounded-lg font-medium hover:bg-muted transition-colors">
+                    Send Reminder
+                  </button>
+                </div>
+              )}
           </div>
         )}
       </SideDrawer>
+
+      {/* Filter Modal */}
+      {showFilter && (
+        <FeesFilter
+          onFilterChange={(filters) => {
+            setFilterParams(filters);
+            setShowFilter(false);
+            fetchData(filters);
+          }}
+          onClose={() => setShowFilter(false)}
+        />
+      )}
     </div>
   );
 }
