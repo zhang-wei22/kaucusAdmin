@@ -25,7 +25,7 @@ const BlockchainComponent = () => {
         console.log("🔍 Blockchains fetched:", data);
         setBlockchains(data);
       } catch (err) {
-        console.error("❌ Failed to fetch blockchains:", err);
+        console.error(" Failed to fetch blockchains:", err);
         setError("Failed to load blockchains");
         setBlockchains([]);
       } finally {

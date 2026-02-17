@@ -125,3 +125,91 @@ export interface IssuingHouseQueryParams {
   limit?: number;
   status?: string;
 }
+
+// features/issuingHouseDetail/lib/issuingHouseOffers.types.ts
+
+export interface IssuingHouseOfferAPI {
+  id: number;
+  form_id: number;
+  issuer_id: number;
+  security_type: "Equity" | "Debt";
+  issuer_type: string;
+  market_type: "Public" | "Private";
+  status: "draft" | "pending" | "approved" | "ongoing" | "completed";
+  listing_reference: string;
+  admission_date: string | null;
+  created_at: string;
+  updated_at: string;
+
+  issuer: Issuer;
+  equity: Equity;
+  about: About;
+  documents: Documents;
+}
+
+export interface Issuer {
+  id: number;
+  form_id: number;
+  member_id: number;
+  legal_name: string;
+  brand_name: string;
+  country_of_incorporation: string;
+  date_of_incorporation: string;
+  registration_number: string;
+  logo_url: string;
+  registered_address: string;
+  sector: string;
+  brief_description: string;
+  website: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Equity {
+  id: number;
+  security_id: number;
+  equity_type: string;
+  total_authorised_shares: number;
+  total_outstanding_shares: number;
+  total_issued_shares: number;
+  shares_to_be_listed: number;
+  voting_right: boolean;
+  dividend_right: boolean;
+  transfer_restriction: boolean;
+  is_secondary_market: boolean;
+  raise_amount: number;
+  price: number;
+  min_amount: number | null;
+  max_amount: number | null;
+  credit_score: number | null;
+  use_of_proceeds: string | null;
+}
+
+export interface About {
+  id: number;
+  security_id: number;
+  title: string;
+  sub_title: string;
+  description: string;
+  key_highlights: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Documents {
+  id: number;
+  security_id: number;
+  certificate_of_incorporation_url: string;
+  memorandum_articles_url: string;
+  board_resolution_url: string;
+  audited_docs_url: string;
+  legal_opinion_url: string;
+  due_diligence_report_url: string;
+}
+
+export interface IssuingHouseOffersResponse {
+  data: IssuingHouseOfferAPI[];
+  limit: number;
+  page: number;
+  total: number;
+}
