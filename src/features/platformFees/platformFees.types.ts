@@ -66,3 +66,11 @@ export interface PlatformFeesQueryParams {
   to_date?: string;
   entity_id?: string;
 }
+
+export interface FilterOptions {
+  entity_types: string[];
+  fee_types: string[];
+  statuses: string[];
+  currencies: string[];
+  entity_ids: string[];
+}

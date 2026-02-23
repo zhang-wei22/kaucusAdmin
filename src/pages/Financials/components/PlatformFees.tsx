@@ -1,17 +1,19 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import {
   DollarSign,
   TrendingUp,
-  Calendar,
   Filter,
   Download,
   ArrowUpRight,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { SideDrawer } from "@/components/ui/side-drawer";
 import { FeesFilter } from "./FeesFilter";
 import { exportToCSV } from "@/components/ExportToCsv";
+import { BouncingDotsLoader } from "@/assets/icons/BouncingDots";
 import {
   AreaChart,
   Area,
@@ -28,7 +30,6 @@ import {
 import {
   Data,
   ChartData,
-  Metrics,
   PlatformFeesQueryParams,
 } from "@/features/platformFees/platformFees.types";
 
@@ -40,7 +41,6 @@ export default function PlatformFees() {
   const [selectedFee, setSelectedFee] = useState<PlatformFee | null>(null);
   const [fees, setFees] = useState<PlatformFee[]>([]);
   const [chartData, setChartData] = useState<ChartData[]>([]);
-  const [metrics, setMetrics] = useState<Metrics | null>(null);
   const [statsData, setStatsData] = useState([
     { label: "Total Revenue (MTD)", value: "$0", change: "+0%" },
     { label: "Collected", value: "$0", change: "+0%" },
@@ -49,62 +49,96 @@ export default function PlatformFees() {
   ]);
   const [loading, setLoading] = useState(true);
   const [showFilter, setShowFilter] = useState(false);
-  const [filterParams, setFilterParams] = useState<PlatformFeesQueryParams>({});
 
-  const fetchData = async (params?: PlatformFeesQueryParams) => {
-    try {
-      setLoading(true);
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [perPage, setPerPage] = useState(10);
+  const [currentFilters, setCurrentFilters] = useState<PlatformFeesQueryParams>(
+    {},
+  );
 
-      // Fetch both stats and fees in parallel
-      const [statsResponse, feesResponse] = await Promise.all([
-        GET_PLATFORM_STATS(),
-        GET_PLATFORM_FEES(params),
-      ]);
+  const fetchData = useCallback(
+    async (params?: PlatformFeesQueryParams, page: number = 1) => {
+      try {
+        setLoading(true);
 
-      // Process stats response
-      if (statsResponse) {
-        setChartData(statsResponse.chart_data);
-        setMetrics(statsResponse.metrics);
+        // Build query params with pagination and filters
+        const queryParams: PlatformFeesQueryParams = {
+          page,
+          limit: perPage,
+          ...params,
+        };
 
-        // Update stats with real data
-        setStatsData([
-          {
-            label: "Total Revenue (MTD)",
-            value: `$${statsResponse.metrics.total_rev_mtd.toLocaleString()}`,
-            change: `${statsResponse.metrics.total_rev_change >= 0 ? "+" : ""}${statsResponse.metrics.total_rev_change.toFixed(2)}%`,
-          },
-          {
-            label: "Collected",
-            value: `$${statsResponse.metrics.collected.toLocaleString()}`,
-            change: `${statsResponse.metrics.collected_change >= 0 ? "+" : ""}${statsResponse.metrics.collected_change}%`,
-          },
-          {
-            label: "Pending",
-            value: `$${statsResponse.metrics.pending.toLocaleString()}`,
-            change: `${statsResponse.metrics.pending_change >= 0 ? "+" : ""}${statsResponse.metrics.pending_change}%`,
-          },
-          {
-            label: "Overdue",
-            value: `$${statsResponse.metrics.overdue.toLocaleString()}`,
-            change: `${statsResponse.metrics.overdue_change >= 0 ? "+" : ""}${statsResponse.metrics.overdue_change}%`,
-          },
+        // Fetch both stats and fees in parallel
+        const [statsResponse, feesResponse] = await Promise.all([
+          GET_PLATFORM_STATS(),
+          GET_PLATFORM_FEES(queryParams),
         ]);
-      }
 
-      // Process fees response
-      if (feesResponse) {
-        setFees(feesResponse.fees as PlatformFee[]);
+        // Process stats response
+        if (statsResponse) {
+          setChartData(statsResponse.chart_data);
+
+          // Update stats with real data
+          setStatsData([
+            {
+              label: "Total Revenue (MTD)",
+              value: `$${statsResponse.metrics.total_rev_mtd.toLocaleString()}`,
+              change: `${statsResponse.metrics.total_rev_change >= 0 ? "+" : ""}${statsResponse.metrics.total_rev_change.toFixed(2)}%`,
+            },
+            {
+              label: "Collected",
+              value: `$${statsResponse.metrics.collected.toLocaleString()}`,
+              change: `${statsResponse.metrics.collected_change >= 0 ? "+" : ""}${statsResponse.metrics.collected_change}%`,
+            },
+            {
+              label: "Pending",
+              value: `$${statsResponse.metrics.pending.toLocaleString()}`,
+              change: `${statsResponse.metrics.pending_change >= 0 ? "+" : ""}${statsResponse.metrics.pending_change}%`,
+            },
+            {
+              label: "Overdue",
+              value: `$${statsResponse.metrics.overdue.toLocaleString()}`,
+              change: `${statsResponse.metrics.overdue_change >= 0 ? "+" : ""}${statsResponse.metrics.overdue_change}%`,
+            },
+          ]);
+        }
+
+        // Process fees response
+        if (feesResponse) {
+          setFees(feesResponse.fees as PlatformFee[]);
+          setCurrentPage(feesResponse.page || 1);
+          setTotalPages(feesResponse.total_pages || 1);
+          setTotal(feesResponse.total || 0);
+          setPerPage(feesResponse.per_page || 10);
+        }
+      } catch (error) {
+        console.error("Error fetching platform fees:", error);
+      } finally {
+        setLoading(false);
       }
-    } catch (error) {
-      console.error("Error fetching platform fees:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
+    },
+    [perPage],
+  );
 
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [fetchData]);
+
+  const handlePageChange = (page: number) => {
+    if (page >= 1 && page <= totalPages) {
+      fetchData(currentFilters, page);
+    }
+  };
+
+  const handleFilterApply = (filters: PlatformFeesQueryParams) => {
+    setCurrentFilters(filters);
+    setCurrentPage(1);
+    setShowFilter(false);
+    fetchData(filters, 1);
+  };
 
   const handleExportCSV = () => {
     if (fees.length === 0) {
@@ -161,6 +195,19 @@ export default function PlatformFees() {
     };
     return labels[type] || type;
   };
+
+  if (loading) {
+    return (
+      <div className="flex flex-col items-center justify-center h-[60vh] gap-4">
+        <BouncingDotsLoader
+          size={60}
+          color="currentColor"
+          className="text-blue-600"
+        />
+        <p className="text-muted-foreground">Loading platform fees data...</p>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -361,6 +408,50 @@ export default function PlatformFees() {
         </CardContent>
       </Card>
 
+      {/* Pagination */}
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-6">
+        <div className="text-sm text-muted-foreground">
+          Showing {fees.length > 0 ? (currentPage - 1) * perPage + 1 : 0} to{" "}
+          {Math.min(currentPage * perPage, total)} of {total} entries
+        </div>
+
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => handlePageChange(currentPage - 1)}
+            disabled={currentPage === 1}
+            className="flex items-center gap-1 px-3 py-2 border border-input rounded-lg text-sm font-medium hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          >
+            <ChevronLeft size={16} />
+            Previous
+          </button>
+
+          <div className="flex items-center gap-1">
+            {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+              <button
+                key={page}
+                onClick={() => handlePageChange(page)}
+                className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                  currentPage === page
+                    ? "bg-primary text-primary-foreground"
+                    : "border border-input hover:bg-muted"
+                }`}
+              >
+                {page}
+              </button>
+            ))}
+          </div>
+
+          <button
+            onClick={() => handlePageChange(currentPage + 1)}
+            disabled={currentPage === totalPages}
+            className="flex items-center gap-1 px-3 py-2 border border-input rounded-lg text-sm font-medium hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          >
+            Next
+            <ChevronRight size={16} />
+          </button>
+        </div>
+      </div>
+
       {/* Fee Detail Drawer */}
       <SideDrawer
         isOpen={!!selectedFee}
@@ -469,11 +560,7 @@ export default function PlatformFees() {
       {/* Filter Modal */}
       {showFilter && (
         <FeesFilter
-          onFilterChange={(filters) => {
-            setFilterParams(filters);
-            setShowFilter(false);
-            fetchData(filters);
-          }}
+          onFilterChange={handleFilterApply}
           onClose={() => setShowFilter(false)}
         />
       )}
