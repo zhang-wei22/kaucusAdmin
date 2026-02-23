@@ -56,6 +56,7 @@ interface KycDocument {
 }
 
 interface License {
+  id: string;
   type: string;
   status: "approved" | "rejected" | "pending";
   submittedDate: string;
@@ -116,10 +117,13 @@ export default function LicensingPage() {
     "pending" | "approved" | "rejected"
   >("pending");
 
-  // Approval modals  
-  
+  // Approval modals
+
   const [showApproveModal, setShowApproveModal] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [approvalLicenseType, setApprovalLicenseType] = useState<string | null>(
+    null,
+  );
 
   // Notification state
   const [notification, setNotification] = useState<{
@@ -138,6 +142,7 @@ export default function LicensingPage() {
 
         const normalized = res.data.map((item: any) => {
           const licenses = item.kycs.map((k: any) => ({
+            id: k.id,
             type: k.document_kyc_type,
             status: k.verification_status,
             submittedDate: formatDate(item.date_submitted),
@@ -200,9 +205,9 @@ export default function LicensingPage() {
     (k) => k.verification_status === "pending",
   ).length;
 
-//   const rejectedKyc = kycData.filter(
-//     (k) => k.verification_status === "rejected",
-//   ).length;
+  //   const rejectedKyc = kycData.filter(
+  //     (k) => k.verification_status === "rejected",
+  //   ).length;
 
   // Handle Functions
 
@@ -220,29 +225,52 @@ export default function LicensingPage() {
     window.open(url, "_blank", "noopener,noreferrer");
   };
 
-  const handleApproveKyc = async (kycId: string) => {
+  const handleApproveKyc = async (kycId: string, documentKycType?: string) => {
     setIsProcessing(true);
 
+    console.log(kycId, "this is the current kyc i am in");
     try {
-      await APPROVE_COMPANY_KYC({ kyc_id: kycId });
+      const payload: any = { kyc_id: kycId };
+      if (documentKycType) {
+        payload.document_kyc_type = documentKycType;
+      }
 
-      // Update local state
+      await APPROVE_COMPANY_KYC(payload);
+
+      // Update local state - update the specific license by its ID
       setKycData((prev) =>
-        prev.map((k) =>
-          k.id === kycId ? { ...k, verification_status: "approved" } : k,
-        ),
+        prev.map((company) => ({
+          ...company,
+          licenses: company.licenses.map((license) =>
+            license.id === kycId ? { ...license, status: "approved" } : license,
+          ),
+        })),
       );
 
       // Show success notification
+      const licenseType = selectedKyc?.licenses.find(
+        (l) => l.id === kycId,
+      )?.type;
+      const licenseLabel = licenseType
+        ? `${getLicenseTypeLabel(licenseType)} License`
+        : "License";
       setNotification({
-        message: `KYC for "${selectedKyc?.legal_name}" has been approved successfully!`,
+        message: `${licenseLabel} for "${selectedKyc?.legal_name}" has been approved successfully!`,
         type: "success",
       });
 
       // Close modal and drawer after notification appears
       setTimeout(() => {
         setShowApproveModal(false);
-        setIsDrawerOpen(false);
+        if (!documentKycType) {
+          setIsDrawerOpen(false);
+        } else {
+          // Refresh selected KYC data
+          const updated = kycData.find((k) => k.id === kycId);
+          if (updated) {
+            setSelectedKyc(updated);
+          }
+        }
       }, 500);
     } catch (err: any) {
       console.error("Approval failed", err);
@@ -264,6 +292,7 @@ export default function LicensingPage() {
 
   const getDocsForLicense = (licenseType: string) => {
     const license = selectedKyc?.licenses.find((l) => l.type === licenseType);
+    console.log(license);
     return license?.documents || [];
   };
 
@@ -390,7 +419,7 @@ export default function LicensingPage() {
         </div>
 
         <div className="flex gap-2 flex-wrap">
-            <Button
+          <Button
             variant={statusFilter === "approved" ? "default" : "outline"}
             size="sm"
             onClick={() => setStatusFilter("approved")}
@@ -525,6 +554,8 @@ export default function LicensingPage() {
                   const license = selectedKyc.licenses.find(
                     (l) => l.type === val,
                   );
+
+                  console.log("value changed!!!!", val);
                   setSelectedLicense(license || null);
                 }}
               >
@@ -544,6 +575,8 @@ export default function LicensingPage() {
                 {/* Content */}
                 {selectedKyc.licenses.map((license) => {
                   const licenseDocs = getDocsForLicense(license.type);
+
+                  console.log(licenseDocs, "LIcense docs!!!!");
 
                   return (
                     <TabsContent key={license.type} value={license.type}>
@@ -589,12 +622,12 @@ export default function LicensingPage() {
                             {getLicenseTypeLabel(license.type)} KYC Documents
                           </h4>
 
-                          {licenseDocs.length === 0 ? (
+                          {licenseDocs?.length === 0 ? (
                             <p className="text-sm text-muted-foreground">
                               No documents uploaded for this license
                             </p>
                           ) : (
-                            licenseDocs.map((doc: any) =>
+                            licenseDocs?.map((doc: any) =>
                               doc.fileUrls.map((url: string) => (
                                 <div
                                   key={url}
@@ -629,21 +662,28 @@ export default function LicensingPage() {
                             )
                           )}
                         </div>
+
+                        {/* Approve Button */}
+                        <button
+                          onClick={() => {
+                            setApprovalLicenseType(license.id);
+                            setShowApproveModal(true);
+                          }}
+                          disabled={license.status !== "pending"}
+                          className={`w-full px-4 py-2 rounded-lg font-medium transition-colors mt-4 ${
+                            license.status === "pending"
+                              ? "bg-success text-success-foreground hover:bg-success/90 cursor-pointer"
+                              : "bg-muted text-muted-foreground cursor-not-allowed opacity-50"
+                          }`}
+                        >
+                          Approve {getLicenseTypeLabel(license.type)}
+                        </button>
                       </div>
                     </TabsContent>
                   );
                 })}
               </Tabs>
             </div>
-
-            {selectedKyc.verification_status === "pending" && (
-              <button
-                onClick={() => setShowApproveModal(true)}
-                className="w-full mt-4 px-4 py-2 bg-success text-success-foreground rounded-lg"
-              >
-                Approve KYC
-              </button>
-            )}
           </div>
         )}
       </SideDrawer>
@@ -678,11 +718,16 @@ export default function LicensingPage() {
         isOpen={showApproveModal}
         onClose={() => {
           setShowApproveModal(false);
+          setApprovalLicenseType(null);
         }}
-        onConfirm={() => handleApproveKyc(selectedKyc!.id)}
-        title="Approve KYC"
-        message={`Are you sure you want to approve "${selectedKyc?.legal_name}"? This action cannot be undone.`}
-        confirmText="Approve Document"
+        onConfirm={() => {
+          handleApproveKyc(approvalLicenseType || "");
+        }}
+        title="Approve License"
+        message={`Are you sure you want to approve the ${
+          selectedLicense ? getLicenseTypeLabel(selectedLicense.type) : ""
+        } License for "${selectedKyc?.legal_name}"? This action cannot be undone.`}
+        confirmText="Approve License"
         isLoading={isProcessing}
         type="approve"
       />

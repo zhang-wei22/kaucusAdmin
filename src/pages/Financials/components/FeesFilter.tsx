@@ -1,6 +1,9 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { X } from "lucide-react";
 import type { PlatformFeesQueryParams } from "@/features/platformFees/platformFees.types";
+import { GET_FILTER_OPTIONS } from "@/features/platformFees/platformFeesApi";
+import type { FilterOptions } from "@/features/platformFees/platformFees.types";
+import { BouncingDotsLoader } from "@/assets/icons/BouncingDots";
 
 interface FilterState {
   fromDate: string;
@@ -17,8 +20,13 @@ interface FeesFilterProps {
   onClose: () => void;
 }
 
-const ENTITY_TYPES = ["broker", "dealer", "issuing_house", "market_maker"];
-const FEE_TYPES = [
+const DEFAULT_ENTITY_TYPES = [
+  "broker",
+  "dealer",
+  "issuing_house",
+  "market_maker",
+];
+const DEFAULT_FEE_TYPES = [
   "trading_fee",
   "listing_fee",
   "settlement_fee",
@@ -31,7 +39,7 @@ const FEE_TYPES = [
   "regulatory_fee",
   "annual_license_fee",
 ];
-const STATUSES = [
+const DEFAULT_STATUSES = [
   "generated",
   "pending",
   "overdue",
@@ -39,7 +47,7 @@ const STATUSES = [
   "settled",
   "archived",
 ];
-const CURRENCIES = ["USD", "EUR", "GBP", "NGN", "XOF"];
+const DEFAULT_CURRENCIES = ["USD", "EUR", "GBP", "NGN", "XOF"];
 
 export const FeesFilter = ({ onFilterChange, onClose }: FeesFilterProps) => {
   const [filters, setFilters] = useState<FilterState>({
@@ -51,6 +59,38 @@ export const FeesFilter = ({ onFilterChange, onClose }: FeesFilterProps) => {
     status: "",
     entityId: "",
   });
+
+  const [filterOptions, setFilterOptions] = useState<FilterOptions>({
+    entity_types: DEFAULT_ENTITY_TYPES,
+    fee_types: DEFAULT_FEE_TYPES,
+    statuses: DEFAULT_STATUSES,
+    currencies: DEFAULT_CURRENCIES,
+    entity_ids: [],
+  });
+
+  const [isLoadingOptions, setIsLoadingOptions] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  // Fetch filter options on mount
+  useEffect(() => {
+    const fetchOptions = async () => {
+      try {
+        setIsLoadingOptions(true);
+        setLoadError(null);
+        const options = await GET_FILTER_OPTIONS();
+        if (options) {
+          setFilterOptions(options);
+        }
+      } catch (error) {
+        console.error("Failed to fetch filter options:", error);
+        setLoadError("Failed to load filter options");
+      } finally {
+        setIsLoadingOptions(false);
+      }
+    };
+
+    fetchOptions();
+  }, []);
 
   const handleFilterChange = (key: keyof FilterState, value: string) => {
     setFilters((prev) => ({ ...prev, [key]: value }));
@@ -101,142 +141,173 @@ export const FeesFilter = ({ onFilterChange, onClose }: FeesFilterProps) => {
           </button>
         </div>
 
-        <div className="space-y-4 max-h-[60vh] overflow-y-auto p-2">
-          {/* From Date */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              From Date
-            </label>
-            <input
-              type="date"
-              value={filters.fromDate}
-              onChange={(e) => handleFilterChange("fromDate", e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+        {/* Loading State */}
+        {isLoadingOptions ? (
+          <div className="flex flex-col items-center justify-center py-12 gap-4">
+            <BouncingDotsLoader
+              size={40}
+              color="currentColor"
+              className="text-blue-600"
             />
+            <p className="text-sm text-gray-500">Loading filter options...</p>
           </div>
+        ) : (
+          <>
+            {/* Error State */}
+            {loadError && (
+              <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded text-sm text-red-700">
+                {loadError}
+              </div>
+            )}
 
-          {/* To Date */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              To Date
-            </label>
-            <input
-              type="date"
-              value={filters.toDate}
-              onChange={(e) => handleFilterChange("toDate", e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-            />
-          </div>
+            <div className="space-y-4 max-h-[60vh] overflow-y-auto p-2">
+              {/* From Date */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  From Date
+                </label>
+                <input
+                  type="date"
+                  value={filters.fromDate}
+                  onChange={(e) =>
+                    handleFilterChange("fromDate", e.target.value)
+                  }
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                />
+              </div>
 
-          {/* Entity Type */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Entity Type
-            </label>
-            <select
-              value={filters.entityType}
-              onChange={(e) => handleFilterChange("entityType", e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-            >
-              <option value="">All entity types</option>
-              {ENTITY_TYPES.map((type) => (
-                <option key={type} value={type}>
-                  {type.charAt(0).toUpperCase() +
-                    type.slice(1).replace(/_/g, " ")}
-                </option>
-              ))}
-            </select>
-          </div>
+              {/* To Date */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  To Date
+                </label>
+                <input
+                  type="date"
+                  value={filters.toDate}
+                  onChange={(e) => handleFilterChange("toDate", e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                />
+              </div>
 
-          {/* Fee Type */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Fee Type
-            </label>
-            <select
-              value={filters.feeType}
-              onChange={(e) => handleFilterChange("feeType", e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-            >
-              <option value="">All fee types</option>
-              {FEE_TYPES.map((type) => (
-                <option key={type} value={type}>
-                  {type.charAt(0).toUpperCase() +
-                    type.slice(1).replace(/_/g, " ")}
-                </option>
-              ))}
-            </select>
-          </div>
+              {/* Entity Type */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Entity Type
+                </label>
+                <select
+                  value={filters.entityType}
+                  onChange={(e) =>
+                    handleFilterChange("entityType", e.target.value)
+                  }
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                >
+                  <option value="">All entity types</option>
+                  {filterOptions.entity_types.map((type) => (
+                    <option key={type} value={type}>
+                      {type.charAt(0).toUpperCase() +
+                        type.slice(1).replace(/_/g, " ")}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-          {/* Currency */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Currency
-            </label>
-            <select
-              value={filters.currency}
-              onChange={(e) => handleFilterChange("currency", e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-            >
-              <option value="">All currencies</option>
-              {CURRENCIES.map((curr) => (
-                <option key={curr} value={curr}>
-                  {curr}
-                </option>
-              ))}
-            </select>
-          </div>
+              {/* Fee Type */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Fee Type
+                </label>
+                <select
+                  value={filters.feeType}
+                  onChange={(e) =>
+                    handleFilterChange("feeType", e.target.value)
+                  }
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                >
+                  <option value="">All fee types</option>
+                  {filterOptions.fee_types.map((type) => (
+                    <option key={type} value={type}>
+                      {type.charAt(0).toUpperCase() +
+                        type.slice(1).replace(/_/g, " ")}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-          {/* Status */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Status
-            </label>
-            <select
-              value={filters.status}
-              onChange={(e) => handleFilterChange("status", e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-            >
-              <option value="">All statuses</option>
-              {STATUSES.map((status) => (
-                <option key={status} value={status}>
-                  {status.charAt(0).toUpperCase() + status.slice(1)}
-                </option>
-              ))}
-            </select>
-          </div>
+              {/* Currency */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Currency
+                </label>
+                <select
+                  value={filters.currency}
+                  onChange={(e) =>
+                    handleFilterChange("currency", e.target.value)
+                  }
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                >
+                  <option value="">All currencies</option>
+                  {filterOptions.currencies.map((curr) => (
+                    <option key={curr} value={curr}>
+                      {curr}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-          {/* Entity ID */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Entity ID
-            </label>
-            <input
-              type="text"
-              placeholder="Enter entity ID"
-              value={filters.entityId}
-              onChange={(e) => handleFilterChange("entityId", e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-            />
-          </div>
-        </div>
+              {/* Status */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Status
+                </label>
+                <select
+                  value={filters.status}
+                  onChange={(e) => handleFilterChange("status", e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                >
+                  <option value="">All statuses</option>
+                  {filterOptions.statuses.map((status) => (
+                    <option key={status} value={status}>
+                      {status.charAt(0).toUpperCase() + status.slice(1)}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-        {/* Footer */}
-        <div className="mt-6 pt-6 border-t border-gray-200 flex gap-3">
-          <button
-            onClick={handleReset}
-            disabled={!hasActiveFilters}
-            className="flex-1 px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition"
-          >
-            Reset All
-          </button>
-          <button
-            onClick={handleApply}
-            className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-md text-sm font-medium hover:bg-blue-700 transition"
-          >
-            Apply Filters
-          </button>
-        </div>
+              {/* Entity ID */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Entity ID
+                </label>
+                <input
+                  type="text"
+                  placeholder="Enter entity ID"
+                  value={filters.entityId}
+                  onChange={(e) =>
+                    handleFilterChange("entityId", e.target.value)
+                  }
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                />
+              </div>
+            </div>
+
+            {/* Footer */}
+            <div className="mt-6 pt-6 border-t border-gray-200 flex gap-3">
+              <button
+                onClick={handleReset}
+                disabled={!hasActiveFilters}
+                className="flex-1 px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition"
+              >
+                Reset All
+              </button>
+              <button
+                onClick={handleApply}
+                className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-md text-sm font-medium hover:bg-blue-700 transition"
+              >
+                Apply Filters
+              </button>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );
