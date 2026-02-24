@@ -1,15 +1,24 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Shield, Search, Plus, Edit, Users, Check, X, ChevronRight } from "lucide-react";
+import {
+  Shield,
+  Search,
+  Plus,
+  Edit,
+  Users,
+  Check,
+  X,
+  ChevronRight,
+} from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { SideDrawer } from "@/components/ui/side-drawer";
 
 const mockRoles = [
-  { 
-    id: "ROLE001", 
-    name: "Super Admin", 
+  {
+    id: "ROLE001",
+    name: "Super Admin",
     description: "Full access to all platform features and settings",
-    users: 2, 
+    users: 2,
     permissions: {
       dashboard: ["read", "write"],
       participants: ["read", "write", "delete"],
@@ -19,16 +28,16 @@ const mockRoles = [
       compliance: ["read", "write"],
       financials: ["read", "write", "approve"],
       admin: ["read", "write", "delete"],
-      audit: ["read"]
+      audit: ["read"],
     },
     isSystem: true,
-    createdAt: "2024-01-01"
+    createdAt: "2024-01-01",
   },
-  { 
-    id: "ROLE002", 
-    name: "Compliance Officer", 
+  {
+    id: "ROLE002",
+    name: "Compliance Officer",
     description: "Manage compliance, documents, and risk flags",
-    users: 4, 
+    users: 4,
     permissions: {
       dashboard: ["read"],
       participants: ["read"],
@@ -38,16 +47,16 @@ const mockRoles = [
       compliance: ["read", "write"],
       financials: ["read"],
       admin: [],
-      audit: ["read"]
+      audit: ["read"],
     },
     isSystem: false,
-    createdAt: "2024-01-15"
+    createdAt: "2024-01-15",
   },
-  { 
-    id: "ROLE003", 
-    name: "Market Admin", 
+  {
+    id: "ROLE003",
+    name: "Market Admin",
     description: "Manage markets, trading pairs, and asset listings",
-    users: 3, 
+    users: 3,
     permissions: {
       dashboard: ["read"],
       participants: ["read"],
@@ -57,16 +66,16 @@ const mockRoles = [
       compliance: ["read"],
       financials: ["read"],
       admin: [],
-      audit: ["read"]
+      audit: ["read"],
     },
     isSystem: false,
-    createdAt: "2024-02-01"
+    createdAt: "2024-02-01",
   },
-  { 
-    id: "ROLE004", 
-    name: "Finance Admin", 
+  {
+    id: "ROLE004",
+    name: "Finance Admin",
     description: "Manage fees, settlements, and payouts",
-    users: 2, 
+    users: 2,
     permissions: {
       dashboard: ["read"],
       participants: ["read"],
@@ -76,16 +85,16 @@ const mockRoles = [
       compliance: [],
       financials: ["read", "write", "approve"],
       admin: [],
-      audit: ["read"]
+      audit: ["read"],
     },
     isSystem: false,
-    createdAt: "2024-03-01"
+    createdAt: "2024-03-01",
   },
-  { 
-    id: "ROLE005", 
-    name: "Audit Viewer", 
+  {
+    id: "ROLE005",
+    name: "Audit Viewer",
     description: "Read-only access to audit logs and reports",
-    users: 5, 
+    users: 5,
     permissions: {
       dashboard: ["read"],
       participants: ["read"],
@@ -95,18 +104,37 @@ const mockRoles = [
       compliance: ["read"],
       financials: ["read"],
       admin: [],
-      audit: ["read"]
+      audit: ["read"],
     },
     isSystem: false,
-    createdAt: "2024-04-01"
+    createdAt: "2024-04-01",
   },
 ];
 
-const permissionModules = ["dashboard", "participants", "licensing", "markets", "assets", "compliance", "financials", "admin", "audit"];
-const permissionTypes = ["read", "write", "delete", "approve", "reject", "configure"];
+const permissionModules = [
+  "dashboard",
+  "participants",
+  "licensing",
+  "markets",
+  "assets",
+  "compliance",
+  "financials",
+  "admin",
+  "audit",
+];
+const permissionTypes = [
+  "read",
+  "write",
+  "delete",
+  "approve",
+  "reject",
+  "configure",
+];
 
 export default function RolesPermissionsPage() {
-  const [selectedRole, setSelectedRole] = useState<typeof mockRoles[0] | null>(null);
+  const [selectedRole, setSelectedRole] = useState<
+    (typeof mockRoles)[0] | null
+  >(null);
   const [searchTerm, setSearchTerm] = useState("");
 
   const totalUsers = mockRoles.reduce((sum, r) => sum + r.users, 0);
@@ -116,7 +144,9 @@ export default function RolesPermissionsPage() {
       {/* Header */}
       <div className="space-y-4">
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Link to="/" className="hover:text-foreground transition-colors">Dashboard</Link>
+          <Link to="/" className="hover:text-foreground transition-colors">
+            Dashboard
+          </Link>
           <span>/</span>
           <span className="text-foreground">Admin & Governance</span>
           <span>/</span>
@@ -129,7 +159,9 @@ export default function RolesPermissionsPage() {
               <Shield className="text-primary" />
               Roles & Permissions
             </h1>
-            <p className="text-muted-foreground mt-1">Configure access control and permissions</p>
+            <p className="text-muted-foreground mt-1">
+              Configure access control and permissions
+            </p>
           </div>
           <button className="flex items-center gap-2 px-4 py-2.5 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors">
             <Plus size={16} />
@@ -147,7 +179,9 @@ export default function RolesPermissionsPage() {
                 <Shield size={20} className="text-primary" />
               </div>
               <div>
-                <p className="text-2xl font-semibold text-foreground">{mockRoles.length}</p>
+                <p className="text-2xl font-semibold text-foreground">
+                  {mockRoles.length}
+                </p>
                 <p className="text-sm text-muted-foreground">Total Roles</p>
               </div>
             </div>
@@ -160,7 +194,9 @@ export default function RolesPermissionsPage() {
                 <Users size={20} className="text-success" />
               </div>
               <div>
-                <p className="text-2xl font-semibold text-foreground">{totalUsers}</p>
+                <p className="text-2xl font-semibold text-foreground">
+                  {totalUsers}
+                </p>
                 <p className="text-sm text-muted-foreground">Users Assigned</p>
               </div>
             </div>
@@ -173,8 +209,12 @@ export default function RolesPermissionsPage() {
                 <Shield size={20} className="text-accent-foreground" />
               </div>
               <div>
-                <p className="text-2xl font-semibold text-foreground">{permissionModules.length}</p>
-                <p className="text-sm text-muted-foreground">Permission Modules</p>
+                <p className="text-2xl font-semibold text-foreground">
+                  {permissionModules.length}
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  Permission Modules
+                </p>
               </div>
             </div>
           </CardContent>
@@ -184,7 +224,10 @@ export default function RolesPermissionsPage() {
       {/* Search */}
       <div className="flex flex-col sm:flex-row gap-3">
         <div className="relative flex-1 max-w-md">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={18} />
+          <Search
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+            size={18}
+          />
           <input
             type="text"
             placeholder="Search roles..."
@@ -198,8 +241,8 @@ export default function RolesPermissionsPage() {
       {/* Roles Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {mockRoles.map((role) => (
-          <Card 
-            key={role.id} 
+          <Card
+            key={role.id}
             className="hover-lift cursor-pointer"
             onClick={() => setSelectedRole(role)}
           >
@@ -210,19 +253,27 @@ export default function RolesPermissionsPage() {
                     <Shield size={20} className="text-primary" />
                   </div>
                   <div>
-                    <h3 className="font-semibold text-foreground">{role.name}</h3>
-                    <p className="text-xs text-muted-foreground">{role.users} users</p>
+                    <h3 className="font-semibold text-foreground">
+                      {role.name}
+                    </h3>
+                    <p className="text-xs text-muted-foreground">
+                      {role.users} users
+                    </p>
                   </div>
                 </div>
                 <ChevronRight size={16} className="text-muted-foreground" />
               </div>
-              <p className="text-sm text-muted-foreground mb-4">{role.description}</p>
+              <p className="text-sm text-muted-foreground mb-4">
+                {role.description}
+              </p>
               <div className="flex items-center justify-between pt-4 border-t border-border">
                 <span className="text-xs text-muted-foreground">
                   {Object.values(role.permissions).flat().length} permissions
                 </span>
                 {role.isSystem && (
-                  <span className="px-2 py-0.5 bg-muted text-muted-foreground text-xs rounded">System</span>
+                  <span className="px-2 py-0.5 bg-muted text-muted-foreground text-xs rounded">
+                    System
+                  </span>
                 )}
               </div>
             </CardContent>
@@ -240,26 +291,42 @@ export default function RolesPermissionsPage() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-border">
-                  <th className="text-left py-3 px-4 font-medium text-muted-foreground">Module</th>
-                  {mockRoles.map(role => (
-                    <th key={role.id} className="text-center py-3 px-2 font-medium text-muted-foreground min-w-[100px]">
+                  <th className="text-left py-3 px-4 font-medium text-muted-foreground">
+                    Module
+                  </th>
+                  {mockRoles.map((role) => (
+                    <th
+                      key={role.id}
+                      className="text-center py-3 px-2 font-medium text-muted-foreground min-w-[100px]"
+                    >
                       {role.name}
                     </th>
                   ))}
                 </tr>
               </thead>
               <tbody>
-                {permissionModules.map(module => (
-                  <tr key={module} className="border-b border-border last:border-0">
-                    <td className="py-3 px-4 font-medium text-foreground capitalize">{module}</td>
-                    {mockRoles.map(role => {
-                      const perms = role.permissions[module as keyof typeof role.permissions] || [];
+                {permissionModules.map((module) => (
+                  <tr
+                    key={module}
+                    className="border-b border-border last:border-0"
+                  >
+                    <td className="py-3 px-4 font-medium text-foreground capitalize">
+                      {module}
+                    </td>
+                    {mockRoles.map((role) => {
+                      const perms =
+                        role.permissions[
+                          module as keyof typeof role.permissions
+                        ] || [];
                       return (
                         <td key={role.id} className="py-3 px-2 text-center">
                           <div className="flex flex-wrap justify-center gap-1">
                             {perms.length > 0 ? (
-                              perms.slice(0, 2).map(p => (
-                                <span key={p} className="px-1.5 py-0.5 bg-success/10 text-success text-xs rounded">
+                              perms.slice(0, 2).map((p) => (
+                                <span
+                                  key={p}
+                                  className="px-1.5 py-0.5 bg-success/10 text-success text-xs rounded"
+                                >
                                   {p[0].toUpperCase()}
                                 </span>
                               ))
@@ -267,7 +334,9 @@ export default function RolesPermissionsPage() {
                               <X size={14} className="text-muted-foreground" />
                             )}
                             {perms.length > 2 && (
-                              <span className="text-xs text-muted-foreground">+{perms.length - 2}</span>
+                              <span className="text-xs text-muted-foreground">
+                                +{perms.length - 2}
+                              </span>
                             )}
                           </div>
                         </td>
@@ -295,8 +364,12 @@ export default function RolesPermissionsPage() {
                 <Shield size={32} className="text-primary" />
               </div>
               <div>
-                <h3 className="text-xl font-semibold text-foreground">{selectedRole.name}</h3>
-                <p className="text-muted-foreground">{selectedRole.description}</p>
+                <h3 className="text-xl font-semibold text-foreground">
+                  {selectedRole.name}
+                </h3>
+                <p className="text-muted-foreground">
+                  {selectedRole.description}
+                </p>
               </div>
             </div>
 
@@ -307,14 +380,21 @@ export default function RolesPermissionsPage() {
             )}
 
             <div className="space-y-3">
-              <h4 className="font-medium text-foreground">Permissions by Module</h4>
+              <h4 className="font-medium text-foreground">
+                Permissions by Module
+              </h4>
               <div className="space-y-2">
-                {permissionModules.map(module => {
-                  const perms = selectedRole.permissions[module as keyof typeof selectedRole.permissions] || [];
+                {permissionModules.map((module) => {
+                  const perms =
+                    selectedRole.permissions[
+                      module as keyof typeof selectedRole.permissions
+                    ] || [];
                   return (
                     <div key={module} className="p-3 bg-muted/50 rounded-lg">
                       <div className="flex items-center justify-between mb-2">
-                        <span className="font-medium text-foreground capitalize">{module}</span>
+                        <span className="font-medium text-foreground capitalize">
+                          {module}
+                        </span>
                         {perms.length > 0 ? (
                           <Check size={16} className="text-success" />
                         ) : (
@@ -323,8 +403,11 @@ export default function RolesPermissionsPage() {
                       </div>
                       {perms.length > 0 && (
                         <div className="flex flex-wrap gap-1">
-                          {perms.map(p => (
-                            <span key={p} className="px-2 py-0.5 bg-success/10 text-success text-xs rounded capitalize">
+                          {perms.map((p) => (
+                            <span
+                              key={p}
+                              className="px-2 py-0.5 bg-success/10 text-success text-xs rounded capitalize"
+                            >
                               {p}
                             </span>
                           ))}
@@ -339,11 +422,15 @@ export default function RolesPermissionsPage() {
             <div className="space-y-2 pt-4 border-t border-border">
               <div className="flex justify-between py-2">
                 <span className="text-muted-foreground">Created</span>
-                <span className="font-medium text-foreground">{new Date(selectedRole.createdAt).toLocaleDateString()}</span>
+                <span className="font-medium text-foreground">
+                  {new Date(selectedRole.createdAt).toLocaleDateString()}
+                </span>
               </div>
               <div className="flex justify-between py-2">
                 <span className="text-muted-foreground">Type</span>
-                <span className="font-medium text-foreground">{selectedRole.isSystem ? "System Role" : "Custom Role"}</span>
+                <span className="font-medium text-foreground">
+                  {selectedRole.isSystem ? "System Role" : "Custom Role"}
+                </span>
               </div>
             </div>
           </div>

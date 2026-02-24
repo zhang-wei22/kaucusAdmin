@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { useParams, Link } from "react-router-dom";
-import { ArrowLeft, Building2, Search, Filter } from "lucide-react";
+import { useParams, Link, useNavigate } from "react-router-dom";
+import { Building2, Search, Filter } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   StatusBadge,
@@ -8,7 +8,10 @@ import {
   getParticipantTypeLabel,
   getLicenseStatusLabel,
 } from "@/components/ui/status-badge";
-import { mockApi, type Participant } from "@/lib/mock-data";
+import { mockApi } from "@/lib/mock-data";
+import { LIST_BROKER_INSTITUTIONS } from "@/features/brokerDetail";
+import { LIST_ISSUING_HOUSES } from "@/features/issuingHouseDetail";
+import type { ApiParticipant } from "@/types/ApiParticipant";
 
 const participantTypeMap: Record<string, string> = {
   brokers: "broker",
@@ -19,24 +22,35 @@ const participantTypeMap: Record<string, string> = {
 
 export default function ParticipantsPage() {
   const { type } = useParams<{ type: string }>();
-  const [participants, setParticipants] = useState<Participant[]>([]);
+  const navigate = useNavigate();
+  const [participants, setParticipants] = useState<ApiParticipant[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
 
   const participantType = type ? participantTypeMap[type] : undefined;
   const pageTitle = type
     ? type
-        .split("-")
-        .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-        .join(" ")
+      .split("-")
+      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+      .join(" ")
     : "All Participants";
 
   useEffect(() => {
     const fetchParticipants = async () => {
       setIsLoading(true);
       try {
-        const data = await mockApi.getParticipants(participantType);
-        setParticipants(data);
+        // Use API for brokers and issuing houses, mock data for others
+        if (type === "brokers") {
+          const data = await LIST_BROKER_INSTITUTIONS();
+          setParticipants(data || []);
+        } else if (type === "issuing-houses") {
+          const data = await LIST_ISSUING_HOUSES();
+          setParticipants(data || []);
+        } else {
+          const data = await mockApi.getParticipants(participantType);
+          // Cast or map to ApiParticipant[] for type safety
+          setParticipants(data as unknown as ApiParticipant[]);
+        }
       } catch (error) {
         console.error("Failed to fetch participants:", error);
       } finally {
@@ -45,13 +59,16 @@ export default function ParticipantsPage() {
     };
 
     fetchParticipants();
-  }, [participantType]);
+  }, [participantType, type]);
 
-  const filteredParticipants = participants.filter(
-    (p) =>
-      p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      p.jurisdiction.toLowerCase().includes(searchQuery.toLowerCase()),
-  );
+  const filteredParticipants = participants.filter((p) => {
+    const name = p.name || "";
+    const country = p.country || p.jurisdiction || "";
+    return (
+      name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      country.toLowerCase().includes(searchQuery.toLowerCase())
+    );
+  });
 
   if (isLoading) {
     return (
@@ -184,51 +201,53 @@ export default function ParticipantsPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredParticipants.map((participant) => (
-                    <tr
-                      key={participant.id}
-                      className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors"
-                    >
-                      <td className="py-4 px-4">
-                        <Link
-                          to={`/participants/${type}/${participant.id}`}
-                          className="font-medium text-foreground hover:text-primary transition-colors"
-                        >
-                          {participant.name}
-                        </Link>
-                      </td>
-                      <td className="py-4 px-4 text-sm text-muted-foreground">
-                        {getParticipantTypeLabel(participant.type)}
-                      </td>
-                      <td className="py-4 px-4 text-sm text-muted-foreground">
-                        {participant.jurisdiction}
-                      </td>
-                      <td className="py-4 px-4">
-                        <StatusBadge
-                          variant={getStatusVariant(participant.status)}
-                          dot
-                        >
-                          {participant.status}
-                        </StatusBadge>
-                      </td>
-                      <td className="py-4 px-4">
-                        <StatusBadge
-                          variant={getStatusVariant(participant.licenseStatus)}
-                        >
-                          {getLicenseStatusLabel(participant.licenseStatus)}
-                        </StatusBadge>
-                      </td>
-                      <td className="py-4 px-4 text-sm text-muted-foreground">
-                        {participant.documentsVerified}/
-                        {participant.documentsSubmitted} verified
-                      </td>
-                      <td className="py-4 px-4 text-sm text-muted-foreground">
-                        {new Date(
-                          participant.lastActivity,
-                        ).toLocaleDateString()}
-                      </td>
-                    </tr>
-                  ))}
+                  {filteredParticipants.map((participant) => {
+                    const docs = participant.kyc?.document_url
+                      ? JSON.parse(participant.kyc.document_url)
+                      : [];
+                    const jurisdiction = participant.country || participant.jurisdiction || "";
+                    const status = participant.status || "pending";
+                    return (
+                      <tr
+                        key={participant.id}
+                        onClick={() => navigate(`/participants/${type}/${participant.id}`)}
+                        className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors"
+                      >
+                        <td className="py-4 px-4">
+                          {/* <Link
+                            to={`/participants/${type}/${participant.id}`}
+                            className="font-medium text-foreground hover:text-primary transition-colors"
+                          > */}
+                            {participant.name}
+                          {/* </Link> */}
+                        </td>
+                        <td className="py-4 px-4 text-sm text-muted-foreground">
+                          {participant.type}
+                        </td>
+                        <td className="py-4 px-4 text-sm text-muted-foreground">
+                          {jurisdiction}
+                        </td>
+                        <td className="py-4 px-4">
+                          <StatusBadge variant={getStatusVariant(status)} dot>
+                            {status.charAt(0).toUpperCase() + status.slice(1).toLowerCase()}
+                          </StatusBadge>
+                        </td>
+                        <td className="py-4 px-4">
+                          <StatusBadge
+                            variant={getStatusVariant(participant.kyc?.verification_status)}
+                          >
+                            {participant.kyc?.verification_status.charAt(0).toUpperCase() + participant.kyc?.verification_status.slice(1).toLowerCase() || "pending"}
+                          </StatusBadge>
+                        </td>
+                        <td className="py-4 px-4 text-sm text-muted-foreground">
+                          {docs.length} documents
+                        </td>
+                        <td className="py-4 px-4 text-sm text-muted-foreground">
+                          {new Date(participant.updated_at).toLocaleDateString()}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

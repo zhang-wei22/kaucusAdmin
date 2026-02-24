@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { useEffect, useState } from "react";
 import { useParams, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -46,7 +47,7 @@ export default function ServicePlansPage() {
 
       await UPDATE_SERVICE_PLAN_STATUS({
         plan_id: plan.id,
-        status: !plan.is_active,
+        is_active: !plan.is_active,
       });
 
       setPlans((prev) =>

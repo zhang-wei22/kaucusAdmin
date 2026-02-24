@@ -1,4 +1,13 @@
-import { X, DollarSign, Users, Calendar, Building2, FileText, CheckCircle, XCircle } from "lucide-react";
+import {
+  X,
+  DollarSign,
+  Users,
+  Calendar,
+  Building2,
+  FileText,
+  CheckCircle,
+  XCircle,
+} from "lucide-react";
 import { StatusBadge, getStatusVariant } from "@/components/ui/status-badge";
 import type { IssuingHouseOffer } from "@/lib/mock-data";
 
@@ -9,12 +18,40 @@ interface Props {
   onDecline?: () => void;
 }
 
-export default function OfferDetailModal({ offer, onClose, onApprove, onDecline }: Props) {
+export default function OfferDetailModal({
+  offer,
+  onClose,
+  onApprove,
+  onDecline,
+}: Props) {
   const progress = (offer.raisedAmount / offer.targetAmount) * 100;
 
+  // Helper to format date or show N/A
+  const formatDate = (date: string | null | undefined) => {
+    if (!date) return "N/A";
+    const d = new Date(date);
+    if (isNaN(d.getTime())) return "N/A";
+    // Format: Mon, Feb 2, 2027
+    return d.toLocaleDateString("en-US", {
+      weekday: "short",
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+    });
+  };
+
+  console.log(offer);
+
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-      <div className="bg-background w-full max-w-2xl rounded-2xl shadow-2xl max-h-[90vh] overflow-y-auto">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+      onClick={onClose}
+    >
+      <div
+        className="bg-background w-full max-w-2xl rounded-2xl shadow-2xl max-h-[90vh] overflow-y-auto"
+        onClick={e => e.stopPropagation()}
+      >
         {/* Header */}
         <div className="flex items-start justify-between p-6 border-b border-border">
           <div className="flex items-start gap-4">
@@ -22,9 +59,13 @@ export default function OfferDetailModal({ offer, onClose, onApprove, onDecline 
               <FileText size={24} className="text-primary" />
             </div>
             <div>
-              <h2 className="text-xl font-semibold text-foreground">{offer.name}</h2>
+              <h2 className="text-xl font-semibold text-foreground">
+                {offer.name}
+              </h2>
               <div className="flex items-center gap-2 mt-1">
-                <span className="text-sm text-muted-foreground">{offer.type}</span>
+                <span className="text-sm text-muted-foreground">
+                  {offer.type}
+                </span>
                 <span className="text-muted-foreground">•</span>
                 <StatusBadge variant={getStatusVariant(offer.status)}>
                   {offer.status}
@@ -54,12 +95,12 @@ export default function OfferDetailModal({ offer, onClose, onApprove, onDecline 
           {/* Key Metrics */}
           <div className="grid grid-cols-2 gap-4">
             <div className="p-4 bg-muted/50 rounded-xl">
-              <div className="flex items-center gap-2 text-muted-foreground mb-1">
+              <div className="flex items-center gap-2 text-muted-foreground mb-1"> 
                 <DollarSign size={16} />
                 <span className="text-sm">Target Amount</span>
               </div>
               <p className="text-xl font-bold text-foreground">
-                ${(offer.targetAmount / 1000000).toFixed(1)}M
+                ₦{(offer.targetAmount / 1000000).toFixed(1)}M
               </p>
             </div>
             <div className="p-4 bg-muted/50 rounded-xl">
@@ -68,7 +109,7 @@ export default function OfferDetailModal({ offer, onClose, onApprove, onDecline 
                 <span className="text-sm">Amount Raised</span>
               </div>
               <p className="text-xl font-bold text-success">
-                ${(offer.raisedAmount / 1000000).toFixed(1)}M
+                ₦{(offer.raisedAmount / 1000000).toFixed(1)}M
               </p>
             </div>
             <div className="p-4 bg-muted/50 rounded-xl">
@@ -86,7 +127,7 @@ export default function OfferDetailModal({ offer, onClose, onApprove, onDecline 
                 <span className="text-sm">Duration</span>
               </div>
               <p className="text-sm font-medium text-foreground">
-                {new Date(offer.startDate).toLocaleDateString()} - {new Date(offer.endDate).toLocaleDateString()}
+                {formatDate(offer.startDate)} - {formatDate(offer.endDate)}
               </p>
             </div>
           </div>
@@ -95,7 +136,9 @@ export default function OfferDetailModal({ offer, onClose, onApprove, onDecline 
           <div className="space-y-2">
             <div className="flex justify-between text-sm">
               <span className="text-muted-foreground">Funding Progress</span>
-              <span className="font-medium text-foreground">{progress.toFixed(1)}%</span>
+              <span className="font-medium text-foreground">
+                {progress.toFixed(1)}%
+              </span>
             </div>
             <div className="h-3 bg-muted rounded-full overflow-hidden">
               <div
@@ -107,7 +150,9 @@ export default function OfferDetailModal({ offer, onClose, onApprove, onDecline 
 
           {/* Underwriters */}
           <div className="space-y-2">
-            <h3 className="text-sm font-medium text-foreground">Underwriters</h3>
+            <h3 className="text-sm font-medium text-foreground">
+              Underwriters
+            </h3>
             <div className="flex flex-wrap gap-2">
               {offer.underwriters.map((underwriter, index) => (
                 <span
@@ -125,30 +170,20 @@ export default function OfferDetailModal({ offer, onClose, onApprove, onDecline 
             <div>
               <p className="text-xs text-muted-foreground mb-1">Start Date</p>
               <p className="text-sm font-medium text-foreground">
-                {new Date(offer.startDate).toLocaleDateString("en-US", {
-                  weekday: "short",
-                  year: "numeric",
-                  month: "short",
-                  day: "numeric",
-                })}
+                {formatDate(offer.startDate)}
               </p>
             </div>
             <div>
               <p className="text-xs text-muted-foreground mb-1">End Date</p>
               <p className="text-sm font-medium text-foreground">
-                {new Date(offer.endDate).toLocaleDateString("en-US", {
-                  weekday: "short",
-                  year: "numeric",
-                  month: "short",
-                  day: "numeric",
-                })}
+                {formatDate(offer.endDate)}
               </p>
             </div>
           </div>
         </div>
 
         {/* Actions for pending offers */}
-        {offer.status === "pending" && (
+        {offer.status === "submitted" && (
           <div className="flex items-center gap-3 p-6 border-t border-border">
             <button
               onClick={onDecline}

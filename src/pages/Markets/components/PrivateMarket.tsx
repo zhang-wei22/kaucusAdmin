@@ -1,4 +1,5 @@
-import { useState } from "react";
+import ApiClient from "@/exchange/client";
+import { useState, useEffect } from "react";
 import {
   Lock,
   Users,
@@ -18,111 +19,70 @@ interface PrivateDeal {
   id: string;
   dealName: string;
   issuer: string;
-  dealType: "equity" | "debt" | "convertible" | "real_estate";
+  dealType: string;
   targetAmount: string;
   raisedAmount: string;
   minInvestment: string;
   investors: number;
   maxInvestors: number;
-  status: "open" | "closing" | "closed" | "pending_approval";
+  status: string;
   deadline: string;
   createdAt: string;
   description: string;
 }
 
-const privateDeals: PrivateDeal[] = [
-  {
-    id: "PD001",
-    dealName: "TechStart Series A",
-    issuer: "TechStart Inc.",
-    dealType: "equity",
-    targetAmount: "$5,000,000",
-    raisedAmount: "$3,250,000",
-    minInvestment: "$50,000",
-    investors: 18,
-    maxInvestors: 35,
-    status: "open",
-    deadline: "2025-03-15",
-    createdAt: "2025-01-15",
-    description: "Series A funding round for AI-powered fintech platform",
-  },
-  {
-    id: "PD002",
-    dealName: "Lagos Office Complex",
-    issuer: "Prime Realty Holdings",
-    dealType: "real_estate",
-    targetAmount: "$12,000,000",
-    raisedAmount: "$12,000,000",
-    minInvestment: "$100,000",
-    investors: 45,
-    maxInvestors: 50,
-    status: "closing",
-    deadline: "2025-02-28",
-    createdAt: "2024-11-01",
-    description: "Grade A office development in Victoria Island, Lagos",
-  },
-  {
-    id: "PD003",
-    dealName: "GreenEnergy Bonds",
-    issuer: "GreenEnergy Corp",
-    dealType: "debt",
-    targetAmount: "$8,000,000",
-    raisedAmount: "$2,400,000",
-    minInvestment: "$25,000",
-    investors: 12,
-    maxInvestors: 100,
-    status: "open",
-    deadline: "2025-04-30",
-    createdAt: "2025-01-20",
-    description: "5-year corporate bonds for solar farm expansion",
-  },
-  {
-    id: "PD004",
-    dealName: "AgriTech Convertible",
-    issuer: "FarmFresh Technologies",
-    dealType: "convertible",
-    targetAmount: "$3,000,000",
-    raisedAmount: "$0",
-    minInvestment: "$25,000",
-    investors: 0,
-    maxInvestors: 40,
-    status: "pending_approval",
-    deadline: "2025-05-15",
-    createdAt: "2025-01-28",
-    description: "Convertible notes for agricultural technology startup",
-  },
-  {
-    id: "PD005",
-    dealName: "Meridian Growth Fund",
-    issuer: "Meridian Capital",
-    dealType: "equity",
-    targetAmount: "$20,000,000",
-    raisedAmount: "$20,000,000",
-    minInvestment: "$500,000",
-    investors: 25,
-    maxInvestors: 25,
-    status: "closed",
-    deadline: "2024-12-31",
-    createdAt: "2024-09-01",
-    description: "Private equity fund focused on West African markets",
-  },
-];
+const GET_PRIVATE_MARKET = async () => {
+  const { data } = await new ApiClient("broker").get(
+    "/admin/market/private-market"
+  );
+  return data;
+};
 
 export default function PrivateMarket() {
   const [selectedDeal, setSelectedDeal] = useState<PrivateDeal | null>(null);
   const [showApprovalModal, setShowApprovalModal] = useState(false);
-  const [approvalAction, setApprovalAction] = useState<"approve" | "reject">("approve");
+  const [deals, setDeals] = useState<PrivateDeal[]>([]);
+  const [approvalAction, setApprovalAction] = useState<"approve" | "reject">("approve",);
+  const [openDeals, setOpenDeals] = useState(0);
+  const [totalDeals, setTotalDeals] = useState(0);
+  const [totalInvestors, setTotalInvestors] = useState(0);
+  const [totalRaised, setTotalRaised] = useState(0);
 
-  const openDeals = privateDeals.filter((d) => d.status === "open").length;
-  const totalRaised = 37.65; // Millions
-  const totalInvestors = 100;
+  useEffect(() => {
+    GET_PRIVATE_MARKET().then((res) => {
+      if (res?.securities) {
+        const adapted = res.securities.map((s: any) => ({
+          id: s.id,
+          dealName: s.security_name,
+          issuer: s.issuer,
+          dealType: s.security_type.toLowerCase(),
+          targetAmount: `$${s.target.toLocaleString()}`,
+          raisedAmount: `$${s.funded.toLocaleString()}`,
+          minInvestment: `$${s.minimum_investment.toLocaleString()}`,
+          investors: s.number_of_investors,
+          maxInvestors: s.max_investors,
+          status: s.status,
+          deadline: s.deadline,
+          createdAt: s.created_at,
+          description: s.description,
+        }));
+
+        setDeals(adapted);
+        setOpenDeals(res.open_deals);
+        setTotalDeals(res.total_deals);
+        setTotalInvestors(res.total_investors);
+        setTotalRaised(res.total_raised)
+      }
+    });
+  }, []);
+
 
   const getDealTypeLabel = (type: string) => {
     const labels: Record<string, string> = {
       equity: "Equity",
       debt: "Debt",
-      convertible: "Convertible",
-      real_estate: "Real Estate",
+      // convertible: "Convertible",
+      // real_estate: "Real Estate",
     };
     return labels[type] || type;
   };
@@ -150,7 +110,9 @@ export default function PrivateMarket() {
                 <Lock size={20} className="text-primary" />
               </div>
               <div>
-                <p className="text-2xl font-bold text-foreground">{privateDeals.length}</p>
+                <p className="text-2xl font-bold text-foreground">
+                  {totalDeals}
+                </p>
                 <p className="text-sm text-muted-foreground">Total Deals</p>
               </div>
             </div>
@@ -163,7 +125,9 @@ export default function PrivateMarket() {
                 <Clock size={20} className="text-success" />
               </div>
               <div>
-                <p className="text-2xl font-bold text-foreground">{openDeals}</p>
+                <p className="text-2xl font-bold text-foreground">
+                  {openDeals}
+                </p>
                 <p className="text-sm text-muted-foreground">Open Deals</p>
               </div>
             </div>
@@ -176,7 +140,9 @@ export default function PrivateMarket() {
                 <DollarSign size={20} className="text-primary" />
               </div>
               <div>
-                <p className="text-2xl font-bold text-foreground">${totalRaised}M</p>
+                <p className="text-2xl font-bold text-foreground">
+                  ${Number(totalRaised).toLocaleString()}
+                </p>
                 <p className="text-sm text-muted-foreground">Total Raised</p>
               </div>
             </div>
@@ -189,7 +155,9 @@ export default function PrivateMarket() {
                 <Users size={20} className="text-warning" />
               </div>
               <div>
-                <p className="text-2xl font-bold text-foreground">{totalInvestors}</p>
+                <p className="text-2xl font-bold text-foreground">
+                  {totalInvestors}
+                </p>
                 <p className="text-sm text-muted-foreground">Total Investors</p>
               </div>
             </div>
@@ -199,7 +167,7 @@ export default function PrivateMarket() {
 
       {/* Deals Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {privateDeals.map((deal) => (
+        {deals.map((deal) => (
           <Card
             key={deal.id}
             className="hover-lift cursor-pointer"
@@ -212,29 +180,35 @@ export default function PrivateMarket() {
                     <Building2 size={18} className="text-primary" />
                   </div>
                   <div>
-                    <h3 className="font-semibold text-foreground">{deal.dealName}</h3>
-                    <p className="text-xs text-muted-foreground">{deal.issuer}</p>
+                    <h3 className="font-semibold text-foreground">
+                      {deal.dealName}
+                    </h3>
+                    <p className="text-xs text-muted-foreground">
+                      {deal.issuer}
+                    </p>
                   </div>
                 </div>
                 <StatusBadge
                   variant={
-                    deal.status === "open"
+                    deal.status === "approved"
                       ? "success"
                       : deal.status === "closing"
-                      ? "warning"
-                      : deal.status === "pending_approval"
-                      ? "info"
-                      : "muted"
+                        ? "warning"
+                        : deal.status === "pending_approval"
+                          ? "info"
+                          : "muted"
                   }
                 >
-                  {deal.status.replace("_", " ")}
+                  {deal.status}
                 </StatusBadge>
               </div>
 
               <div className="space-y-3">
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-muted-foreground">Target</span>
-                  <span className="font-medium text-foreground">{deal.targetAmount}</span>
+                  <span className="font-medium text-foreground">
+                    {deal.targetAmount}
+                  </span>
                 </div>
 
                 {/* Progress Bar */}
@@ -242,14 +216,22 @@ export default function PrivateMarket() {
                   <div className="h-2 bg-muted rounded-full overflow-hidden">
                     <div
                       className="h-full bg-primary rounded-full transition-all"
-                      style={{ width: `${getProgress(deal.raisedAmount, deal.targetAmount)}%` }}
+                      style={{
+                        width: `${getProgress(deal.raisedAmount, deal.targetAmount)}%`,
+                      }}
                     />
                   </div>
                   <div className="flex items-center justify-between text-xs">
                     <span className="text-muted-foreground">
-                      {getProgress(deal.raisedAmount, deal.targetAmount).toFixed(0)}% funded
+                      {getProgress(
+                        deal.raisedAmount,
+                        deal.targetAmount,
+                      ).toFixed(0)}
+                      % funded
                     </span>
-                    <span className="text-muted-foreground">{deal.raisedAmount}</span>
+                    <span className="text-muted-foreground">
+                      {deal.raisedAmount}
+                    </span>
                   </div>
                 </div>
 
@@ -262,6 +244,7 @@ export default function PrivateMarket() {
                   </div>
                   <span className="px-2 py-0.5 bg-muted rounded text-xs font-medium">
                     {getDealTypeLabel(deal.dealType)}
+                    {/* {deal.dealType} */}
                   </span>
                 </div>
               </div>
@@ -286,7 +269,9 @@ export default function PrivateMarket() {
                 <div className="flex items-center justify-between mb-3">
                   <div>
                     <p className="text-sm text-muted-foreground">Raised</p>
-                    <p className="text-2xl font-bold text-foreground">{selectedDeal.raisedAmount}</p>
+                    <p className="text-2xl font-bold text-foreground">
+                      {selectedDeal.raisedAmount}
+                    </p>
                   </div>
                   <div className="text-right">
                     <p className="text-sm text-muted-foreground">Target</p>
@@ -304,15 +289,20 @@ export default function PrivateMarket() {
                   />
                 </div>
                 <p className="text-sm text-muted-foreground mt-2">
-                  {getProgress(selectedDeal.raisedAmount, selectedDeal.targetAmount).toFixed(0)}%
-                  funded
+                  {getProgress(
+                    selectedDeal.raisedAmount,
+                    selectedDeal.targetAmount,
+                  ).toFixed(0)}
+                  % funded
                 </p>
               </CardContent>
             </Card>
 
             {/* Description */}
             <div className="p-4 bg-muted/50 rounded-xl">
-              <p className="text-sm text-foreground">{selectedDeal.description}</p>
+              <p className="text-sm text-foreground">
+                {selectedDeal.description}
+              </p>
             </div>
 
             {/* Details */}
@@ -321,11 +311,14 @@ export default function PrivateMarket() {
                 <p className="text-xs text-muted-foreground">Deal Type</p>
                 <p className="font-semibold text-foreground">
                   {getDealTypeLabel(selectedDeal.dealType)}
+                  {/* {selectedDeal.dealType} */}
                 </p>
               </div>
               <div className="p-4 bg-muted/50 rounded-xl">
                 <p className="text-xs text-muted-foreground">Min Investment</p>
-                <p className="font-semibold text-foreground">{selectedDeal.minInvestment}</p>
+                <p className="font-semibold text-foreground">
+                  {selectedDeal.minInvestment}
+                </p>
               </div>
               <div className="p-4 bg-muted/50 rounded-xl">
                 <p className="text-xs text-muted-foreground">Investors</p>
@@ -335,22 +328,26 @@ export default function PrivateMarket() {
               </div>
               <div className="p-4 bg-muted/50 rounded-xl">
                 <p className="text-xs text-muted-foreground">Deadline</p>
-                <p className="font-semibold text-foreground">{selectedDeal.deadline}</p>
+                <p className="font-semibold text-foreground">
+                  {selectedDeal.deadline}
+                </p>
               </div>
             </div>
 
             {/* Status */}
             <div className="flex items-center justify-between p-4 border border-border rounded-xl">
-              <span className="text-sm font-medium text-foreground">Deal Status</span>
+              <span className="text-sm font-medium text-foreground">
+                Deal Status
+              </span>
               <StatusBadge
                 variant={
-                  selectedDeal.status === "open"
+                  selectedDeal.status === "approved"
                     ? "success"
                     : selectedDeal.status === "closing"
-                    ? "warning"
-                    : selectedDeal.status === "pending_approval"
-                    ? "info"
-                    : "muted"
+                      ? "warning"
+                      : selectedDeal.status === "pending_approval"
+                        ? "info"
+                        : "muted"
                 }
                 dot
               >
@@ -398,9 +395,8 @@ export default function PrivateMarket() {
         onClose={() => setShowApprovalModal(false)}
         onConfirm={handleApproval}
         title={approvalAction === "approve" ? "Approve Deal" : "Reject Deal"}
-        message={`Are you sure you want to ${
-          approvalAction === "approve" ? "approve" : "reject"
-        } this private placement deal?`}
+        message={`Are you sure you want to ${approvalAction === "approve" ? "approve" : "reject"
+          } this private placement deal?`}
         type={approvalAction === "approve" ? "approve" : "reject"}
         confirmText={approvalAction === "approve" ? "Approve" : "Reject"}
       />

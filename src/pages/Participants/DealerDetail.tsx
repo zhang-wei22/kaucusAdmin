@@ -298,25 +298,52 @@ export default function DealerDetailPage() {
               <CardContent className="space-y-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div className="p-3 bg-muted/50 rounded-lg">
-                    <p className="text-xs text-muted-foreground mb-1">Total Orders</p>
-                    <p className="text-xl font-bold text-foreground">{orders.length}</p>
-                  </div>
-                  <div className="p-3 bg-muted/50 rounded-lg">
-                    <p className="text-xs text-muted-foreground mb-1">Success Rate</p>
-                    <p className="text-xl font-bold text-success">
-                      {orders.length > 0 ? ((executedOrders.length / orders.length) * 100).toFixed(0) : 0}%
+                    <p className="text-xs text-muted-foreground mb-1">
+                      Total Orders
                     </p>
-                  </div>
-                  <div className="p-3 bg-muted/50 rounded-lg">
-                    <p className="text-xs text-muted-foreground mb-1">Dispute Rate</p>
-                    <p className={`text-xl font-bold ${disputedOrders.length > 0 ? 'text-destructive' : 'text-success'}`}>
-                      {orders.length > 0 ? ((disputedOrders.length / orders.length) * 100).toFixed(1) : 0}%
-                    </p>
-                  </div>
-                  <div className="p-3 bg-muted/50 rounded-lg">
-                    <p className="text-xs text-muted-foreground mb-1">Avg Order Value</p>
                     <p className="text-xl font-bold text-foreground">
-                      ${orders.length > 0 ? (totalVolume / orders.length).toFixed(0) : 0}
+                      {orders.length}
+                    </p>
+                  </div>
+                  <div className="p-3 bg-muted/50 rounded-lg">
+                    <p className="text-xs text-muted-foreground mb-1">
+                      Success Rate
+                    </p>
+                    <p className="text-xl font-bold text-success">
+                      {orders.length > 0
+                        ? (
+                            (executedOrders.length / orders.length) *
+                            100
+                          ).toFixed(0)
+                        : 0}
+                      %
+                    </p>
+                  </div>
+                  <div className="p-3 bg-muted/50 rounded-lg">
+                    <p className="text-xs text-muted-foreground mb-1">
+                      Dispute Rate
+                    </p>
+                    <p
+                      className={`text-xl font-bold ${disputedOrders.length > 0 ? "text-destructive" : "text-success"}`}
+                    >
+                      {orders.length > 0
+                        ? (
+                            (disputedOrders.length / orders.length) *
+                            100
+                          ).toFixed(1)
+                        : 0}
+                      %
+                    </p>
+                  </div>
+                  <div className="p-3 bg-muted/50 rounded-lg">
+                    <p className="text-xs text-muted-foreground mb-1">
+                      Avg Order Value
+                    </p>
+                    <p className="text-xl font-bold text-foreground">
+                      $
+                      {orders.length > 0
+                        ? (totalVolume / orders.length).toFixed(0)
+                        : 0}
                     </p>
                   </div>
                 </div>

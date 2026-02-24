@@ -1,251 +1,299 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { useEffect, useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { Link } from "react-router-dom";
 import {
-  FileCheck,
   Search,
-  Filter,
-  Clock,
-  CheckCircle,
-  XCircle,
-  AlertCircle,
-  Eye,
-  Download,
-  MessageSquare,
   Building2,
-  MapPin,
-  Calendar,
-  FileText,
-  User,
   ChevronRight,
+  FileText,
+  CheckCircle2,
+  XCircle,
+  Clock,
+  Eye,
+  CheckCircle,
+  ExternalLink,
+  Image as ImageIcon,
+  X,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  StatusBadge,
-  getStatusVariant,
-  getParticipantTypeLabel,
-} from "@/components/ui/status-badge";
+import { Button } from "@/components/ui/button";
+import { StatusBadge, getStatusVariant } from "@/components/ui/status-badge";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { ConfirmationModal } from "@/components/ui/confirmation-modal";
+import { SideDrawer } from "@/components/ui/side-drawer";
+import Notification from "@/components/ui/Notification";
+
 import {
   LIST_COMPANY_KYC,
   APPROVE_COMPANY_KYC,
 } from "@/features/companyKyc/lib/companyKycApi";
-import { mockApi, type LicenseApplication } from "@/lib/mock-data";
-import Notification from "@/components/ui/Notification";
 
-const statusConfig: Record<
-  string,
-  { label: string; icon: React.ElementType; color: string }
-> = {
-  // "under-review": {
-  //   label: "Under Review",
-  //   icon: Eye,
-  //   color: "bg-primary/10 text-primary",
-  // },
-  approved: {
-    label: "Approved",
-    icon: CheckCircle,
-    color: "bg-success/10 text-success",
-  },
-   pending: {
-    label: "Pending",
-    icon: Clock,
-    color: "bg-warning/10 text-warning",
-  },
-  rejected: {
-    label: "Rejected",
-    icon: XCircle,
-    color: "bg-destructive/10 text-destructive",
-  },
-  // suspended: {
-  //   label: "Suspended",
-  //   icon: AlertCircle,
-  //   color: "bg-muted text-muted-foreground",
-  // },
-};
-
-interface KycData {
+interface Kycs {
   id: string;
+  company_id: string;
   legal_name: string;
+  email?: string;
+  phone?: string;
+  jurisdiction?: string;
+  registerationDate?: string;
   business_type: string;
   document_type: string;
   document_kyc_type: string;
-  verification_status: string;
   document_url: string;
-  created_at: string;
+  verification_status: string;
+  verified_at: string;
+  kycs: any[];
+  licenses: License[];
 }
 
+interface KycDocument {
+  id: string;
+  name: string;
+  type: "image" | "pdf";
+  url: string;
+  status: "pending" | "approved" | "rejected";
+  uploadedAt: string;
+}
+
+interface License {
+  id: string;
+  type: string;
+  status: "approved" | "rejected" | "pending";
+  submittedDate: string;
+  reviewedDate?: string;
+  documents: {
+    name: string;
+    fileUrls: string[];
+  }[];
+}
+
+const getLicenseTypeLabel = (type: string) => {
+  const labels: Record<string, string> = {
+    broker: "Broker",
+    dealer: "Dealer",
+    issuing_house: "Issuing House",
+    market_maker: "Market Maker",
+  };
+  return labels[type] || type;
+};
+
+const getLicenseColor = (type: string) => {
+  switch (type) {
+    case "broker":
+      return "bg-success/10 text-success border-success/20";
+    case "dealer":
+      return "bg-destructive/10 text-destructive border-destructive/20";
+    case "issuing_house":
+      return "bg-warning/10 text-warning border-warning/20";
+    case "market_maker":
+      return "bg-primary/10 text-primary border-primary/20";
+    default:
+      return "bg-muted text-muted-foreground border-border";
+  }
+};
+
+const getLicenseIcon = (license: string) => {
+  switch (license) {
+    case "broker":
+      return <CheckCircle size={14} className="text-success" />;
+    case "dealer":
+      return <Clock size={14} className="text-destructive" />;
+    case "issuing_house":
+      return <CheckCircle2 size={14} className="text-warning" />;
+  }
+};
+
 export default function LicensingPage() {
-  const { status } = useParams<{ status: string }>();
-  const [applications, setApplications] = useState<LicenseApplication[]>([]);
-  const [kycData, setKycData] = useState<KycData[]>([]);
+  const [kycData, setKycData] = useState<Kycs[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedApplication, setSelectedApplication] =
-    useState<LicenseApplication | null>(null);
-  const [selectedKyc, setSelectedKyc] = useState<KycData | null>(null);
-  const [viewMode, setViewMode] = useState<"mock" | "kyc">("kyc");
+  const [totalKycCount, setTotalKycCount] = useState(0);
+  const [selectedKyc, setSelectedKyc] = useState<Kycs | null>(null);
+  const [selectedLicense, setSelectedLicense] = useState<License | null>(null);
+  const [selectedDoc, setSelectedDoc] = useState<KycDocument | null>(null);
+  const [showImagePreview, setShowImagePreview] = useState(false);
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<
+    "pending" | "approved" | "rejected"
+  >("pending");
 
-  // Modal states
+  // Approval modals
+
   const [showApproveModal, setShowApproveModal] = useState(false);
-  const [showRejectModal, setShowRejectModal] = useState(false);
-  const [showRequestInfoModal, setShowRequestInfoModal] = useState(false);
-  const [rejectReason, setRejectReason] = useState("");
-  const [requestInfoMessage, setRequestInfoMessage] = useState("");
   const [isProcessing, setIsProcessing] = useState(false);
-
-  // Notifications
-  const [notifications, setNotifications] = useState<
-    { message: string; type: "success" | "error"; id: number }[]
-  >([]);
-
-  const addNotification = (message: string, type: "success" | "error") => {
-    const id = Date.now();
-    setNotifications((prev) => [...prev, { message, type, id }]);
-  };
-
-  const removeNotification = (id: number) => {
-    setNotifications((prev) => prev.filter((n) => n.id !== id));
-  };
-
-  const config = status ? statusConfig[status] : null;
-  const pageTitle = config?.label || "All Applications";
-  const StatusIcon = config?.icon || FileCheck;
-
-  // Map URL status to API status
-  const apiStatus = status === "under-review" ? "under_review" : status;
-
-  useEffect(() => {
-    fetchData();
-  }, [apiStatus]);
-
-  const fetchData = async () => {
-    setIsLoading(true);
-    try {
-      // Fetch real KYC data
-      const kycResponse = await LIST_COMPANY_KYC({ page: 1, limit: 50 });
-      if (kycResponse) {
-        setKycData(kycResponse);
-      }
-
-      kycResponse.forEach((kyc) => {
-        console.log("KYC Data:", kyc.verification_status);
-      });
-
-      // Also fetch mock applications for fallback
-      const mockData = await mockApi.getLicenseApplications(apiStatus);
-      setApplications(mockData);
-    } catch (error) {
-      console.error("Failed to fetch data:", error);
-      addNotification("Failed to load license applications", "error");
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const filteredKyc = kycData.filter((kyc) => {
-    const matchesSearch =
-      kyc.legal_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      kyc.business_type?.toLowerCase().includes(searchQuery.toLowerCase());
-
-    if (status === "approved") {
-      return matchesSearch && kyc.verification_status === "approved";
-    } else if (status === "rejected") {
-      return matchesSearch && kyc.verification_status === "rejected";
-    } else if (status === "pending") {
-      return matchesSearch && kyc.verification_status === "pending";
-    }
-    return matchesSearch;
-  });
-
-  const filteredApplications = applications.filter(
-    (app) =>
-      app.participantName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      app.jurisdiction.toLowerCase().includes(searchQuery.toLowerCase()),
+  const [approvalLicenseType, setApprovalLicenseType] = useState<string | null>(
+    null,
   );
 
-  const handleApprove = async () => {
-    if (!selectedKyc) return;
+  // Notification state
+  const [notification, setNotification] = useState<{
+    message: string;
+    type: "success" | "error";
+  } | null>(null);
 
+  useEffect(() => {
+    const fetchData = async () => {
+      setIsLoading(true);
+      try {
+        const res = await LIST_COMPANY_KYC({ page: 1, limit: 50 });
+        setTotalKycCount(res.meta.total);
+
+        const formatDate = (d?: string) => (d ? d.slice(0, 10) : "");
+
+        const normalized = res.data.map((item: any) => {
+          const licenses = item.kycs.map((k: any) => ({
+            id: k.id,
+            type: k.document_kyc_type,
+            status: k.verification_status,
+            submittedDate: formatDate(item.date_submitted),
+            reviewedDate: formatDate(k.verified_at),
+            documents: JSON.parse(k.document_url || "[]"),
+          }));
+
+          return {
+            id: item.kycs[0].id,
+            company_id: item.company_id,
+
+            email: item.email,
+            phone: item.phone_no,
+            jurisdiction: item.jurisdiction,
+            registerationDate: item.registered_date,
+
+            legal_name: item.kycs[0].legal_name,
+            business_type: item.kycs[0].business_type,
+            document_type: item.kycs[0].document_type,
+            document_kyc_type: item.kycs[0].document_kyc_type,
+            document_url: item.kycs[0].document_url,
+            verification_status: item.kycs[0].verification_status,
+            verified_at: item.kycs[0].verified_at,
+            kycs: item.kycs,
+            licenses,
+          };
+        });
+
+        setKycData(normalized);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchData();
+  }, []);
+
+  const filteredKycData = kycData.filter((data) => {
+    const matchesSearch =
+      data.business_type.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      data.document_kyc_type
+        .toLowerCase()
+        .includes(searchQuery.toLowerCase()) ||
+      data.document_type.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      data.legal_name.toLowerCase().includes(searchQuery.toLowerCase());
+
+    const matchesStatus = data.verification_status === statusFilter;
+
+    return matchesSearch && matchesStatus;
+  });
+
+  // Statistics
+  const totalKyc = kycData.length;
+
+  const approvedKyc = kycData.filter(
+    (k) => k.verification_status === "approved",
+  ).length;
+
+  const pendingKyc = kycData.filter(
+    (k) => k.verification_status === "pending",
+  ).length;
+
+  //   const rejectedKyc = kycData.filter(
+  //     (k) => k.verification_status === "rejected",
+  //   ).length;
+
+  // Handle Functions
+
+  const handleKycClick = (kyc: Kycs) => {
+    setSelectedKyc(kyc);
+    setSelectedLicense(kyc.licenses[0]);
+    setIsDrawerOpen(true);
+  };
+
+  const handleCloseDrawer = () => {
+    setIsDrawerOpen(false);
+  };
+
+  const handleDocumentClick = (url: string) => {
+    window.open(url, "_blank", "noopener,noreferrer");
+  };
+
+  const handleApproveKyc = async (kycId: string, documentKycType?: string) => {
     setIsProcessing(true);
+
+    console.log(kycId, "this is the current kyc i am in");
     try {
-      await APPROVE_COMPANY_KYC({ kyc_id: selectedKyc.id });
-      addNotification(
-        `Successfully approved license for ${selectedKyc.legal_name}`,
-        "success",
+      const payload: any = { kyc_id: kycId };
+      if (documentKycType) {
+        payload.document_kyc_type = documentKycType;
+      }
+
+      await APPROVE_COMPANY_KYC(payload);
+
+      // Update local state - update the specific license by its ID
+      setKycData((prev) =>
+        prev.map((company) => ({
+          ...company,
+          licenses: company.licenses.map((license) =>
+            license.id === kycId ? { ...license, status: "approved" } : license,
+          ),
+        })),
       );
-      setShowApproveModal(false);
-      setSelectedKyc(null);
-      fetchData();
-    } catch (error: any) {
-      const message =
-        error.response?.status === 401
-          ? "Session expired. Please sign back in."
-          : error.message || "Failed to approve KYC.";
-      addNotification(message, "error");
+
+      // Show success notification
+      const licenseType = selectedKyc?.licenses.find(
+        (l) => l.id === kycId,
+      )?.type;
+      const licenseLabel = licenseType
+        ? `${getLicenseTypeLabel(licenseType)} License`
+        : "License";
+      setNotification({
+        message: `${licenseLabel} for "${selectedKyc?.legal_name}" has been approved successfully!`,
+        type: "success",
+      });
+
+      // Close modal and drawer after notification appears
+      setTimeout(() => {
+        setShowApproveModal(false);
+        if (!documentKycType) {
+          setIsDrawerOpen(false);
+        } else {
+          // Refresh selected KYC data
+          const updated = kycData.find((k) => k.id === kycId);
+          if (updated) {
+            setSelectedKyc(updated);
+          }
+        }
+      }, 500);
+    } catch (err: any) {
+      console.error("Approval failed", err);
+
+      // Show error notification
+      const errorMessage =
+        err?.response?.data?.message ||
+        err?.message ||
+        "Failed to approve KYC. Please try again.";
+
+      setNotification({
+        message: errorMessage,
+        type: "error",
+      });
     } finally {
       setIsProcessing(false);
     }
   };
 
-  const handleReject = async () => {
-    if (!selectedKyc || !rejectReason.trim()) return;
-
-    setIsProcessing(true);
-    try {
-      // Mock reject - real API endpoint would be added here
-      await mockApi.rejectLicense(selectedKyc.id, rejectReason);
-      addNotification(
-        `License rejected for ${selectedKyc.legal_name}`,
-        "success",
-      );
-      setShowRejectModal(false);
-      setRejectReason("");
-      setSelectedKyc(null);
-      fetchData();
-    } catch (error) {
-      addNotification("Failed to reject license", "error");
-    } finally {
-      setIsProcessing(false);
-    }
-  };
-
-  const handleRequestInfo = async () => {
-    if (!selectedKyc || !requestInfoMessage.trim()) return;
-
-    setIsProcessing(true);
-    try {
-      await mockApi.requestMoreInfo(selectedKyc.id, requestInfoMessage);
-      addNotification("Information request sent successfully", "success");
-      setShowRequestInfoModal(false);
-      setRequestInfoMessage("");
-    } catch (error) {
-      addNotification("Failed to send request", "error");
-    } finally {
-      setIsProcessing(false);
-    }
-  };
-
-  const parseDocuments = (
-    docUrl: string,
-  ): { name: string; fileUrls: string[] }[] => {
-    try {
-      return docUrl ? JSON.parse(docUrl) : [];
-    } catch {
-      return [];
-    }
-  };
-
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case "approved":
-        return "bg-success/10 text-success border-success/20";
-      case "rejected":
-        return "bg-destructive/10 text-destructive border-destructive/20";
-      case "pending":
-        return "bg-warning/10 text-warning border-warning/20";
-      default:
-        return "bg-muted text-muted-foreground border-border";
-    }
+  const getDocsForLicense = (licenseType: string) => {
+    const license = selectedKyc?.licenses.find((l) => l.type === licenseType);
+    console.log(license);
+    return license?.documents || [];
   };
 
   if (isLoading) {
@@ -258,15 +306,14 @@ export default function LicensingPage() {
 
   return (
     <div className="p-6 lg:p-8 space-y-6 max-w-[1600px] mx-auto">
-      {/* Notifications */}
-      {notifications.map((n) => (
+      {/* Notification */}
+      {notification && (
         <Notification
-          key={n.id}
-          message={n.message}
-          type={n.type}
-          onClose={() => removeNotification(n.id)}
+          message={notification.message}
+          type={notification.type}
+          onClose={() => setNotification(null)}
         />
-      ))}
+      )}
 
       {/* Header */}
       <div className="space-y-4">
@@ -275,121 +322,37 @@ export default function LicensingPage() {
             Dashboard
           </Link>
           <ChevronRight size={14} />
-          <span className="text-foreground">Licensing & Approvals</span>
-          {status && (
-            <>
-              <ChevronRight size={14} />
-              <span className="text-foreground">{pageTitle}</span>
-            </>
-          )}
+          <span className="text-foreground">Licensing & Approval</span>
         </div>
 
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <h1 className="text-2xl lg:text-3xl font-semibold text-foreground flex items-center gap-3">
-              <FileCheck className="text-primary" />
-              Licensing & Approvals
+              <Building2 className="text-primary" />
+              All Licensing & Approval
             </h1>
             <p className="text-muted-foreground mt-1">
-              Review and manage license applications and company KYC
+              View companies with one or more license applications
             </p>
           </div>
-
-          {/* View Toggle */}
-          {/* <div className="flex items-center gap-2 bg-muted p-1 rounded-lg">
-            <button
-              onClick={() => setViewMode("kyc")}
-              className={`px-4 py-2 text-sm font-medium rounded-md transition-colors ${
-                viewMode === "kyc"
-                  ? "bg-background text-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              Company KYC
-            </button>
-            <button
-              onClick={() => setViewMode("mock")}
-              className={`px-4 py-2 text-sm font-medium rounded-md transition-colors ${
-                viewMode === "mock"
-                  ? "bg-background text-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              Mock Data
-            </button>
-          </div>
-           */}
         </div>
       </div>
 
-      {/* Status Tabs */}
-      <div className="flex flex-wrap gap-2">
-        <Link
-          to="/licensing"
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-all ${
-            !status
-              ? "bg-primary text-primary-foreground shadow-sm"
-              : "bg-muted text-muted-foreground hover:bg-muted/80 hover:text-foreground"
-          }`}
-        >
-          <FileCheck size={16} />
-          All
-        </Link>
-        {Object.entries(statusConfig).map(
-          ([key, { label, icon: Icon, color }]) => (
-            <Link
-              key={key}
-              to={`/licensing/${key}`}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-all ${
-                status === key
-                  ? "bg-primary text-primary-foreground shadow-sm"
-                  : `${color} hover:opacity-80`
-              }`}
-            >
-              <Icon size={16} />
-              {label}
-            </Link>
-          ),
-        )}
-      </div>
-
-      {/* Search & Filters */}
-      <div className="flex flex-col sm:flex-row gap-3">
-        <div className="relative flex-1 max-w-md">
-          <Search
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-            size={18}
-          />
-          <input
-            type="text"
-            placeholder="Search by entity name or jurisdiction..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-10 pr-4 py-2.5 bg-background border border-input rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-ring transition-all"
-          />
-        </div>
-        <button className="flex items-center gap-2 px-4 py-2.5 border border-input rounded-lg text-sm font-medium hover:bg-muted transition-colors">
-          <Filter size={16} />
-          Filters
-        </button>
-      </div>
-
-      {/* Stats Overview */}
+      {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <Card className="hover-lift">
           <CardContent className="p-4">
             <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-warning/10">
-                <Clock size={20} className="text-warning" />
+              <div className="p-2 rounded-lg bg-primary/10">
+                <Building2 size={20} className="text-primary" />
               </div>
               <div>
                 <p className="text-2xl font-bold text-foreground">
-                  {
-                    kycData.filter((k) => k.verification_status === "pending")
-                      .length
-                  }
+                  {totalKycCount}
                 </p>
-                <p className="text-sm text-muted-foreground">Pending</p>
+                <p className="text-sm text-muted-foreground">
+                  Total KYC Applications
+                </p>
               </div>
             </div>
           </CardContent>
@@ -397,17 +360,12 @@ export default function LicensingPage() {
         <Card className="hover-lift">
           <CardContent className="p-4">
             <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-primary/10">
-                <Eye size={20} className="text-primary" />
+              <div className="p-2 rounded-lg bg-accent">
+                <FileText size={20} className="text-primary" />
               </div>
               <div>
-                <p className="text-2xl font-bold text-foreground">
-                  {
-                    applications.filter((a) => a.status === "under_review")
-                      .length
-                  }
-                </p>
-                <p className="text-sm text-muted-foreground">Under Review</p>
+                <p className="text-2xl font-bold text-foreground">{totalKyc}</p>
+                <p className="text-sm text-muted-foreground">Total Companies</p>
               </div>
             </div>
           </CardContent>
@@ -420,10 +378,7 @@ export default function LicensingPage() {
               </div>
               <div>
                 <p className="text-2xl font-bold text-foreground">
-                  {
-                    kycData.filter((k) => k.verification_status === "approved")
-                      .length
-                  }
+                  {approvedKyc}
                 </p>
                 <p className="text-sm text-muted-foreground">Approved</p>
               </div>
@@ -433,406 +388,348 @@ export default function LicensingPage() {
         <Card className="hover-lift">
           <CardContent className="p-4">
             <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-destructive/10">
-                <XCircle size={20} className="text-destructive" />
+              <div className="p-2 rounded-lg bg-warning/10">
+                <Clock size={20} className="text-warning" />
               </div>
               <div>
                 <p className="text-2xl font-bold text-foreground">
-                  {
-                    kycData.filter((k) => k.verification_status === "rejected")
-                      .length
-                  }
+                  {pendingKyc}
                 </p>
-                <p className="text-sm text-muted-foreground">Rejected</p>
+                <p className="text-sm text-muted-foreground">Pending</p>
               </div>
             </div>
           </CardContent>
         </Card>
       </div>
 
-      {viewMode === "kyc" ? (
-        /* KYC Data View */
-        <div className="space-y-4">
-          {filteredKyc.length === 0 ? (
-            <Card>
-              <CardContent className="p-12 text-center">
-                <FileCheck
-                  className="mx-auto text-muted-foreground mb-4"
-                  size={48}
-                />
-                <p className="text-muted-foreground">
-                  No KYC applications found
-                </p>
-              </CardContent>
-            </Card>
-          ) : (
-            filteredKyc.map((kyc) => {
-              const documents = parseDocuments(kyc.document_url);
-              const isPending = kyc.verification_status === "pending";
-
-              return (
-                <Card key={kyc.id} className="overflow-hidden hover-lift">
-                  {/* Header */}
-                  <div className="p-6 border-b border-border">
-                    <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
-                      <div className="flex items-start gap-4">
-                        <div className="p-3 rounded-xl bg-primary/10">
-                          <Building2 size={24} className="text-primary" />
-                        </div>
-                        <div className="space-y-1">
-                          <h3 className="text-lg font-semibold text-foreground">
-                            {kyc.legal_name}
-                          </h3>
-                          <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
-                            <span className="flex items-center gap-1">
-                              <FileText size={14} />
-                              {kyc.business_type?.charAt(0).toUpperCase() +
-                                kyc.business_type?.slice(1)}
-                            </span>
-                            <span className="flex items-center gap-1">
-                              <User size={14} />
-                              {kyc.document_kyc_type?.charAt(0).toUpperCase() +
-                                kyc.document_kyc_type?.slice(1)}{" "}
-                              KYC
-                            </span>
-                            <span className="flex items-center gap-1">
-                              <Calendar size={14} />
-                              {new Date(kyc.created_at).toLocaleDateString()}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div
-                        className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium border ${getStatusColor(kyc.verification_status)}`}
-                      >
-                        {kyc.verification_status === "approved" && (
-                          <CheckCircle size={16} />
-                        )}
-                        {kyc.verification_status === "rejected" && (
-                          <XCircle size={16} />
-                        )}
-                        {kyc.verification_status === "pending" && (
-                          <Clock size={16} />
-                        )}
-                        {kyc.verification_status?.charAt(0).toUpperCase() +
-                          kyc.verification_status?.slice(1)}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Documents */}
-                  {documents.length > 0 && (
-                    <div className="p-6 bg-muted/30">
-                      <h4 className="text-sm font-semibold text-foreground mb-4 flex items-center gap-2">
-                        <FileText size={16} />
-                        Submitted Documents ({documents.length})
-                      </h4>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
-                        {documents.map((doc, idx) =>
-                          doc.fileUrls.map((url, fileIdx) => (
-                            <a
-                              key={`${idx}-${fileIdx}`}
-                              href={url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="group flex items-center gap-3 p-4 rounded-xl border border-border bg-background hover:border-primary hover:shadow-sm transition-all"
-                            >
-                              <div className="flex-shrink-0 h-10 w-10 rounded-lg bg-primary text-primary-foreground flex items-center justify-center text-xs font-bold">
-                                PDF
-                              </div>
-                              <div className="flex-1 min-w-0">
-                                <p className="text-sm font-medium text-foreground group-hover:text-primary truncate">
-                                  {doc.name?.charAt(0).toUpperCase() +
-                                    doc.name?.slice(1)}
-                                </p>
-                                <p className="text-xs text-muted-foreground">
-                                  Click to view
-                                </p>
-                              </div>
-                              <Eye
-                                size={16}
-                                className="text-muted-foreground group-hover:text-primary"
-                              />
-                            </a>
-                          )),
-                        )}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Actions */}
-                  <div className="p-6 border-t border-border flex flex-wrap items-center justify-end gap-3">
-                    <button
-                      onClick={() => {
-                        setSelectedKyc(kyc);
-                        setShowRequestInfoModal(true);
-                      }}
-                      className="px-4 py-2 border border-input rounded-lg text-sm font-medium hover:bg-muted transition-colors"
-                    >
-                      <MessageSquare size={16} className="inline mr-2" />
-                      Request Info
-                    </button>
-                    {isPending && (
-                      <>
-                        <button
-                          onClick={() => {
-                            setSelectedKyc(kyc);
-                            setShowRejectModal(true);
-                          }}
-                          className="px-4 py-2 bg-destructive/10 text-destructive rounded-lg text-sm font-medium hover:bg-destructive/20 transition-colors"
-                        >
-                          <XCircle size={16} className="inline mr-2" />
-                          Reject
-                        </button>
-                        <button
-                          onClick={() => {
-                            setSelectedKyc(kyc);
-                            setShowApproveModal(true);
-                          }}
-                          className="px-4 py-2 bg-success text-success-foreground rounded-lg text-sm font-medium hover:bg-success/90 transition-colors"
-                        >
-                          <CheckCircle size={16} className="inline mr-2" />
-                          Approve
-                        </button>
-                      </>
-                    )}
-                  </div>
-                </Card>
-              );
-            })
-          )}
+      {/* Search & Filters */}
+      <div className="flex flex-col sm:flex-row gap-3 sm:items-center">
+        <div className="relative flex-1 max-w-md">
+          <Search
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+            size={18}
+          />
+          <input
+            type="text"
+            placeholder="Search by company name, ID, or email..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full pl-10 pr-4 py-2.5 bg-background border border-input rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-ring transition-all"
+          />
         </div>
-      ) : (
-        /* Mock Data View - Grid Layout */
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Applications List */}
-          <Card>
-            <CardHeader>
-              <CardTitle>
-                Applications ({filteredApplications.length})
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="p-0">
-              {filteredApplications.length === 0 ? (
-                <div className="text-center py-12">
-                  <FileCheck
-                    className="mx-auto text-muted-foreground mb-4"
-                    size={48}
-                  />
-                  <p className="text-muted-foreground">No applications found</p>
-                </div>
-              ) : (
-                <div className="divide-y divide-border">
-                  {filteredApplications.map((app) => (
-                    <button
-                      key={app.id}
-                      onClick={() => setSelectedApplication(app)}
-                      className={`w-full p-4 text-left hover:bg-muted/50 transition-colors ${
-                        selectedApplication?.id === app.id ? "bg-accent" : ""
-                      }`}
-                    >
-                      <div className="flex items-start justify-between gap-4">
-                        <div className="space-y-1 flex-1">
-                          <p className="font-medium text-foreground">
-                            {app.participantName}
-                          </p>
-                          <p className="text-sm text-muted-foreground">
-                            {getParticipantTypeLabel(app.participantType)} •{" "}
-                            {app.jurisdiction}
-                          </p>
-                          <p className="text-xs text-muted-foreground">
-                            Submitted:{" "}
-                            {new Date(app.submittedDate).toLocaleDateString()}
-                          </p>
-                        </div>
-                        <StatusBadge variant={getStatusVariant(app.status)}>
-                          {app.status.replace("_", " ")}
-                        </StatusBadge>
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
 
-          {/* Application Detail */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Application Details</CardTitle>
-            </CardHeader>
-            <CardContent>
-              {!selectedApplication ? (
-                <div className="text-center py-12">
-                  <FileCheck
-                    className="mx-auto text-muted-foreground mb-4"
-                    size={48}
-                  />
-                  <p className="text-muted-foreground">
-                    Select an application to view details
+        <div className="flex gap-2 flex-wrap">
+          <Button
+            variant={statusFilter === "approved" ? "default" : "outline"}
+            size="sm"
+            onClick={() => setStatusFilter("approved")}
+          >
+            <CheckCircle size={16} />
+            Approved
+          </Button>
+          <Button
+            variant={statusFilter === "pending" ? "default" : "outline"}
+            size="sm"
+            onClick={() => setStatusFilter("pending")}
+          >
+            <Clock size={16} />
+            Pending
+          </Button>
+          <Button
+            variant={statusFilter === "rejected" ? "default" : "outline"}
+            size="sm"
+            onClick={() => setStatusFilter("rejected")}
+          >
+            <XCircle size={16} />
+            Rejected
+          </Button>
+        </div>
+      </div>
+
+      {/* Kycs Grid */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg">
+            Companies ({filteredKycData.length})
+          </CardTitle>
+        </CardHeader>
+
+        <CardContent>
+          {filteredKycData.length === 0 ? (
+            <div className="text-center py-12">
+              <Building2
+                className="mx-auto text-muted-foreground mb-4"
+                size={48}
+              />
+              <p className="text-muted-foreground">No kycs found</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+              {filteredKycData.map((k) => (
+                <div
+                  key={k.id}
+                  onClick={() => handleKycClick(k)}
+                  className="p-4 border border-border rounded-xl cursor-pointer transition-all hover:border-primary/50 hover:shadow-md"
+                >
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="flex items-start gap-3">
+                      <div className="p-2 rounded-lg bg-primary/10">
+                        <Building2 size={20} className="text-primary" />
+                      </div>
+
+                      <div>
+                        <h3 className="font-semibold text-foreground">
+                          {k.legal_name}
+                        </h3>
+                      </div>
+                    </div>
+                    <Eye size={18} className="text-muted-foreground" />
+                  </div>
+
+                  {/* License Pills */}
+                  <div className="flex flex-wrap gap-2 mt-3">
+                    {k.licenses.map((license) => (
+                      <div
+                        key={license.type}
+                        className={`flex items-center gap-1.5 px-2 py-1 rounded-full text-xs font-medium border ${getLicenseColor(license.type)}`}
+                      >
+                        {getLicenseIcon(license.type)}
+                        {getLicenseTypeLabel(license.type)}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* KYC Detail Side Drawer */}
+      <SideDrawer
+        isOpen={isDrawerOpen}
+        onClose={handleCloseDrawer}
+        title={selectedKyc?.legal_name || "Kyc Request Details"}
+        // subtitle={selectedKyc?.company_id}
+        width="xl"
+      >
+        {selectedKyc && (
+          <div className="space-y-4">
+            {/* Company Info */}
+            <div className="space-y-3">
+              <h3 className="font-medium text-foreground">
+                Company Information
+              </h3>
+              <div className="grid grid-cols-2 gap-4 text-sm">
+                <div>
+                  <span className="text-muted-foreground">Email</span>
+                  <p className="font-medium mt-1">{selectedKyc.email}</p>
+                </div>
+                <div>
+                  <span className="text-muted-foreground">Phone</span>
+                  <p className="font-medium mt-1">{selectedKyc.phone}</p>
+                </div>
+                <div>
+                  <span className="text-muted-foreground">Jurisdiction</span>
+                  <p className="font-medium mt-1">{selectedKyc.jurisdiction}</p>
+                </div>
+                <div>
+                  <span className="text-muted-foreground">Registered</span>
+                  <p className="font-medium mt-1">
+                    {selectedKyc.registerationDate}
                   </p>
                 </div>
-              ) : (
-                <div className="space-y-6">
-                  {/* Entity Summary */}
-                  <div className="space-y-3">
-                    <h3 className="font-medium text-foreground">
-                      Entity Summary
-                    </h3>
-                    <div className="grid grid-cols-2 gap-4 text-sm">
-                      <div>
-                        <p className="text-muted-foreground">Entity Name</p>
-                        <p className="font-medium">
-                          {selectedApplication.participantName}
-                        </p>
-                      </div>
-                      <div>
-                        <p className="text-muted-foreground">Entity Type</p>
-                        <p className="font-medium">
-                          {getParticipantTypeLabel(
-                            selectedApplication.participantType,
-                          )}
-                        </p>
-                      </div>
-                      <div>
-                        <p className="text-muted-foreground">License Type</p>
-                        <p className="font-medium">
-                          {selectedApplication.licenseType}
-                        </p>
-                      </div>
-                      <div>
-                        <p className="text-muted-foreground">Jurisdiction</p>
-                        <p className="font-medium">
-                          {selectedApplication.jurisdiction}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
+              </div>
+            </div>
 
-                  {/* Documents */}
-                  <div className="space-y-3">
-                    <h3 className="font-medium text-foreground">
-                      Submitted Documents
-                    </h3>
-                    <div className="space-y-2">
-                      {selectedApplication.documents.map((doc) => (
-                        <div
-                          key={doc.id}
-                          className="flex items-center justify-between p-3 bg-muted/50 rounded-lg"
-                        >
-                          <div className="flex items-center gap-3">
-                            <StatusBadge
-                              variant={getStatusVariant(doc.status)}
-                              dot
-                            >
-                              {doc.status}
-                            </StatusBadge>
-                            <div>
-                              <p className="text-sm font-medium">{doc.name}</p>
-                              <p className="text-xs text-muted-foreground">
-                                {doc.fileSize}
-                              </p>
-                            </div>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <button className="p-2 hover:bg-background rounded-lg transition-colors">
-                              <Eye
-                                size={16}
-                                className="text-muted-foreground"
-                              />
-                            </button>
-                            <button className="p-2 hover:bg-background rounded-lg transition-colors">
-                              <Download
-                                size={16}
-                                className="text-muted-foreground"
-                              />
-                            </button>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
+            <div className="space-y-3">
+              <h3 className="font-medium text-foreground">
+                Licenses ({selectedKyc.licenses.length})
+              </h3>
 
-                  {/* Comments */}
-                  {selectedApplication.comments.length > 0 && (
-                    <div className="space-y-3">
-                      <h3 className="font-medium text-foreground">Comments</h3>
-                      <div className="space-y-2">
-                        {selectedApplication.comments.map((comment) => (
-                          <div
-                            key={comment.id}
-                            className="p-3 bg-muted/50 rounded-lg"
+              <Tabs
+                defaultValue={selectedKyc.licenses[0]?.type}
+                value={selectedLicense?.type || selectedKyc.licenses[0]?.type}
+                onValueChange={(val) => {
+                  const license = selectedKyc.licenses.find(
+                    (l) => l.type === val,
+                  );
+
+                  console.log("value changed!!!!", val);
+                  setSelectedLicense(license || null);
+                }}
+              >
+                {/* Tabs */}
+                <TabsList className="w-full flex flex-wrap gap-1">
+                  {selectedKyc.licenses.map((license) => (
+                    <TabsTrigger
+                      key={license.type}
+                      value={license.type}
+                      className="text-xs"
+                    >
+                      {getLicenseTypeLabel(license.type)}
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
+
+                {/* Content */}
+                {selectedKyc.licenses.map((license) => {
+                  const licenseDocs = getDocsForLicense(license.type);
+
+                  console.log(licenseDocs, "LIcense docs!!!!");
+
+                  return (
+                    <TabsContent key={license.type} value={license.type}>
+                      <div className="space-y-4 pt-4">
+                        {/* Status */}
+                        <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
+                          <span className="text-sm text-muted-foreground">
+                            Status
+                          </span>
+                          <StatusBadge
+                            variant={getStatusVariant(license.status)}
+                            dot
                           >
-                            <div className="flex items-center gap-2 mb-1">
-                              <MessageSquare
-                                size={14}
-                                className="text-muted-foreground"
-                              />
-                              <span className="text-sm font-medium">
-                                {comment.author}
-                              </span>
-                              {comment.isInternal && (
-                                <span className="text-xs bg-warning/10 text-warning px-2 py-0.5 rounded">
-                                  Internal
-                                </span>
-                              )}
-                            </div>
-                            <p className="text-sm text-muted-foreground">
-                              {comment.content}
+                            {license.status}
+                          </StatusBadge>
+                        </div>
+
+                        {/* License Dates */}
+                        <div className="grid grid-cols-2 gap-4 text-sm">
+                          <div>
+                            <span className="text-muted-foreground">
+                              Submitted
+                            </span>
+                            <p className="font-medium mt-1">
+                              {license.submittedDate}
                             </p>
                           </div>
-                        ))}
+                          {license.reviewedDate && (
+                            <div>
+                              <span className="text-muted-foreground">
+                                Reviewed
+                              </span>
+                              <p className="font-medium mt-1">
+                                {license.reviewedDate}
+                              </p>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Documents */}
+                        <div className="space-y-2">
+                          <h4 className="text-sm font-medium text-foreground">
+                            {getLicenseTypeLabel(license.type)} KYC Documents
+                          </h4>
+
+                          {licenseDocs?.length === 0 ? (
+                            <p className="text-sm text-muted-foreground">
+                              No documents uploaded for this license
+                            </p>
+                          ) : (
+                            licenseDocs?.map((doc: any) =>
+                              doc.fileUrls.map((url: string) => (
+                                <div
+                                  key={url}
+                                  className="flex items-center justify-between p-3 bg-muted/50 rounded-lg"
+                                >
+                                  <div className="flex items-center gap-2">
+                                    {doc.type === "image" ? (
+                                      <ImageIcon
+                                        size={16}
+                                        className="text-primary"
+                                      />
+                                    ) : (
+                                      <FileText
+                                        size={16}
+                                        className="text-primary"
+                                      />
+                                    )}
+                                    <p className="text-sm font-medium">
+                                      {doc.name}
+                                    </p>
+                                  </div>
+
+                                  <button
+                                    onClick={() => handleDocumentClick(url)}
+                                    className="p-1.5 hover:bg-muted rounded-lg"
+                                    title="View document"
+                                  >
+                                    <ExternalLink size={14} />
+                                  </button>
+                                </div>
+                              )),
+                            )
+                          )}
+                        </div>
+
+                        {/* Approve Button */}
+                        <button
+                          onClick={() => {
+                            setApprovalLicenseType(license.id);
+                            setShowApproveModal(true);
+                          }}
+                          disabled={license.status !== "pending"}
+                          className={`w-full px-4 py-2 rounded-lg font-medium transition-colors mt-4 ${
+                            license.status === "pending"
+                              ? "bg-success text-success-foreground hover:bg-success/90 cursor-pointer"
+                              : "bg-muted text-muted-foreground cursor-not-allowed opacity-50"
+                          }`}
+                        >
+                          Approve {getLicenseTypeLabel(license.type)}
+                        </button>
                       </div>
-                    </div>
-                  )}
-                </div>
-              )}
-            </CardContent>
-          </Card>
+                    </TabsContent>
+                  );
+                })}
+              </Tabs>
+            </div>
+          </div>
+        )}
+      </SideDrawer>
+
+      {/* Image Preview Modal */}
+      {showImagePreview && selectedDoc && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 p-4">
+          <div className="relative max-w-4xl w-full">
+            <button
+              onClick={() => {
+                setShowImagePreview(false);
+                setSelectedDoc(null);
+              }}
+              className="absolute -top-10 right-0 p-2 text-white hover:text-white/70 transition-colors"
+            >
+              <X size={24} />
+            </button>
+            <img
+              src={selectedDoc.url}
+              alt={selectedDoc.name}
+              className="w-full h-auto rounded-xl"
+            />
+            <p className="text-center text-white mt-4 text-sm">
+              {selectedDoc.name}
+            </p>
+          </div>
         </div>
       )}
 
-      {/* Confirmation Modals */}
+      {/* Approve Document Modal */}
       <ConfirmationModal
         isOpen={showApproveModal}
-        onClose={() => setShowApproveModal(false)}
-        onConfirm={handleApprove}
-        title="Approve License Application"
-        message={`Are you sure you want to approve the license application for "${selectedKyc?.legal_name}"? This action will grant them access to the platform.`}
-        type="approve"
+        onClose={() => {
+          setShowApproveModal(false);
+          setApprovalLicenseType(null);
+        }}
+        onConfirm={() => {
+          handleApproveKyc(approvalLicenseType || "");
+        }}
+        title="Approve License"
+        message={`Are you sure you want to approve the ${
+          selectedLicense ? getLicenseTypeLabel(selectedLicense.type) : ""
+        } License for "${selectedKyc?.legal_name}"? This action cannot be undone.`}
         confirmText="Approve License"
         isLoading={isProcessing}
-      />
-
-      <ConfirmationModal
-        isOpen={showRejectModal}
-        onClose={() => setShowRejectModal(false)}
-        onConfirm={handleReject}
-        title="Reject License Application"
-        message={`Please provide a reason for rejecting the license application for "${selectedKyc?.legal_name}".`}
-        type="reject"
-        confirmText="Reject License"
-        isLoading={isProcessing}
-        requireReason
-        reason={rejectReason}
-        onReasonChange={setRejectReason}
-        reasonPlaceholder="Enter rejection reason..."
-      />
-
-      <ConfirmationModal
-        isOpen={showRequestInfoModal}
-        onClose={() => setShowRequestInfoModal(false)}
-        onConfirm={handleRequestInfo}
-        title="Request Additional Information"
-        message={`Send an information request to "${selectedKyc?.legal_name}".`}
-        type="info"
-        confirmText="Send Request"
-        isLoading={isProcessing}
-        requireReason
-        reason={requestInfoMessage}
-        onReasonChange={setRequestInfoMessage}
-        reasonPlaceholder="Enter your request for additional information..."
+        type="approve"
       />
     </div>
   );

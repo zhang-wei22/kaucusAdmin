@@ -4,37 +4,38 @@
 
 export interface Withdraw {
   id: number;
-  tid: string;
-  currency: string;
-  type: "fiat" | "coin";
-  blockchain_key: string;
+  member_id: number;
+  currency_id: string;
   amount: string;
   fee: string;
-  blockchain_txid: string | null;
+  sum: string;
+  txid: string;
+  tid: string;
   rid: string;
-  state:
-    | "submitted"
-    | "pending"
-    | "processing"
-    | "completed"
-    | "failed"
-    | "cancelled";
+  aasm_state: "submitted" | "pending" | "completed" | "failed" | "cancelled";
+  type: "Withdraw";
+  block_number: number | null;
   note: string | null;
+  error: string | null;
+  metadata: string | null;
+  beneficiary_id: string | null;
   transfer_type: string | null;
+  remote_id: string | null;
+  blockchain_key: string;
+  trustee: string;
+  completed_at: string | null;
   created_at: string;
   updated_at: string;
-  done_at: string | null;
-  member: number;
-  uid: string;
-  email: string;
 }
 
 export interface ListWithdrawsParams {
   limit?: number;
   page?: number;
+  institution?: string;
+  trustee_id?: string;
   state?: string;
   blockchain_key?: string;
-  id?: string;
+  withdraw_id?: string;
   txid?: string;
   tid?: string;
   confirmations?: string;

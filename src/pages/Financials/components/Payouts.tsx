@@ -133,7 +133,7 @@ export default function Payouts() {
 
   const totalPayouts = payouts.reduce(
     (sum, p) => sum + parseFloat(p.amount.replace(/[$,]/g, "")),
-    0
+    0,
   );
   const pendingPayouts = payouts
     .filter((p) => p.status === "pending" || p.status === "processing")
@@ -214,7 +214,9 @@ export default function Payouts() {
                 <Building2 size={20} className="text-primary" />
               </div>
               <div>
-                <p className="text-2xl font-bold text-foreground">{payouts.length}</p>
+                <p className="text-2xl font-bold text-foreground">
+                  {payouts.length}
+                </p>
                 <p className="text-sm text-muted-foreground">Total Requests</p>
               </div>
             </div>
@@ -231,8 +233,15 @@ export default function Payouts() {
           <div className="h-[250px]">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={payoutHistory}>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                <XAxis dataKey="month" stroke="hsl(var(--muted-foreground))" fontSize={12} />
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  stroke="hsl(var(--border))"
+                />
+                <XAxis
+                  dataKey="month"
+                  stroke="hsl(var(--muted-foreground))"
+                  fontSize={12}
+                />
                 <YAxis
                   stroke="hsl(var(--muted-foreground))"
                   fontSize={12}
@@ -244,7 +253,10 @@ export default function Payouts() {
                     border: "1px solid hsl(var(--border))",
                     borderRadius: "8px",
                   }}
-                  formatter={(value: number) => [`$${value.toLocaleString()}`, "Payouts"]}
+                  formatter={(value: number) => [
+                    `$${value.toLocaleString()}`,
+                    "Payouts",
+                  ]}
                 />
                 <Area
                   type="monotone"
@@ -312,11 +324,15 @@ export default function Payouts() {
                     onClick={() => setSelectedPayout(payout)}
                     className="border-b border-border last:border-0 hover:bg-muted/50 cursor-pointer transition-colors"
                   >
-                    <td className="py-4 px-4 font-medium text-foreground">{payout.recipient}</td>
+                    <td className="py-4 px-4 font-medium text-foreground">
+                      {payout.recipient}
+                    </td>
                     <td className="py-4 px-4 text-sm text-muted-foreground">
                       {getTypeLabel(payout.recipientType)}
                     </td>
-                    <td className="py-4 px-4 font-semibold text-foreground">{payout.amount}</td>
+                    <td className="py-4 px-4 font-semibold text-foreground">
+                      {payout.amount}
+                    </td>
                     <td className="py-4 px-4">
                       <span className="px-2 py-1 bg-muted rounded text-xs font-medium">
                         {getMethodLabel(payout.method)}
@@ -328,17 +344,19 @@ export default function Payouts() {
                           payout.status === "completed"
                             ? "success"
                             : payout.status === "failed"
-                            ? "destructive"
-                            : payout.status === "processing"
-                            ? "info"
-                            : "warning"
+                              ? "destructive"
+                              : payout.status === "processing"
+                                ? "info"
+                                : "warning"
                         }
                         dot
                       >
                         {payout.status}
                       </StatusBadge>
                     </td>
-                    <td className="py-4 px-4 text-sm text-muted-foreground">{payout.requestDate}</td>
+                    <td className="py-4 px-4 text-sm text-muted-foreground">
+                      {payout.requestDate}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -352,7 +370,11 @@ export default function Payouts() {
         isOpen={!!selectedPayout}
         onClose={() => setSelectedPayout(null)}
         title={selectedPayout?.recipient}
-        subtitle={selectedPayout ? getTypeLabel(selectedPayout.recipientType) : undefined}
+        subtitle={
+          selectedPayout
+            ? getTypeLabel(selectedPayout.recipientType)
+            : undefined
+        }
         width="lg"
       >
         {selectedPayout && (
@@ -363,25 +385,29 @@ export default function Payouts() {
                 selectedPayout.status === "completed"
                   ? "bg-success/5 border-success/20"
                   : selectedPayout.status === "failed"
-                  ? "bg-destructive/5 border-destructive/20"
-                  : "bg-warning/5 border-warning/20"
+                    ? "bg-destructive/5 border-destructive/20"
+                    : "bg-warning/5 border-warning/20"
               }`}
             >
               <CardContent className="p-4">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm text-muted-foreground">Payout Amount</p>
-                    <p className="text-3xl font-bold text-foreground">{selectedPayout.amount}</p>
+                    <p className="text-sm text-muted-foreground">
+                      Payout Amount
+                    </p>
+                    <p className="text-3xl font-bold text-foreground">
+                      {selectedPayout.amount}
+                    </p>
                   </div>
                   <StatusBadge
                     variant={
                       selectedPayout.status === "completed"
                         ? "success"
                         : selectedPayout.status === "failed"
-                        ? "destructive"
-                        : selectedPayout.status === "processing"
-                        ? "info"
-                        : "warning"
+                          ? "destructive"
+                          : selectedPayout.status === "processing"
+                            ? "info"
+                            : "warning"
                     }
                     dot
                   >
@@ -398,26 +424,34 @@ export default function Payouts() {
               </CardHeader>
               <CardContent className="space-y-3">
                 <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
-                  <span className="text-sm text-muted-foreground">Payment Method</span>
+                  <span className="text-sm text-muted-foreground">
+                    Payment Method
+                  </span>
                   <span className="font-medium text-foreground">
                     {getMethodLabel(selectedPayout.method)}
                   </span>
                 </div>
                 <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
-                  <span className="text-sm text-muted-foreground">Bank Name</span>
+                  <span className="text-sm text-muted-foreground">
+                    Bank Name
+                  </span>
                   <span className="font-medium text-foreground">
                     {selectedPayout.bankDetails.bankName}
                   </span>
                 </div>
                 <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
-                  <span className="text-sm text-muted-foreground">Account Number</span>
+                  <span className="text-sm text-muted-foreground">
+                    Account Number
+                  </span>
                   <span className="font-medium text-foreground font-mono">
                     {selectedPayout.bankDetails.accountNumber}
                   </span>
                 </div>
                 {selectedPayout.bankDetails.routingNumber !== "N/A" && (
                   <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
-                    <span className="text-sm text-muted-foreground">Routing Number</span>
+                    <span className="text-sm text-muted-foreground">
+                      Routing Number
+                    </span>
                     <span className="font-medium text-foreground font-mono">
                       {selectedPayout.bankDetails.routingNumber}
                     </span>
@@ -430,12 +464,18 @@ export default function Payouts() {
             <div className="grid grid-cols-2 gap-4">
               <div className="p-4 bg-muted/50 rounded-xl">
                 <p className="text-xs text-muted-foreground">Request Date</p>
-                <p className="font-medium text-foreground">{selectedPayout.requestDate}</p>
+                <p className="font-medium text-foreground">
+                  {selectedPayout.requestDate}
+                </p>
               </div>
               {selectedPayout.processedDate && (
                 <div className="p-4 bg-muted/50 rounded-xl">
-                  <p className="text-xs text-muted-foreground">Processed Date</p>
-                  <p className="font-medium text-foreground">{selectedPayout.processedDate}</p>
+                  <p className="text-xs text-muted-foreground">
+                    Processed Date
+                  </p>
+                  <p className="font-medium text-foreground">
+                    {selectedPayout.processedDate}
+                  </p>
                 </div>
               )}
             </div>

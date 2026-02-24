@@ -100,7 +100,8 @@ const stats = [
 ];
 
 export default function Settlements() {
-  const [selectedSettlement, setSelectedSettlement] = useState<FinancialSettlement | null>(null);
+  const [selectedSettlement, setSelectedSettlement] =
+    useState<FinancialSettlement | null>(null);
   const [activeFilter, setActiveFilter] = useState("all");
 
   const getTypeLabel = (type: string) => {
@@ -127,7 +128,9 @@ export default function Settlements() {
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-2xl font-bold text-foreground">{stat.value}</p>
+                  <p className="text-2xl font-bold text-foreground">
+                    {stat.value}
+                  </p>
                   <p className="text-sm text-muted-foreground">{stat.label}</p>
                 </div>
                 <div
@@ -135,10 +138,10 @@ export default function Settlements() {
                     stat.color === "success"
                       ? "bg-success/10"
                       : stat.color === "info"
-                      ? "bg-info/10"
-                      : stat.color === "warning"
-                      ? "bg-warning/10"
-                      : "bg-destructive/10"
+                        ? "bg-info/10"
+                        : stat.color === "warning"
+                          ? "bg-warning/10"
+                          : "bg-destructive/10"
                   }`}
                 >
                   {stat.color === "success" ? (
@@ -159,7 +162,11 @@ export default function Settlements() {
 
       {/* Filters */}
       <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
-        <Tabs defaultValue="all" value={activeFilter} onValueChange={setActiveFilter}>
+        <Tabs
+          defaultValue="all"
+          value={activeFilter}
+          onValueChange={setActiveFilter}
+        >
           <TabsList>
             <TabsTrigger value="all">All</TabsTrigger>
             <TabsTrigger value="pending">Pending</TabsTrigger>
@@ -198,10 +205,10 @@ export default function Settlements() {
                         settlement.status === "completed"
                           ? "bg-success/10"
                           : settlement.status === "failed"
-                          ? "bg-destructive/10"
-                          : settlement.status === "processing"
-                          ? "bg-info/10"
-                          : "bg-warning/10"
+                            ? "bg-destructive/10"
+                            : settlement.status === "processing"
+                              ? "bg-info/10"
+                              : "bg-warning/10"
                       }`}
                     >
                       {settlement.status === "completed" ? (
@@ -209,37 +216,53 @@ export default function Settlements() {
                       ) : settlement.status === "failed" ? (
                         <AlertTriangle size={20} className="text-destructive" />
                       ) : settlement.status === "processing" ? (
-                        <RefreshCw size={20} className="text-info animate-spin" />
+                        <RefreshCw
+                          size={20}
+                          className="text-info animate-spin"
+                        />
                       ) : (
                         <Clock size={20} className="text-warning" />
                       )}
                     </div>
                     <div>
                       <div className="flex items-center gap-2 mb-1">
-                        <span className="font-medium text-foreground">{settlement.from}</span>
-                        <ArrowRight size={14} className="text-muted-foreground" />
-                        <span className="font-medium text-foreground">{settlement.to}</span>
+                        <span className="font-medium text-foreground">
+                          {settlement.from}
+                        </span>
+                        <ArrowRight
+                          size={14}
+                          className="text-muted-foreground"
+                        />
+                        <span className="font-medium text-foreground">
+                          {settlement.to}
+                        </span>
                       </div>
-                      <p className="text-sm text-muted-foreground">{settlement.description}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {settlement.description}
+                      </p>
                       <div className="flex items-center gap-3 mt-2">
                         <span className="px-2 py-0.5 bg-muted rounded text-xs font-medium">
                           {getTypeLabel(settlement.type)}
                         </span>
-                        <span className="text-xs text-muted-foreground">{settlement.reference}</span>
+                        <span className="text-xs text-muted-foreground">
+                          {settlement.reference}
+                        </span>
                       </div>
                     </div>
                   </div>
                   <div className="text-right">
-                    <p className="font-semibold text-foreground">{settlement.amount}</p>
+                    <p className="font-semibold text-foreground">
+                      {settlement.amount}
+                    </p>
                     <StatusBadge
                       variant={
                         settlement.status === "completed"
                           ? "success"
                           : settlement.status === "failed"
-                          ? "destructive"
-                          : settlement.status === "processing"
-                          ? "info"
-                          : "warning"
+                            ? "destructive"
+                            : settlement.status === "processing"
+                              ? "info"
+                              : "warning"
                       }
                       className="mt-1"
                     >
@@ -269,17 +292,19 @@ export default function Settlements() {
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-sm text-muted-foreground">Amount</p>
-                    <p className="text-3xl font-bold text-foreground">{selectedSettlement.amount}</p>
+                    <p className="text-3xl font-bold text-foreground">
+                      {selectedSettlement.amount}
+                    </p>
                   </div>
                   <StatusBadge
                     variant={
                       selectedSettlement.status === "completed"
                         ? "success"
                         : selectedSettlement.status === "failed"
-                        ? "destructive"
-                        : selectedSettlement.status === "processing"
-                        ? "info"
-                        : "warning"
+                          ? "destructive"
+                          : selectedSettlement.status === "processing"
+                            ? "info"
+                            : "warning"
                     }
                     dot
                   >
@@ -298,12 +323,16 @@ export default function Settlements() {
                 <div className="flex items-center gap-4">
                   <div className="flex-1 p-3 bg-muted/50 rounded-lg text-center">
                     <p className="text-xs text-muted-foreground mb-1">From</p>
-                    <p className="font-medium text-foreground">{selectedSettlement.from}</p>
+                    <p className="font-medium text-foreground">
+                      {selectedSettlement.from}
+                    </p>
                   </div>
                   <ArrowRight className="text-muted-foreground" />
                   <div className="flex-1 p-3 bg-primary/5 rounded-lg text-center">
                     <p className="text-xs text-muted-foreground mb-1">To</p>
-                    <p className="font-medium text-foreground">{selectedSettlement.to}</p>
+                    <p className="font-medium text-foreground">
+                      {selectedSettlement.to}
+                    </p>
                   </div>
                 </div>
               </CardContent>
@@ -313,20 +342,28 @@ export default function Settlements() {
             <div className="grid grid-cols-2 gap-4">
               <div className="p-4 bg-muted/50 rounded-xl">
                 <p className="text-xs text-muted-foreground">Type</p>
-                <p className="font-medium text-foreground">{getTypeLabel(selectedSettlement.type)}</p>
+                <p className="font-medium text-foreground">
+                  {getTypeLabel(selectedSettlement.type)}
+                </p>
               </div>
               <div className="p-4 bg-muted/50 rounded-xl">
                 <p className="text-xs text-muted-foreground">Currency</p>
-                <p className="font-medium text-foreground">{selectedSettlement.currency}</p>
+                <p className="font-medium text-foreground">
+                  {selectedSettlement.currency}
+                </p>
               </div>
               <div className="p-4 bg-muted/50 rounded-xl">
                 <p className="text-xs text-muted-foreground">Initiated</p>
-                <p className="font-medium text-foreground">{selectedSettlement.initiatedDate}</p>
+                <p className="font-medium text-foreground">
+                  {selectedSettlement.initiatedDate}
+                </p>
               </div>
               {selectedSettlement.completedDate && (
                 <div className="p-4 bg-muted/50 rounded-xl">
                   <p className="text-xs text-muted-foreground">Completed</p>
-                  <p className="font-medium text-foreground">{selectedSettlement.completedDate}</p>
+                  <p className="font-medium text-foreground">
+                    {selectedSettlement.completedDate}
+                  </p>
                 </div>
               )}
             </div>
@@ -334,7 +371,9 @@ export default function Settlements() {
             {/* Description */}
             <div className="p-4 bg-muted/50 rounded-xl">
               <p className="text-xs text-muted-foreground mb-1">Description</p>
-              <p className="text-sm text-foreground">{selectedSettlement.description}</p>
+              <p className="text-sm text-foreground">
+                {selectedSettlement.description}
+              </p>
             </div>
 
             {/* Actions */}

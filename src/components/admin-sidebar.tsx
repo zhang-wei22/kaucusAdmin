@@ -249,11 +249,12 @@ export default function AdminSidebar({
           <NavItem
             icon={FileCheck}
             label="Licensing & Approvals"
+            href="/licensing"
             isActive={isGroupActive(["/licensing"])}
             isCollapsed={isCollapsed}
             defaultOpen={isGroupActive(["/licensing"])}
-          >
-            <SubNavItem
+          />
+            {/* <SubNavItem
               label="Approved"
               href="/licensing/approved"
               isActive={isActive("/licensing/approved")}
@@ -267,8 +268,7 @@ export default function AdminSidebar({
               label="Rejected"
               href="/licensing/rejected"
               isActive={isActive("/licensing/rejected")}
-            />
-          </NavItem>
+            /> */}
 
           {/* Markets */}
           <NavItem
@@ -483,13 +483,43 @@ export default function AdminSidebar({
 
         {/* Footer */}
         <div className="p-3 border-t border-border space-y-1">
-          <NavItem
+          {/* <NavItem
             icon={Settings}
             label="Settings"
             href="/settings"
             isActive={isActive("/settings")}
             isCollapsed={isCollapsed}
-          />
+          /> */}
+
+          <NavItem
+            icon={Settings}
+            label="Settings"
+            isActive={isGroupActive(["/settings"])}
+            isCollapsed={isCollapsed}
+            defaultOpen={isGroupActive(["/settings"])}
+          >
+            <SubNavItem
+              label="Broadcast"
+              href="/settings/broadcast"
+              isActive={isActive("/settings/broadcast")}
+            />
+            <SubNavItem
+              label="Team Management"
+              href="/settings/team-management"
+              isActive={isActive("/settings/team-management")}
+            />
+            <SubNavItem
+              label="Blockchain"
+              href="/settings/blockchain"
+              isActive={isActive("/settings/blockchain")}
+            />
+            <SubNavItem
+              label="Fees Schedule"
+              href="/settings/fees-schedule"
+              isActive={isActive("/settings/fees-schedule")}
+            />
+          </NavItem>
+
           <button
             onClick={logout}
             className={cn(

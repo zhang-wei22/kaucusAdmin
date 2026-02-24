@@ -96,11 +96,11 @@ export default function BrokerFees() {
 
   const totalVolume = brokerFees.reduce(
     (sum, f) => sum + parseFloat(f.tradingVolume.replace(/[$,]/g, "")),
-    0
+    0,
   );
   const totalPlatformShare = brokerFees.reduce(
     (sum, f) => sum + parseFloat(f.platformShare.replace(/[$,]/g, "")),
-    0
+    0,
   );
 
   return (
@@ -114,7 +114,9 @@ export default function BrokerFees() {
                 <Building2 size={20} className="text-primary" />
               </div>
               <div>
-                <p className="text-2xl font-bold text-foreground">{brokerFees.length}</p>
+                <p className="text-2xl font-bold text-foreground">
+                  {brokerFees.length}
+                </p>
                 <p className="text-sm text-muted-foreground">Active Brokers</p>
               </div>
             </div>
@@ -177,8 +179,15 @@ export default function BrokerFees() {
           <div className="h-[250px]">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={brokerVolumeData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                <XAxis dataKey="name" stroke="hsl(var(--muted-foreground))" fontSize={12} />
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  stroke="hsl(var(--border))"
+                />
+                <XAxis
+                  dataKey="name"
+                  stroke="hsl(var(--muted-foreground))"
+                  fontSize={12}
+                />
                 <YAxis
                   stroke="hsl(var(--muted-foreground))"
                   fontSize={12}
@@ -190,9 +199,16 @@ export default function BrokerFees() {
                     border: "1px solid hsl(var(--border))",
                     borderRadius: "8px",
                   }}
-                  formatter={(value: number) => [`$${value.toLocaleString()}K`, "Volume"]}
+                  formatter={(value: number) => [
+                    `$${value.toLocaleString()}K`,
+                    "Volume",
+                  ]}
                 />
-                <Bar dataKey="volume" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+                <Bar
+                  dataKey="volume"
+                  fill="hsl(var(--primary))"
+                  radius={[4, 4, 0, 0]}
+                />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -201,7 +217,9 @@ export default function BrokerFees() {
 
       {/* Filters */}
       <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
-        <h3 className="font-semibold text-foreground">Fee Breakdown by Broker</h3>
+        <h3 className="font-semibold text-foreground">
+          Fee Breakdown by Broker
+        </h3>
         <div className="flex gap-2">
           <button className="flex items-center gap-2 px-3 py-2 border border-input rounded-lg text-sm hover:bg-muted transition-colors">
             <Calendar size={14} />
@@ -248,23 +266,31 @@ export default function BrokerFees() {
                     onClick={() => setSelectedFee(fee)}
                     className="border-b border-border last:border-0 hover:bg-muted/50 cursor-pointer transition-colors"
                   >
-                    <td className="py-4 px-4 font-medium text-foreground">{fee.broker}</td>
-                    <td className="py-4 px-4 text-sm text-muted-foreground">{fee.tradingVolume}</td>
+                    <td className="py-4 px-4 font-medium text-foreground">
+                      {fee.broker}
+                    </td>
+                    <td className="py-4 px-4 text-sm text-muted-foreground">
+                      {fee.tradingVolume}
+                    </td>
                     <td className="py-4 px-4">
                       <span className="px-2 py-1 bg-muted rounded text-xs font-medium">
                         {fee.feeRate}
                       </span>
                     </td>
-                    <td className="py-4 px-4 font-medium text-foreground">{fee.grossFees}</td>
-                    <td className="py-4 px-4 font-medium text-primary">{fee.platformShare}</td>
+                    <td className="py-4 px-4 font-medium text-foreground">
+                      {fee.grossFees}
+                    </td>
+                    <td className="py-4 px-4 font-medium text-primary">
+                      {fee.platformShare}
+                    </td>
                     <td className="py-4 px-4">
                       <StatusBadge
                         variant={
                           fee.status === "settled"
                             ? "success"
                             : fee.status === "processing"
-                            ? "info"
-                            : "warning"
+                              ? "info"
+                              : "warning"
                         }
                         dot
                       >
@@ -294,12 +320,18 @@ export default function BrokerFees() {
               <CardContent className="p-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <p className="text-sm text-muted-foreground">Trading Volume</p>
-                    <p className="text-2xl font-bold text-foreground">{selectedFee.tradingVolume}</p>
+                    <p className="text-sm text-muted-foreground">
+                      Trading Volume
+                    </p>
+                    <p className="text-2xl font-bold text-foreground">
+                      {selectedFee.tradingVolume}
+                    </p>
                   </div>
                   <div>
                     <p className="text-sm text-muted-foreground">Fee Rate</p>
-                    <p className="text-2xl font-bold text-foreground">{selectedFee.feeRate}</p>
+                    <p className="text-2xl font-bold text-foreground">
+                      {selectedFee.feeRate}
+                    </p>
                   </div>
                 </div>
               </CardContent>
@@ -312,16 +344,28 @@ export default function BrokerFees() {
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
-                  <span className="text-sm text-muted-foreground">Gross Fees</span>
-                  <span className="font-semibold text-foreground">{selectedFee.grossFees}</span>
+                  <span className="text-sm text-muted-foreground">
+                    Gross Fees
+                  </span>
+                  <span className="font-semibold text-foreground">
+                    {selectedFee.grossFees}
+                  </span>
                 </div>
                 <div className="flex items-center justify-between p-3 bg-primary/5 rounded-lg">
-                  <span className="text-sm text-muted-foreground">Platform Share (30%)</span>
-                  <span className="font-semibold text-primary">{selectedFee.platformShare}</span>
+                  <span className="text-sm text-muted-foreground">
+                    Platform Share (30%)
+                  </span>
+                  <span className="font-semibold text-primary">
+                    {selectedFee.platformShare}
+                  </span>
                 </div>
                 <div className="flex items-center justify-between p-3 bg-success/5 rounded-lg">
-                  <span className="text-sm text-muted-foreground">Broker Share (70%)</span>
-                  <span className="font-semibold text-success">{selectedFee.brokerShare}</span>
+                  <span className="text-sm text-muted-foreground">
+                    Broker Share (70%)
+                  </span>
+                  <span className="font-semibold text-success">
+                    {selectedFee.brokerShare}
+                  </span>
                 </div>
               </CardContent>
             </Card>
@@ -330,24 +374,30 @@ export default function BrokerFees() {
             <div className="grid grid-cols-2 gap-4">
               <div className="p-4 bg-muted/50 rounded-xl">
                 <p className="text-xs text-muted-foreground">Period</p>
-                <p className="font-medium text-foreground">{selectedFee.period}</p>
+                <p className="font-medium text-foreground">
+                  {selectedFee.period}
+                </p>
               </div>
               <div className="p-4 bg-muted/50 rounded-xl">
                 <p className="text-xs text-muted-foreground">Settlement Date</p>
-                <p className="font-medium text-foreground">{selectedFee.settlementDate}</p>
+                <p className="font-medium text-foreground">
+                  {selectedFee.settlementDate}
+                </p>
               </div>
             </div>
 
             {/* Status */}
             <div className="flex items-center justify-between p-4 border border-border rounded-xl">
-              <span className="text-sm font-medium text-foreground">Settlement Status</span>
+              <span className="text-sm font-medium text-foreground">
+                Settlement Status
+              </span>
               <StatusBadge
                 variant={
                   selectedFee.status === "settled"
                     ? "success"
                     : selectedFee.status === "processing"
-                    ? "info"
-                    : "warning"
+                      ? "info"
+                      : "warning"
                 }
                 dot
               >

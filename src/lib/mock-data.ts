@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
 /**
  * Extended Mock Data for Kaucus Admin Dashboard
  *
@@ -13,11 +14,11 @@ export interface Participant {
   type: "broker" | "issuing_house" | "dealer" | "market_maker";
   status: "active" | "pending" | "suspended" | "inactive";
   licenseStatus:
-  | "approved"
-  | "pending"
-  | "under_review"
-  | "rejected"
-  | "expired";
+    | "approved"
+    | "pending"
+    | "under_review"
+    | "rejected"
+    | "expired";
   jurisdiction: string;
   registrationDate: string;
   lastActivity: string;
@@ -50,7 +51,7 @@ export interface BrokerUser {
   lastName: string | null;
   username: string | null;
   phone: string | null;
-  status: "active" | "pending" | "suspended";
+  status: "active" | "pending" | "suspended" | "inactive";
   brokerId: string;
   brokerName: string;
   KaucusNumber: string;
@@ -79,7 +80,8 @@ export interface IssuingHouseOffer {
   id: string;
   name: string;
   type: "IPO" | "Rights Issue" | "Private Placement";
-  status: "pending" | "approved" | "ongoing" | "completed" | "cancelled";
+  // status: "pending" | "approved" | "ongoing" | "completed" | "cancelled";
+  status: string;
   issuer: string;
   targetAmount: number;
   raisedAmount: number;
@@ -123,12 +125,12 @@ export interface LicenseApplication {
   licenseType: string;
   jurisdiction: string;
   status:
-  | "pending"
-  | "under_review"
-  | "approved"
-  | "rejected"
-  | "suspended"
-  | "expired";
+    | "pending"
+    | "under_review"
+    | "approved"
+    | "rejected"
+    | "suspended"
+    | "expired";
   submittedDate: string;
   reviewedDate?: string;
   expiryDate?: string;
@@ -168,10 +170,10 @@ export interface MarketData {
 export interface ComplianceAlert {
   id: string;
   type:
-  | "expiring_license"
-  | "missing_document"
-  | "risk_flag"
-  | "jurisdiction_violation";
+    | "expiring_license"
+    | "missing_document"
+    | "risk_flag"
+    | "jurisdiction_violation";
   severity: "low" | "medium" | "high" | "critical";
   message: string;
   participantId?: string;
@@ -201,11 +203,11 @@ export interface DashboardStats {
   systemHealth: "healthy" | "degraded" | "critical";
 }
 
-export interface ChartDataPoint {
-  date: string;
-  value: number;
-  label?: string;
-}
+// export interface ChartDataPoint {
+//   date: string;
+//   value: number;
+//   label?: string;
+// }
 
 // Mock Data Generators
 

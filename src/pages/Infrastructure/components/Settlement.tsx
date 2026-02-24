@@ -107,7 +107,8 @@ const stats = [
 ];
 
 export default function Settlement() {
-  const [selectedSettlement, setSelectedSettlement] = useState<Settlement | null>(null);
+  const [selectedSettlement, setSelectedSettlement] =
+    useState<Settlement | null>(null);
   const [activeTab, setActiveTab] = useState("all");
 
   const getStatusIcon = (status: string) => {
@@ -139,7 +140,9 @@ export default function Settlement() {
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-2xl font-bold text-foreground">{stat.value}</p>
+                  <p className="text-2xl font-bold text-foreground">
+                    {stat.value}
+                  </p>
                   <p className="text-sm text-muted-foreground">{stat.label}</p>
                 </div>
                 <div
@@ -147,17 +150,14 @@ export default function Settlement() {
                     stat.color === "success"
                       ? "bg-success/10"
                       : stat.color === "warning"
-                      ? "bg-warning/10"
-                      : stat.color === "destructive"
-                      ? "bg-destructive/10"
-                      : "bg-info/10"
+                        ? "bg-warning/10"
+                        : stat.color === "destructive"
+                          ? "bg-destructive/10"
+                          : "bg-info/10"
                   }`}
                 >
                   {stat.color === "success" ? (
-                    <CheckCircle
-                      size={20}
-                      className="text-success"
-                    />
+                    <CheckCircle size={20} className="text-success" />
                   ) : stat.color === "destructive" ? (
                     <XCircle size={20} className="text-destructive" />
                   ) : stat.color === "warning" ? (
@@ -247,16 +247,25 @@ export default function Settlement() {
                       {settlement.tradeId}
                     </td>
                     <td className="py-4 px-4">
-                      <span className="font-medium text-foreground">{settlement.asset}</span>
+                      <span className="font-medium text-foreground">
+                        {settlement.asset}
+                      </span>
                       <span className="text-sm text-muted-foreground ml-1">
                         ({settlement.quantity})
                       </span>
                     </td>
                     <td className="py-4 px-4 text-sm">
                       <div className="flex items-center gap-1">
-                        <span className="text-muted-foreground">{settlement.buyer}</span>
-                        <ArrowRight size={12} className="text-muted-foreground" />
-                        <span className="text-muted-foreground">{settlement.seller}</span>
+                        <span className="text-muted-foreground">
+                          {settlement.buyer}
+                        </span>
+                        <ArrowRight
+                          size={12}
+                          className="text-muted-foreground"
+                        />
+                        <span className="text-muted-foreground">
+                          {settlement.seller}
+                        </span>
                       </div>
                     </td>
                     <td className="py-4 px-4 font-medium text-foreground">
@@ -273,12 +282,12 @@ export default function Settlement() {
                           settlement.status === "completed"
                             ? "success"
                             : settlement.status === "failed"
-                            ? "destructive"
-                            : settlement.status === "disputed"
-                            ? "warning"
-                            : settlement.status === "processing"
-                            ? "info"
-                            : "warning"
+                              ? "destructive"
+                              : settlement.status === "disputed"
+                                ? "warning"
+                                : settlement.status === "processing"
+                                  ? "info"
+                                  : "warning"
                         }
                         dot
                       >
@@ -330,19 +339,29 @@ export default function Settlement() {
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <p className="text-xs text-muted-foreground">Asset</p>
-                    <p className="font-medium text-foreground">{selectedSettlement.asset}</p>
+                    <p className="font-medium text-foreground">
+                      {selectedSettlement.asset}
+                    </p>
                   </div>
                   <div>
                     <p className="text-xs text-muted-foreground">Quantity</p>
-                    <p className="font-medium text-foreground">{selectedSettlement.quantity}</p>
+                    <p className="font-medium text-foreground">
+                      {selectedSettlement.quantity}
+                    </p>
                   </div>
                   <div>
                     <p className="text-xs text-muted-foreground">Amount</p>
-                    <p className="font-medium text-foreground">{selectedSettlement.amount}</p>
+                    <p className="font-medium text-foreground">
+                      {selectedSettlement.amount}
+                    </p>
                   </div>
                   <div>
-                    <p className="text-xs text-muted-foreground">Settlement Type</p>
-                    <p className="font-medium text-foreground">{selectedSettlement.type}</p>
+                    <p className="text-xs text-muted-foreground">
+                      Settlement Type
+                    </p>
+                    <p className="font-medium text-foreground">
+                      {selectedSettlement.type}
+                    </p>
                   </div>
                 </div>
               </CardContent>
@@ -357,12 +376,16 @@ export default function Settlement() {
                 <div className="flex items-center gap-4">
                   <div className="flex-1 p-3 bg-success/5 border border-success/20 rounded-lg text-center">
                     <p className="text-xs text-muted-foreground mb-1">Buyer</p>
-                    <p className="font-medium text-foreground">{selectedSettlement.buyer}</p>
+                    <p className="font-medium text-foreground">
+                      {selectedSettlement.buyer}
+                    </p>
                   </div>
                   <ArrowRight className="text-muted-foreground" />
                   <div className="flex-1 p-3 bg-warning/5 border border-warning/20 rounded-lg text-center">
                     <p className="text-xs text-muted-foreground mb-1">Seller</p>
-                    <p className="font-medium text-foreground">{selectedSettlement.seller}</p>
+                    <p className="font-medium text-foreground">
+                      {selectedSettlement.seller}
+                    </p>
                   </div>
                 </div>
               </CardContent>
@@ -378,7 +401,9 @@ export default function Settlement() {
                   <div className="flex items-center gap-3">
                     <div className="w-2 h-2 rounded-full bg-success" />
                     <div>
-                      <p className="text-sm font-medium text-foreground">Trade Executed</p>
+                      <p className="text-sm font-medium text-foreground">
+                        Trade Executed
+                      </p>
                       <p className="text-xs text-muted-foreground">
                         {selectedSettlement.tradeDate}
                       </p>
@@ -387,11 +412,15 @@ export default function Settlement() {
                   <div className="flex items-center gap-3">
                     <div
                       className={`w-2 h-2 rounded-full ${
-                        selectedSettlement.status === "completed" ? "bg-success" : "bg-muted"
+                        selectedSettlement.status === "completed"
+                          ? "bg-success"
+                          : "bg-muted"
                       }`}
                     />
                     <div>
-                      <p className="text-sm font-medium text-foreground">Settlement Due</p>
+                      <p className="text-sm font-medium text-foreground">
+                        Settlement Due
+                      </p>
                       <p className="text-xs text-muted-foreground">
                         {selectedSettlement.settlementDate}
                       </p>
@@ -401,7 +430,9 @@ export default function Settlement() {
                     <div className="flex items-center gap-3">
                       <div className="w-2 h-2 rounded-full bg-success" />
                       <div>
-                        <p className="text-sm font-medium text-foreground">Completed</p>
+                        <p className="text-sm font-medium text-foreground">
+                          Completed
+                        </p>
                         <p className="text-xs text-muted-foreground">
                           {selectedSettlement.completedAt}
                         </p>

@@ -1,3 +1,4 @@
+import ApiClient from "@/exchange/client";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -15,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { StatusBadge, getStatusVariant } from "@/components/ui/status-badge";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { ConfirmationModal } from "@/components/ui/confirmation-modal";
@@ -50,166 +52,6 @@ interface Entity {
   licenses: EntityLicense[];
 }
 
-// Mock data for entities
-const mockEntities: Entity[] = [
-  {
-    id: "E001",
-    companyName: "Meridian Capital Group",
-    companyId: "CMP-001",
-    email: "legal@meridian.ng",
-    phone: "+234 1 234 5678",
-    jurisdiction: "Nigeria",
-    registrationDate: "2024-01-15",
-    licenses: [
-      {
-        id: "L001",
-        licenseType: "broker",
-        status: "approved",
-        submittedDate: "2024-01-10",
-        reviewedDate: "2024-01-20",
-        kycDocuments: [
-          {
-            id: "KYC001",
-            name: "Certificate of Incorporation",
-            type: "pdf",
-            url: "https://example.com/docs/cert.pdf",
-            status: "approved",
-            uploadedAt: "2024-01-10",
-          },
-          {
-            id: "KYC002",
-            name: "Director ID",
-            type: "image",
-            url: "https://images.unsplash.com/photo-1633332755192-727a05c4013d?w=400",
-            status: "approved",
-            uploadedAt: "2024-01-10",
-          },
-        ],
-      },
-      {
-        id: "L002",
-        licenseType: "dealer",
-        status: "pending",
-        submittedDate: "2025-01-15",
-        kycDocuments: [
-          {
-            id: "KYC003",
-            name: "Dealer Application Form",
-            type: "pdf",
-            url: "https://example.com/docs/dealer-app.pdf",
-            status: "pending",
-            uploadedAt: "2025-01-15",
-          },
-          {
-            id: "KYC004",
-            name: "Business License",
-            type: "image",
-            url: "https://images.unsplash.com/photo-1554224155-6726b3ff858f?w=400",
-            status: "pending",
-            uploadedAt: "2025-01-15",
-          },
-        ],
-      },
-    ],
-  },
-  {
-    id: "E002",
-    companyName: "Atlas Financial Holdings",
-    companyId: "CMP-002",
-    email: "compliance@atlas.za",
-    phone: "+27 11 987 6543",
-    jurisdiction: "South Africa",
-    registrationDate: "2023-06-20",
-    licenses: [
-      {
-        id: "L003",
-        licenseType: "issuing_house",
-        status: "approved",
-        submittedDate: "2023-06-15",
-        reviewedDate: "2023-07-01",
-        kycDocuments: [
-          {
-            id: "KYC005",
-            name: "Company Registration",
-            type: "pdf",
-            url: "https://example.com/docs/company-reg.pdf",
-            status: "approved",
-            uploadedAt: "2023-06-15",
-          },
-        ],
-      },
-      {
-        id: "L004",
-        licenseType: "broker",
-        status: "pending",
-        submittedDate: "2025-01-20",
-        kycDocuments: [
-          {
-            id: "KYC006",
-            name: "Broker License Application",
-            type: "pdf",
-            url: "https://example.com/docs/broker-app.pdf",
-            status: "pending",
-            uploadedAt: "2025-01-20",
-          },
-          {
-            id: "KYC007",
-            name: "Financial Statements",
-            type: "pdf",
-            url: "https://example.com/docs/financials.pdf",
-            status: "pending",
-            uploadedAt: "2025-01-20",
-          },
-        ],
-      },
-      {
-        id: "L005",
-        licenseType: "market_maker",
-        status: "rejected",
-        submittedDate: "2024-11-01",
-        reviewedDate: "2024-11-15",
-        kycDocuments: [
-          {
-            id: "KYC008",
-            name: "Market Maker Application",
-            type: "pdf",
-            url: "https://example.com/docs/mm-app.pdf",
-            status: "rejected",
-            uploadedAt: "2024-11-01",
-          },
-        ],
-      },
-    ],
-  },
-  {
-    id: "E003",
-    companyName: "Nile Trading Corp",
-    companyId: "CMP-003",
-    email: "admin@niletrading.eg",
-    phone: "+20 2 345 6789",
-    jurisdiction: "Egypt",
-    registrationDate: "2024-03-01",
-    licenses: [
-      {
-        id: "L006",
-        licenseType: "dealer",
-        status: "pending",
-        submittedDate: "2025-01-25",
-        kycDocuments: [
-          {
-            id: "KYC009",
-            name: "Trade License",
-            type: "image",
-            url: "https://images.unsplash.com/photo-1450101499163-c8848c66ca85?w=400",
-            status: "pending",
-            uploadedAt: "2025-01-25",
-          },
-        ],
-      },
-    ],
-  },
-];
-
 const getLicenseTypeLabel = (type: string) => {
   const labels: Record<string, string> = {
     broker: "Broker",
@@ -243,29 +85,32 @@ export default function AllEntitiesPage() {
   const [showImagePreview, setShowImagePreview] = useState(false);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
+  const [statusFilter, setStatusFilter] = useState<
+    "all" | "approved" | "pending" | "rejected"
+  >("all");
+
   // Approval modals
   const [showApproveModal, setShowApproveModal] = useState(false);
-  const [docToApprove, setDocToApprove] = useState<KycDocument | null>(null);
+  // const [docToApprove, setDocToApprove] = useState<KycDocument | null>(null);
+  const [licenseToApprove, setLicenseToApprove] = useState<EntityLicense | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
 
   useEffect(() => {
     const fetchData = async () => {
       setIsLoading(true);
-      // Simulate API call
-      await new Promise((resolve) => setTimeout(resolve, 500));
-      setEntities(mockEntities);
-      setIsLoading(false);
+      try {
+        const res = await new ApiClient("broker").get("/admin/entities");
+        setEntities(res.data.entities);
+        // setEntities(mockEntities);
+      } catch (err) {
+        console.error(err);
+      } finally {
+        setIsLoading(false);
+      }
     };
 
     fetchData();
   }, []);
-
-  const filteredEntities = entities.filter(
-    (entity) =>
-      entity.companyName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      entity.companyId.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      entity.email.toLowerCase().includes(searchQuery.toLowerCase()),
-  );
 
   // Stats
   const totalLicenses = entities.reduce((acc, e) => acc + e.licenses.length, 0);
@@ -288,6 +133,20 @@ export default function AllEntitiesPage() {
     setIsDrawerOpen(false);
   };
 
+  const filteredEntities = entities.filter((entity) => {
+    const matchesSearch =
+      entity.companyName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      entity.companyId.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      entity.email.toLowerCase().includes(searchQuery.toLowerCase());
+
+    const matchesStatus =
+      statusFilter === "all"
+        ? true
+        : entity.licenses.some((l) => l.status === statusFilter);
+
+    return matchesSearch && matchesStatus;
+  });
+
   const handleDocumentClick = (doc: KycDocument) => {
     if (doc.type === "image") {
       setSelectedDoc(doc);
@@ -298,29 +157,52 @@ export default function AllEntitiesPage() {
     }
   };
 
-  const handleApproveDoc = async () => {
-    if (!docToApprove) return;
+  const handleApproveLicense = async () => {
+    if (!licenseToApprove) return;
+
     setIsProcessing(true);
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-    // Update local state
+
+    await new ApiClient("broker").post(`/admin/licenses/${licenseToApprove.id}/approve`);
+
     setEntities((prev) =>
       prev.map((entity) => ({
         ...entity,
-        licenses: entity.licenses.map((license) => ({
-          ...license,
-          kycDocuments: license.kycDocuments.map((doc) =>
-            doc.id === docToApprove.id
-              ? { ...doc, status: "approved" as const }
-              : doc,
-          ),
-        })),
-      })),
+        licenses: entity.licenses.map((l) =>
+          l.id === licenseToApprove.id
+            ? { ...l, status: "approved" }
+            : l
+        ),
+      }))
     );
+
     setIsProcessing(false);
     setShowApproveModal(false);
-    setDocToApprove(null);
+    setLicenseToApprove(null);
   };
+
+  // const handleApproveDoc = async () => {
+  //   if (!docToApprove) return;
+  //   setIsProcessing(true);
+  //   // Simulate API call
+  //   await new Promise((resolve) => setTimeout(resolve, 1000));
+  //   // Update local state
+  //   setEntities((prev) =>
+  //     prev.map((entity) => ({
+  //       ...entity,
+  //       licenses: entity.licenses.map((license) => ({
+  //         ...license,
+  //         kycDocuments: license.kycDocuments.map((doc) =>
+  //           doc.id === docToApprove.id
+  //             ? { ...doc, status: "approved" as const }
+  //             : doc,
+  //         ),
+  //       })),
+  //     })),
+  //   );
+  //   setIsProcessing(false);
+  //   setShowApproveModal(false);
+  //   setDocToApprove(null);
+  // };
 
   if (isLoading) {
     return (
@@ -434,10 +316,42 @@ export default function AllEntitiesPage() {
             className="w-full pl-10 pr-4 py-2.5 bg-background border border-input rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-ring transition-all"
           />
         </div>
-        <button className="flex items-center gap-2 px-4 py-2.5 border border-input rounded-lg text-sm font-medium hover:bg-muted transition-colors">
-          <Filter size={16} />
-          Filters
-        </button>
+        {/* Filters */}
+        <div className="flex gap-2 flex-wrap">
+          <Button
+            variant={statusFilter === "all" ? "default" : "outline"}
+            size="sm"
+            onClick={() => setStatusFilter("all")}
+          >
+            <Filter size={16} />
+            All
+          </Button>
+
+          <Button
+            variant={statusFilter === "approved" ? "default" : "outline"}
+            size="sm"
+            onClick={() => setStatusFilter("approved")}
+          >
+            <CheckCircle size={16} />
+            Approved
+          </Button>
+          <Button
+            variant={statusFilter === "pending" ? "default" : "outline"}
+            size="sm"
+            onClick={() => setStatusFilter("pending")}
+          >
+            <Clock size={16} />
+            Pending
+          </Button>
+          <Button
+            variant={statusFilter === "rejected" ? "default" : "outline"}
+            size="sm"
+            onClick={() => setStatusFilter("rejected")}
+          >
+            <XCircle size={16} />
+            Rejected
+          </Button>
+        </div>
       </div>
 
       {/* Entities Grid */}
@@ -447,6 +361,7 @@ export default function AllEntitiesPage() {
             Entities ({filteredEntities.length})
           </CardTitle>
         </CardHeader>
+
         <CardContent>
           {filteredEntities.length === 0 ? (
             <div className="text-center py-12">
@@ -473,8 +388,10 @@ export default function AllEntitiesPage() {
                         <h3 className="font-semibold text-foreground">
                           {entity.companyName}
                         </h3>
+
                         <p className="text-sm text-muted-foreground">
-                          {entity.companyId} • {entity.jurisdiction}
+                          {/* {entity.companyId} •  */}
+                          {entity.jurisdiction}
                         </p>
                       </div>
                     </div>
@@ -486,13 +403,12 @@ export default function AllEntitiesPage() {
                     {entity.licenses.map((license) => (
                       <div
                         key={license.id}
-                        className={`flex items-center gap-1.5 px-2 py-1 rounded-full text-xs font-medium border ${
-                          license.status === "approved"
-                            ? "bg-success/10 text-success border-success/20"
-                            : license.status === "rejected"
-                              ? "bg-destructive/10 text-destructive border-destructive/20"
-                              : "bg-warning/10 text-warning border-warning/20"
-                        }`}
+                        className={`flex items-center gap-1.5 px-2 py-1 rounded-full text-xs font-medium border ${license.status === "approved"
+                          ? "bg-success/10 text-success border-success/20"
+                          : license.status === "rejected"
+                            ? "bg-destructive/10 text-destructive border-destructive/20"
+                            : "bg-warning/10 text-warning border-warning/20"
+                          }`}
                       >
                         {getStatusIcon(license.status)}
                         {getLicenseTypeLabel(license.licenseType)}
@@ -511,11 +427,11 @@ export default function AllEntitiesPage() {
         isOpen={isDrawerOpen}
         onClose={handleCloseDrawer}
         title={selectedEntity?.companyName || "Entity Details"}
-        subtitle={selectedEntity?.companyId}
+        // subtitle={selectedEntity?.companyId}
         width="xl"
       >
         {selectedEntity && (
-          <div className="p-6 space-y-6">
+          <div className="p-0 space-y-6">
             {/* Company Info */}
             <div className="space-y-3">
               <h3 className="font-medium text-foreground">
@@ -567,7 +483,7 @@ export default function AllEntitiesPage() {
                       value={license.id}
                       className="text-xs"
                     >
-                      {getLicenseTypeLabel(license.licenseType)}
+                      {getLicenseTypeLabel(license.licenseType).charAt(0).toUpperCase() + getLicenseTypeLabel(license.licenseType).replace('_', ' ').slice(1).toLowerCase()}
                     </TabsTrigger>
                   ))}
                 </TabsList>
@@ -615,53 +531,91 @@ export default function AllEntitiesPage() {
                         <h4 className="text-sm font-medium text-foreground">
                           KYC Documents
                         </h4>
-                        {license.kycDocuments.map((doc) => (
-                          <div
-                            key={doc.id}
-                            className="flex items-center justify-between p-3 bg-muted/50 rounded-lg"
-                          >
-                            <div className="flex items-center gap-2">
-                              {doc.type === "image" ? (
-                                <ImageIcon size={16} className="text-primary" />
-                              ) : (
-                                <FileText size={16} className="text-primary" />
-                              )}
-                              <div>
-                                <p className="text-sm font-medium">
-                                  {doc.name}
-                                </p>
-                                <p className="text-xs text-muted-foreground">
-                                  {doc.type.toUpperCase()} • {doc.uploadedAt}
-                                </p>
+                        {license.kycDocuments.flatMap((doc) => {
+                          const files = JSON.parse(doc.url);
+
+                          return files.map((file: any, idx: number) => (
+                            <div
+                              key={`${doc.id}-${idx}`}
+                              className="flex items-center justify-between p-3 bg-muted/50 rounded-lg"
+                            >
+                              <div className="flex items-center gap-2">
+                                {file.fileUrls[0]?.match(/\.(jpg|jpeg|png|webp|gif)$/i) ? (
+                                  <ImageIcon size={16} className="text-primary" />
+                                ) : (
+                                  <FileText size={16} className="text-primary" />
+                                )}
+
+                                <div>
+                                  <p className="text-sm font-medium">
+                                    {file.name}
+                                  </p>
+                                  <p className="text-xs text-muted-foreground">
+                                    {doc.type.toUpperCase()} • {doc.uploadedAt}
+                                  </p>
+                                </div>
+                              </div>
+
+                              <div className="flex items-center gap-2">
+                                <StatusBadge variant={getStatusVariant(doc.status)}>
+                                  {doc.status.charAt(0).toUpperCase() + doc.status.slice(1).toLowerCase()}
+                                </StatusBadge>
+
+                                <button
+                                  onClick={() =>
+                                    handleDocumentClick({
+                                      ...doc,
+                                      url: file.fileUrls[0],
+                                    })
+                                  }
+
+                                  className="p-1.5 hover:bg-muted rounded-lg transition-colors"
+                                  title="View document"
+                                >
+                                  <ExternalLink size={14} />
+                                </button>
+
+                                {/* {doc.status === "pending" && (
+                                  <button
+                                    onClick={() => {
+                                      setDocToApprove(doc);
+                                      setShowApproveModal(true);
+                                    }}
+                                    className="px-2 py-1 bg-success text-success-foreground text-xs rounded-md hover:bg-success/90 transition-colors"
+                                  >
+                                    Approve
+                                  </button>
+                                )} */}
                               </div>
                             </div>
-                            <div className="flex items-center gap-2">
-                              <StatusBadge
-                                variant={getStatusVariant(doc.status)}
-                              >
-                                {doc.status}
-                              </StatusBadge>
-                              <button
-                                onClick={() => handleDocumentClick(doc)}
-                                className="p-1.5 hover:bg-muted rounded-lg transition-colors"
-                                title="View document"
-                              >
-                                <ExternalLink size={14} />
-                              </button>
-                              {doc.status === "pending" && (
-                                <button
-                                  onClick={() => {
-                                    setDocToApprove(doc);
-                                    setShowApproveModal(true);
-                                  }}
-                                  className="px-2 py-1 bg-success text-success-foreground text-xs rounded-md hover:bg-success/90 transition-colors"
-                                >
-                                  Approve
-                                </button>
-                              )}
-                            </div>
+                          ));
+                        })}
+
+                        {/* {license.status === "pending" && (
+                          <div className="flex justify-end gap-2 pt-2">
+                            <Button
+                              size="sm"
+                              variant="destructive"
+                              onClick={() => {
+                                setLicenseToApprove(license);
+                                // setShowRejectModal(true);
+                              }}
+                            >
+                              Reject
+                            </Button>
+
+                            <Button
+                              size="sm"
+                              onClick={() => {
+                                setLicenseToApprove(license);
+                                setShowApproveModal(true);
+                              }}
+                            >
+                              Approve
+                            </Button>
                           </div>
-                        ))}
+                        )} */}
+
                       </div>
                     </div>
                   </TabsContent>
@@ -702,12 +656,14 @@ export default function AllEntitiesPage() {
         isOpen={showApproveModal}
         onClose={() => {
           setShowApproveModal(false);
-          setDocToApprove(null);
+          setLicenseToApprove(null);
         }}
-        onConfirm={handleApproveDoc}
-        title="Approve KYC Document"
-        message={`Are you sure you want to approve "${docToApprove?.name}"? This action cannot be undone.`}
-        confirmText="Approve Document"
+        onConfirm={handleApproveLicense}
+        title="Approve License"
+        message={`Are you sure you want to approve the ${getLicenseTypeLabel(
+          licenseToApprove?.licenseType || ""
+        )} license? This action cannot be undone.`}
+        confirmText="Approve License"
         isLoading={isProcessing}
         type="approve"
       />
