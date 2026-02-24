@@ -1,163 +1,210 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
+  ChevronLeft,
+  ChevronRight,
   Coins,
-  Search,
-  Filter,
-  Plus,
-  TrendingUp,
-  TrendingDown,
-  MoreHorizontal,
-  Eye,
   Edit,
+  Eye,
+  Filter,
+  MoreHorizontal,
+  Plus,
+  Search,
   Trash2,
+  TrendingDown,
+  TrendingUp,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { SideDrawer } from "@/components/ui/side-drawer";
+import { ShimmerPage } from "@/components/ui/shimmer";
+import { useAssetRegistry } from "@/features/assetRegistry/model/useAssetRegistry";
+import type { AssetRegistryItem } from "@/features/assetRegistry/lib/assetRegistry.types";
 
-const mockAssets = [
-  {
-    id: "AST001",
-    name: "Dangote Cement",
-    symbol: "DANGCEM",
-    type: "Equity",
-    sector: "Industrial",
-    marketCap: "$12.5B",
-    price: "$42.50",
-    change: 2.34,
-    status: "active",
-    listedDate: "2015-03-15",
-    tradingVolume: "$2.3M",
-    issuer: "Dangote Industries",
-  },
-  {
-    id: "AST002",
-    name: "MTN Nigeria",
-    symbol: "MTNN",
-    type: "Equity",
-    sector: "Telecommunications",
-    marketCap: "$8.2B",
-    price: "$185.00",
-    change: -1.25,
-    status: "active",
-    listedDate: "2019-05-16",
-    tradingVolume: "$5.1M",
-    issuer: "MTN Group",
-  },
-  {
-    id: "AST003",
-    name: "Zenith Bank",
-    symbol: "ZENITH",
-    type: "Equity",
-    sector: "Financial Services",
-    marketCap: "$3.8B",
-    price: "$28.75",
-    change: 0.85,
-    status: "active",
-    listedDate: "2004-06-21",
-    tradingVolume: "$1.8M",
-    issuer: "Zenith Bank Plc",
-  },
-  {
-    id: "AST004",
-    name: "Safaricom",
-    symbol: "SCOM",
-    type: "Equity",
-    sector: "Telecommunications",
-    marketCap: "$6.2B",
-    price: "$32.10",
-    change: 1.12,
-    status: "pending",
-    listedDate: "2008-06-09",
-    tradingVolume: "$890K",
-    issuer: "Safaricom PLC",
-  },
-  {
-    id: "AST005",
-    name: "Nigerian Breweries",
-    symbol: "NB",
-    type: "Equity",
-    sector: "Consumer Goods",
-    marketCap: "$2.1B",
-    price: "$56.25",
-    change: -0.45,
-    status: "active",
-    listedDate: "1973-01-02",
-    tradingVolume: "$650K",
-    issuer: "Nigerian Breweries Plc",
-  },
-  {
-    id: "AST006",
-    name: "Access Bank",
-    symbol: "ACCESS",
-    type: "Equity",
-    sector: "Financial Services",
-    marketCap: "$2.9B",
-    price: "$15.80",
-    change: 3.21,
-    status: "active",
-    listedDate: "1998-11-18",
-    tradingVolume: "$1.2M",
-    issuer: "Access Holdings",
-  },
-  {
-    id: "AST007",
-    name: "FGN Bond 2030",
-    symbol: "FGN2030",
-    type: "Bond",
-    sector: "Government",
-    marketCap: "$5.0B",
-    price: "$98.50",
-    change: 0.15,
-    status: "active",
-    listedDate: "2020-01-15",
-    tradingVolume: "$15M",
-    issuer: "Federal Government",
-  },
-  {
-    id: "AST008",
-    name: "Seplat Energy",
-    symbol: "SEPLAT",
-    type: "Equity",
-    sector: "Energy",
-    marketCap: "$1.8B",
-    price: "$1,250.00",
-    change: -2.1,
-    status: "suspended",
-    listedDate: "2014-04-14",
-    tradingVolume: "$0",
-    issuer: "Seplat Energy Plc",
-  },
-];
+type BadgeVariant = "success" | "warning" | "destructive";
+
+const isMissing = (value: unknown): boolean => {
+  if (value === null || value === undefined) {
+    return true;
+  }
+
+  if (typeof value === "string") {
+    return value.trim().length === 0;
+  }
+
+  return false;
+};
+
+const formatStatus = (status: string): string => status.toUpperCase();
+
+const getStatusVariant = (status: string): BadgeVariant | null => {
+  const normalized = status.toLowerCase();
+
+  if (normalized === "active") {
+    return "success";
+  }
+
+  if (normalized === "pending" || normalized === "draft") {
+    return "warning";
+  }
+
+  if (normalized === "suspended") {
+    return "destructive";
+  }
+
+  return null;
+};
+
+const numberFormatter = new Intl.NumberFormat("en-US", {
+  maximumFractionDigits: 2,
+});
+
+const compactFormatter = new Intl.NumberFormat("en-US", {
+  notation: "compact",
+  maximumFractionDigits: 2,
+});
+
+const formatCurrency = (value: number): string => {
+  return `$${numberFormatter.format(value)}`;
+};
+
+const formatCompactCurrency = (value: number): string => {
+  return `$${compactFormatter.format(value)}`;
+};
+
+const formatChange = (value: number): string => {
+  const sign = value > 0 ? "+" : "";
+  return `${sign}${numberFormatter.format(value)}%`;
+};
+
+const formatDate = (value: string): string => {
+  return new Date(value).toLocaleDateString();
+};
+
+const MissingValue = ({ className = "h-4 w-20" }: { className?: string }) => (
+  <span
+    className={`inline-block animate-pulse bg-gradient-to-r from-muted via-muted/50 to-muted bg-[length:200%_100%] rounded ${className}`}
+  />
+);
+
+const StatusValue = ({ status }: { status: string | null }) => {
+  if (isMissing(status)) {
+    return <MissingValue className="h-6 w-20 rounded-full" />;
+  }
+
+  const safeStatus = status as string;
+  const label = formatStatus(safeStatus);
+  const variant = getStatusVariant(safeStatus);
+
+  if (!variant) {
+    return <span className="text-sm font-medium text-muted-foreground">{label}</span>;
+  }
+
+  return (
+    <StatusBadge variant={variant} dot>
+      {label}
+    </StatusBadge>
+  );
+};
+
+const renderChangeValue = (value: number | null | undefined) => {
+  if (value === null || value === undefined) {
+    return <MissingValue className="h-4 w-14" />;
+  }
+
+  return (
+    <span
+      className={`flex items-center gap-1 text-sm font-medium ${value >= 0 ? "text-success" : "text-destructive"}`}
+    >
+      {value >= 0 ? <TrendingUp size={14} /> : <TrendingDown size={14} />}
+      {formatChange(value)}
+    </span>
+  );
+};
 
 export default function AssetRegistryPage() {
-  const [selectedAsset, setSelectedAsset] = useState<
-    (typeof mockAssets)[0] | null
-  >(null);
+  const {
+    items,
+    isLoading,
+    error,
+    page,
+    total,
+    totalPages,
+    nextPage,
+    prevPage,
+  } = useAssetRegistry();
+
+  const [selectedAsset, setSelectedAsset] = useState<AssetRegistryItem | null>(
+    null,
+  );
   const [searchTerm, setSearchTerm] = useState("");
   const [filterType, setFilterType] = useState<string>("all");
 
-  const filteredAssets = mockAssets.filter((asset) => {
-    const matchesSearch =
-      asset.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      asset.symbol.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesType =
-      filterType === "all" ||
-      asset.type.toLowerCase() === filterType.toLowerCase();
-    return matchesSearch && matchesType;
-  });
+  const availableTypes = useMemo(() => {
+    const types = new Set<string>();
 
-  const stats = {
-    total: mockAssets.length,
-    active: mockAssets.filter((a) => a.status === "active").length,
-    pending: mockAssets.filter((a) => a.status === "pending").length,
-    suspended: mockAssets.filter((a) => a.status === "suspended").length,
-  };
+    for (const item of items) {
+      const securityType = item.market_data?.security_type;
+      if (!isMissing(securityType)) {
+        types.add((securityType as string).toLowerCase());
+      }
+    }
+
+    return Array.from(types);
+  }, [items]);
+
+  const filteredAssets = useMemo(() => {
+    return items.filter((asset) => {
+      const name = (asset.name ?? "").toLowerCase();
+      const symbol = (asset.symbol ?? "").toLowerCase();
+      const matchesSearch =
+        name.includes(searchTerm.toLowerCase()) ||
+        symbol.includes(searchTerm.toLowerCase());
+
+      const securityType = (asset.market_data?.security_type ?? "").toLowerCase();
+      const matchesType = filterType === "all" || securityType === filterType;
+
+      return matchesSearch && matchesType;
+    });
+  }, [items, searchTerm, filterType]);
+
+  const stats = useMemo(() => {
+    const active = items.filter((item) => item.status?.toLowerCase() === "active")
+      .length;
+    const pending = items.filter((item) => {
+      const status = item.status?.toLowerCase();
+      return status === "pending" || status === "draft";
+    }).length;
+    const suspended = items.filter(
+      (item) => item.status?.toLowerCase() === "suspended",
+    ).length;
+
+    return {
+      total,
+      active,
+      pending,
+      suspended,
+    };
+  }, [items, total]);
+
+  useEffect(() => {
+    if (!selectedAsset) {
+      return;
+    }
+
+    const exists = items.some((item) => item.security_id === selectedAsset.security_id);
+
+    if (!exists) {
+      setSelectedAsset(null);
+    }
+  }, [items, selectedAsset]);
+
+  if (isLoading && items.length === 0) {
+    return <ShimmerPage />;
+  }
 
   return (
     <div className="p-6 lg:p-8 space-y-6 max-w-[1600px] mx-auto">
-      {/* Header */}
       <div className="space-y-4">
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <Link to="/" className="hover:text-foreground transition-colors">
@@ -186,30 +233,29 @@ export default function AssetRegistryPage() {
         </div>
       </div>
 
-      {/* Stats */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <Card className="hover-lift">
           <CardContent className="p-4">
             <p className="text-sm text-muted-foreground">Total Assets</p>
             <p className="text-2xl font-semibold text-foreground mt-1">
-              {stats.total}
+              {stats.total === null ? (
+                <MissingValue className="h-8 w-20" />
+              ) : (
+                stats.total
+              )}
             </p>
           </CardContent>
         </Card>
         <Card className="hover-lift">
           <CardContent className="p-4">
             <p className="text-sm text-muted-foreground">Active</p>
-            <p className="text-2xl font-semibold text-success mt-1">
-              {stats.active}
-            </p>
+            <p className="text-2xl font-semibold text-success mt-1">{stats.active}</p>
           </CardContent>
         </Card>
         <Card className="hover-lift">
           <CardContent className="p-4">
             <p className="text-sm text-muted-foreground">Pending</p>
-            <p className="text-2xl font-semibold text-warning mt-1">
-              {stats.pending}
-            </p>
+            <p className="text-2xl font-semibold text-warning mt-1">{stats.pending}</p>
           </CardContent>
         </Card>
         <Card className="hover-lift">
@@ -222,7 +268,6 @@ export default function AssetRegistryPage() {
         </Card>
       </div>
 
-      {/* Search & Filters */}
       <div className="flex flex-col sm:flex-row gap-3">
         <div className="relative flex-1 max-w-md">
           <Search
@@ -237,27 +282,37 @@ export default function AssetRegistryPage() {
             className="w-full pl-10 pr-4 py-2.5 bg-background border border-input rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-ring transition-all"
           />
         </div>
+
         <select
           value={filterType}
           onChange={(e) => setFilterType(e.target.value)}
           className="px-4 py-2.5 border border-input rounded-lg text-sm bg-background focus:outline-none focus:ring-2 focus:ring-ring"
         >
           <option value="all">All Types</option>
-          <option value="equity">Equity</option>
-          <option value="bond">Bond</option>
+          {availableTypes.map((type) => (
+            <option key={type} value={type}>
+              {type.charAt(0).toUpperCase() + type.slice(1)}
+            </option>
+          ))}
         </select>
+
         <button className="flex items-center gap-2 px-4 py-2.5 border border-input rounded-lg text-sm font-medium hover:bg-muted transition-colors">
           <Filter size={16} />
           More Filters
         </button>
       </div>
 
-      {/* Table */}
+      {error && (
+        <div className="rounded-lg border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+          {error}
+        </div>
+      )}
+
       <Card>
         <CardHeader>
           <CardTitle>Registered Assets</CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-4">
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
@@ -292,85 +347,155 @@ export default function AssetRegistryPage() {
                 </tr>
               </thead>
               <tbody>
-                {filteredAssets.map((asset) => (
-                  <tr
-                    key={asset.id}
-                    className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors cursor-pointer"
-                    onClick={() => setSelectedAsset(asset)}
-                  >
-                    <td className="py-4 px-4 font-medium text-foreground">
-                      {asset.name}
-                    </td>
-                    <td className="py-4 px-4 text-sm font-mono text-muted-foreground">
-                      {asset.symbol}
-                    </td>
-                    <td className="py-4 px-4 text-sm text-muted-foreground">
-                      {asset.type}
-                    </td>
-                    <td className="py-4 px-4 text-sm text-muted-foreground">
-                      {asset.sector}
-                    </td>
-                    <td className="py-4 px-4 text-sm font-medium text-foreground">
-                      {asset.price}
-                    </td>
-                    <td className="py-4 px-4">
-                      <span
-                        className={`flex items-center gap-1 text-sm font-medium ${asset.change >= 0 ? "text-success" : "text-destructive"}`}
+                {isLoading
+                  ? Array.from({ length: 8 }).map((_, idx) => (
+                      <tr key={`loading-${idx}`} className="border-b border-border">
+                        <td className="py-4 px-4">
+                          <MissingValue className="h-4 w-40" />
+                        </td>
+                        <td className="py-4 px-4">
+                          <MissingValue className="h-4 w-20" />
+                        </td>
+                        <td className="py-4 px-4">
+                          <MissingValue className="h-4 w-16" />
+                        </td>
+                        <td className="py-4 px-4">
+                          <MissingValue className="h-4 w-24" />
+                        </td>
+                        <td className="py-4 px-4">
+                          <MissingValue className="h-4 w-16" />
+                        </td>
+                        <td className="py-4 px-4">
+                          <MissingValue className="h-4 w-14" />
+                        </td>
+                        <td className="py-4 px-4">
+                          <MissingValue className="h-4 w-20" />
+                        </td>
+                        <td className="py-4 px-4">
+                          <MissingValue className="h-6 w-20 rounded-full" />
+                        </td>
+                        <td className="py-4 px-4">
+                          <MissingValue className="h-8 w-8 rounded-lg" />
+                        </td>
+                      </tr>
+                    ))
+                  : filteredAssets.map((asset) => (
+                      <tr
+                        key={asset.security_id}
+                        className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors cursor-pointer"
+                        onClick={() => setSelectedAsset(asset)}
                       >
-                        {asset.change >= 0 ? (
-                          <TrendingUp size={14} />
-                        ) : (
-                          <TrendingDown size={14} />
-                        )}
-                        {asset.change >= 0 ? "+" : ""}
-                        {asset.change}%
-                      </span>
-                    </td>
-                    <td className="py-4 px-4 text-sm text-muted-foreground">
-                      {asset.marketCap}
-                    </td>
-                    <td className="py-4 px-4">
-                      <StatusBadge
-                        variant={
-                          asset.status === "active"
-                            ? "success"
-                            : asset.status === "pending"
-                              ? "warning"
-                              : "destructive"
-                        }
-                        dot
-                      >
-                        {asset.status}
-                      </StatusBadge>
-                    </td>
-                    <td className="py-4 px-4">
-                      <button
-                        className="p-2 hover:bg-muted rounded-lg transition-colors"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setSelectedAsset(asset);
-                        }}
-                      >
-                        <MoreHorizontal
-                          size={16}
-                          className="text-muted-foreground"
-                        />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
+                        <td className="py-4 px-4 font-medium text-foreground">
+                          {isMissing(asset.name) ? (
+                            <MissingValue className="h-4 w-40" />
+                          ) : (
+                            asset.name
+                          )}
+                        </td>
+                        <td className="py-4 px-4 text-sm font-mono text-muted-foreground">
+                          {isMissing(asset.symbol) ? (
+                            <MissingValue className="h-4 w-20" />
+                          ) : (
+                            asset.symbol
+                          )}
+                        </td>
+                        <td className="py-4 px-4 text-sm text-muted-foreground">
+                          {isMissing(asset.market_data?.security_type) ? (
+                            <MissingValue className="h-4 w-16" />
+                          ) : (
+                            asset.market_data?.security_type
+                          )}
+                        </td>
+                        <td className="py-4 px-4 text-sm text-muted-foreground">
+                          {isMissing(asset.sector) ? (
+                            <MissingValue className="h-4 w-24" />
+                          ) : (
+                            asset.sector
+                          )}
+                        </td>
+                        <td className="py-4 px-4 text-sm font-medium text-foreground">
+                          {asset.market_data?.last_price === null ||
+                          asset.market_data?.last_price === undefined ? (
+                            <MissingValue className="h-4 w-16" />
+                          ) : (
+                            formatCurrency(asset.market_data.last_price)
+                          )}
+                        </td>
+                        <td className="py-4 px-4">
+                          {renderChangeValue(asset.market_data?.price_change_24h)}
+                        </td>
+                        <td className="py-4 px-4 text-sm text-muted-foreground">
+                          {asset.market_data?.market_cap === null ||
+                          asset.market_data?.market_cap === undefined ? (
+                            <MissingValue className="h-4 w-20" />
+                          ) : (
+                            formatCompactCurrency(asset.market_data.market_cap)
+                          )}
+                        </td>
+                        <td className="py-4 px-4">
+                          <StatusValue status={asset.status} />
+                        </td>
+                        <td className="py-4 px-4">
+                          <button
+                            className="p-2 hover:bg-muted rounded-lg transition-colors"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSelectedAsset(asset);
+                            }}
+                          >
+                            <MoreHorizontal
+                              size={16}
+                              className="text-muted-foreground"
+                            />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
               </tbody>
             </table>
+          </div>
+
+          {!isLoading && filteredAssets.length === 0 && (
+            <div className="py-8 text-center text-sm text-muted-foreground">
+              No assets found for the current filters.
+            </div>
+          )}
+
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-2">
+            <p className="text-sm text-muted-foreground">
+              Page {page} of {totalPages}
+              {total !== null && ` • ${total} total assets`}
+            </p>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => void prevPage()}
+                disabled={page <= 1 || isLoading}
+                className="inline-flex items-center gap-1 px-3 py-2 rounded-lg border border-input text-sm disabled:opacity-50 disabled:cursor-not-allowed hover:bg-muted transition-colors"
+              >
+                <ChevronLeft size={14} />
+                Previous
+              </button>
+              <button
+                type="button"
+                onClick={() => void nextPage()}
+                disabled={page >= totalPages || isLoading}
+                className="inline-flex items-center gap-1 px-3 py-2 rounded-lg border border-input text-sm disabled:opacity-50 disabled:cursor-not-allowed hover:bg-muted transition-colors"
+              >
+                Next
+                <ChevronRight size={14} />
+              </button>
+            </div>
           </div>
         </CardContent>
       </Card>
 
-      {/* Side Drawer */}
       <SideDrawer
         isOpen={!!selectedAsset}
         onClose={() => setSelectedAsset(null)}
         title="Asset Details"
-        subtitle={selectedAsset?.symbol}
+        subtitle={selectedAsset?.symbol || undefined}
       >
         {selectedAsset && (
           <div className="space-y-6">
@@ -380,10 +505,24 @@ export default function AssetRegistryPage() {
               </div>
               <div>
                 <h3 className="text-xl font-semibold text-foreground">
-                  {selectedAsset.name}
+                  {isMissing(selectedAsset.name) ? (
+                    <MissingValue className="h-6 w-48" />
+                  ) : (
+                    selectedAsset.name
+                  )}
                 </h3>
                 <p className="text-muted-foreground">
-                  {selectedAsset.symbol} • {selectedAsset.type}
+                  {isMissing(selectedAsset.symbol) ? (
+                    <MissingValue className="h-4 w-24" />
+                  ) : (
+                    selectedAsset.symbol
+                  )}
+                  {!isMissing(selectedAsset.symbol) && " • "}
+                  {isMissing(selectedAsset.market_data?.security_type) ? (
+                    <MissingValue className="h-4 w-14 inline-block align-middle" />
+                  ) : (
+                    selectedAsset.market_data?.security_type
+                  )}
                 </p>
               </div>
             </div>
@@ -401,28 +540,40 @@ export default function AssetRegistryPage() {
               <div className="p-4 bg-muted/50 rounded-lg">
                 <p className="text-sm text-muted-foreground">Current Price</p>
                 <p className="text-lg font-semibold text-foreground">
-                  {selectedAsset.price}
+                  {selectedAsset.market_data?.last_price === null ||
+                  selectedAsset.market_data?.last_price === undefined ? (
+                    <MissingValue className="h-6 w-20" />
+                  ) : (
+                    formatCurrency(selectedAsset.market_data.last_price)
+                  )}
                 </p>
               </div>
               <div className="p-4 bg-muted/50 rounded-lg">
                 <p className="text-sm text-muted-foreground">24h Change</p>
-                <p
-                  className={`text-lg font-semibold ${selectedAsset.change >= 0 ? "text-success" : "text-destructive"}`}
-                >
-                  {selectedAsset.change >= 0 ? "+" : ""}
-                  {selectedAsset.change}%
-                </p>
+                <div className="text-lg font-semibold">
+                  {renderChangeValue(selectedAsset.market_data?.price_change_24h)}
+                </div>
               </div>
               <div className="p-4 bg-muted/50 rounded-lg">
                 <p className="text-sm text-muted-foreground">Market Cap</p>
                 <p className="text-lg font-semibold text-foreground">
-                  {selectedAsset.marketCap}
+                  {selectedAsset.market_data?.market_cap === null ||
+                  selectedAsset.market_data?.market_cap === undefined ? (
+                    <MissingValue className="h-6 w-24" />
+                  ) : (
+                    formatCompactCurrency(selectedAsset.market_data.market_cap)
+                  )}
                 </p>
               </div>
               <div className="p-4 bg-muted/50 rounded-lg">
                 <p className="text-sm text-muted-foreground">24h Volume</p>
                 <p className="text-lg font-semibold text-foreground">
-                  {selectedAsset.tradingVolume}
+                  {selectedAsset.market_data?.volume_24h === null ||
+                  selectedAsset.market_data?.volume_24h === undefined ? (
+                    <MissingValue className="h-6 w-20" />
+                  ) : (
+                    formatCompactCurrency(selectedAsset.market_data.volume_24h)
+                  )}
                 </p>
               </div>
             </div>
@@ -431,37 +582,28 @@ export default function AssetRegistryPage() {
               <h4 className="font-medium text-foreground">Asset Information</h4>
               <div className="space-y-2">
                 <div className="flex justify-between py-2 border-b border-border">
-                  <span className="text-muted-foreground">Issuer</span>
-                  <span className="font-medium text-foreground">
-                    {selectedAsset.issuer}
-                  </span>
-                </div>
-                <div className="flex justify-between py-2 border-b border-border">
                   <span className="text-muted-foreground">Sector</span>
                   <span className="font-medium text-foreground">
-                    {selectedAsset.sector}
+                    {isMissing(selectedAsset.sector) ? (
+                      <MissingValue className="h-4 w-28" />
+                    ) : (
+                      selectedAsset.sector
+                    )}
                   </span>
                 </div>
                 <div className="flex justify-between py-2 border-b border-border">
                   <span className="text-muted-foreground">Listed Date</span>
                   <span className="font-medium text-foreground">
-                    {new Date(selectedAsset.listedDate).toLocaleDateString()}
+                    {isMissing(selectedAsset.created_at) ? (
+                      <MissingValue className="h-4 w-24" />
+                    ) : (
+                      formatDate(selectedAsset.created_at as string)
+                    )}
                   </span>
                 </div>
                 <div className="flex justify-between py-2 border-b border-border">
                   <span className="text-muted-foreground">Status</span>
-                  <StatusBadge
-                    variant={
-                      selectedAsset.status === "active"
-                        ? "success"
-                        : selectedAsset.status === "pending"
-                          ? "warning"
-                          : "destructive"
-                    }
-                    dot
-                  >
-                    {selectedAsset.status}
-                  </StatusBadge>
+                  <StatusValue status={selectedAsset.status} />
                 </div>
               </div>
             </div>
