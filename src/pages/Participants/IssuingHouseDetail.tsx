@@ -727,8 +727,8 @@ export default function IssuingHouseDetailPage() {
                                 Raised / Target
                               </p>
                               <p className="font-semibold text-foreground">
-                                ${(offer.raisedAmount / 1000000).toFixed(1)}M /
-                                ${(offer.targetAmount / 1000000).toFixed(1)}M
+                                ₦{(offer.raisedAmount / 1000000).toFixed(1)}M /
+                                ₦{(offer.targetAmount / 1000000).toFixed(1)}M
                               </p>
                             </div>
                             <div className="text-right">

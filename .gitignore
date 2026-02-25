@@ -31,7 +31,7 @@ dist-ssr
 AGENTS.md
 guides
 .kiro
-
+.yarn/*
 
 # Original files
 src/pages/AllUsers/index.Old.tsx

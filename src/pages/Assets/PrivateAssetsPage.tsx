@@ -1,6 +1,8 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
+  ChevronLeft,
+  ChevronRight,
   Lock,
   Search,
   Filter,
@@ -12,106 +14,187 @@ import {
   Eye,
   FileText,
 } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { SideDrawer } from "@/components/ui/side-drawer";
+import { Shimmer, ShimmerPage } from "@/components/ui/shimmer";
+import { usePrivateAssets } from "@/features/privateAssets/model/usePrivateAssets";
+import type { PrivateAssetItem } from "@/features/privateAssets/lib/privateAssets.types";
 
-const mockPrivateAssets = [
-  {
-    id: "PA001",
-    name: "TechVentures Fund I",
-    type: "Private Equity",
-    sponsor: "TechVentures Capital",
-    aum: 250000000,
-    investors: 45,
-    minInvestment: 100000,
-    status: "open",
-    vintage: 2024,
-    targetReturn: "18-22%",
-    lockupPeriod: "5 years",
-    distributions: "Quarterly",
-    sector: "Technology",
-  },
-  {
-    id: "PA002",
-    name: "Africa Real Estate Trust",
-    type: "Real Estate",
-    sponsor: "Continental Properties",
-    aum: 180000000,
-    investors: 120,
-    minInvestment: 50000,
-    status: "open",
-    vintage: 2023,
-    targetReturn: "12-15%",
-    lockupPeriod: "7 years",
-    distributions: "Semi-Annual",
-    sector: "Real Estate",
-  },
-  {
-    id: "PA003",
-    name: "Renewable Energy LP",
-    type: "Infrastructure",
-    sponsor: "GreenPower Investments",
-    aum: 320000000,
-    investors: 68,
-    minInvestment: 250000,
-    status: "closed",
-    vintage: 2022,
-    targetReturn: "14-16%",
-    lockupPeriod: "10 years",
-    distributions: "Annual",
-    sector: "Energy",
-  },
-  {
-    id: "PA004",
-    name: "Healthcare Growth Fund",
-    type: "Venture Capital",
-    sponsor: "MedTech Partners",
-    aum: 75000000,
-    investors: 32,
-    minInvestment: 150000,
-    status: "fundraising",
-    vintage: 2025,
-    targetReturn: "25-30%",
-    lockupPeriod: "8 years",
-    distributions: "Upon Exit",
-    sector: "Healthcare",
-  },
-];
+const isMissing = (value: unknown): boolean => {
+  if (value === null || value === undefined) {
+    return true;
+  }
+
+  if (typeof value === "string") {
+    return value.trim().length === 0;
+  }
+
+  return false;
+};
+
+const MissingValue = ({ className = "h-4 w-20" }: { className?: string }) => (
+  <Shimmer className={className} />
+);
+
+const formatAum = (value: number): string => {
+  return `$${(value / 1000000).toFixed(0)}M`;
+};
+
+const formatTargetReturn = (value: number): string => {
+  return `${value}%`;
+};
+
+const renderStatusBadge = () => {
+  return (
+    <StatusBadge variant="muted">
+      <MissingValue className="h-3 w-8 rounded-sm" />
+    </StatusBadge>
+  );
+};
+
+const renderTargetReturn = (value: number | null) => {
+  if (value === null || value === undefined) {
+    return <MissingValue className="h-4 w-16" />;
+  }
+
+  return <span>{formatTargetReturn(value)}</span>;
+};
+
+const renderAum = (value: number | null) => {
+  if (value === null || value === undefined) {
+    return <MissingValue className="h-4 w-16" />;
+  }
+
+  return <span>{formatAum(value)}</span>;
+};
+
+const renderInvestors = (value: number | null) => {
+  if (value === null || value === undefined) {
+    return <MissingValue className="h-4 w-12" />;
+  }
+
+  return <span>{value}</span>;
+};
+
+const renderAssetName = (value: string | null) => {
+  if (isMissing(value)) {
+    return <MissingValue className="h-6 w-48" />;
+  }
+
+  return <span>{value}</span>;
+};
+
+const renderAssetSubtitle = (asset: PrivateAssetItem) => {
+  const marketType = isMissing(asset.market_type) ? null : asset.market_type;
+
+  if (!marketType) {
+    return (
+      <div className="flex items-center gap-2">
+        <MissingValue className="h-4 w-20" />
+        <span>•</span>
+        <MissingValue className="h-4 w-28" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex items-center gap-2">
+      <span>{marketType}</span>
+      <span>•</span>
+      <MissingValue className="h-4 w-28" />
+    </div>
+  );
+};
+
+const renderMarketType = (value: string | null) => {
+  if (isMissing(value)) {
+    return <MissingValue className="h-4 w-20" />;
+  }
+
+  return <span className="font-medium text-foreground">{value}</span>;
+};
+
+const renderSector = (value: string | null) => {
+  if (isMissing(value)) {
+    return <MissingValue className="h-6 w-24" />;
+  }
+
+  return <span>{value}</span>;
+};
 
 export default function PrivateAssetsPage() {
-  const [selectedAsset, setSelectedAsset] = useState<
-    (typeof mockPrivateAssets)[0] | null
-  >(null);
+  const {
+    items,
+    isLoading,
+    error,
+    page,
+    total,
+    totalPages,
+    nextPage,
+    prevPage,
+  } = usePrivateAssets();
+  const [selectedAssetId, setSelectedAssetId] = useState<number | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
 
-  const stats = {
-    total: mockPrivateAssets.length,
-    totalAUM: mockPrivateAssets.reduce((sum, a) => sum + a.aum, 0),
-    totalInvestors: mockPrivateAssets.reduce((sum, a) => sum + a.investors, 0),
-    openFunds: mockPrivateAssets.filter(
-      (a) => a.status === "open" || a.status === "fundraising",
-    ).length,
-  };
+  const filteredAssets = useMemo(() => {
+    const normalizedSearch = searchTerm.trim().toLowerCase();
 
-  const getStatusVariant = (status: string) => {
-    switch (status) {
-      case "open":
-        return "success";
-      case "fundraising":
-        return "primary";
-      case "closed":
-        return "muted";
-      case "liquidating":
-        return "warning";
-      default:
-        return "muted";
+    if (!normalizedSearch) {
+      return items;
     }
-  };
+
+    return items.filter((asset) => {
+      const name = (asset.name ?? "").toLowerCase();
+      const sector = (asset.sector ?? "").toLowerCase();
+      const securityId = String(asset.security_id);
+
+      return (
+        name.includes(normalizedSearch) ||
+        sector.includes(normalizedSearch) ||
+        securityId.includes(normalizedSearch)
+      );
+    });
+  }, [items, searchTerm]);
+
+  const stats = useMemo(() => {
+    const totalAUM = items.reduce((sum, asset) => sum + (asset.aum ?? 0), 0);
+    const totalInvestors = items.reduce(
+      (sum, asset) => sum + (asset.total_investors ?? 0),
+      0,
+    );
+
+    return {
+      total,
+      totalAUM,
+      totalInvestors,
+    };
+  }, [items, total]);
+
+  const selectedAsset = useMemo<PrivateAssetItem | null>(() => {
+    if (selectedAssetId === null) {
+      return null;
+    }
+
+    return items.find((item) => item.security_id === selectedAssetId) ?? null;
+  }, [items, selectedAssetId]);
+
+  if (isLoading && items.length === 0) {
+    return <ShimmerPage />;
+  }
+
+  const canGoPrev = page > 1 && !isLoading;
+  const canGoNext = page < totalPages && !isLoading;
+
+  const drawerSubtitle = isMissing(selectedAsset?.market_type)
+    ? undefined
+    : selectedAsset?.market_type ?? undefined;
+
+  const statValueClass = "text-2xl font-semibold text-foreground mt-1";
+  const detailRowClass = "flex justify-between py-2 border-b border-border";
 
   return (
     <div className="p-6 lg:p-8 space-y-6 max-w-[1600px] mx-auto">
-      {/* Header */}
       <div className="space-y-4">
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <Link to="/" className="hover:text-foreground transition-colors">
@@ -140,43 +223,37 @@ export default function PrivateAssetsPage() {
         </div>
       </div>
 
-      {/* Stats */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <Card className="hover-lift">
           <CardContent className="p-4">
             <p className="text-sm text-muted-foreground">Total Funds</p>
-            <p className="text-2xl font-semibold text-foreground mt-1">
-              {stats.total}
+            <p className={statValueClass}>
+              {stats.total === null ? <MissingValue className="h-8 w-12" /> : stats.total}
             </p>
           </CardContent>
         </Card>
         <Card className="hover-lift">
           <CardContent className="p-4">
             <p className="text-sm text-muted-foreground">Total AUM</p>
-            <p className="text-2xl font-semibold text-foreground mt-1">
-              ${(stats.totalAUM / 1000000).toFixed(0)}M
-            </p>
+            <p className={statValueClass}>{formatAum(stats.totalAUM)}</p>
           </CardContent>
         </Card>
         <Card className="hover-lift">
           <CardContent className="p-4">
             <p className="text-sm text-muted-foreground">Total Investors</p>
-            <p className="text-2xl font-semibold text-foreground mt-1">
-              {stats.totalInvestors}
-            </p>
+            <p className={statValueClass}>{stats.totalInvestors}</p>
           </CardContent>
         </Card>
         <Card className="hover-lift">
           <CardContent className="p-4">
             <p className="text-sm text-muted-foreground">Open Funds</p>
             <p className="text-2xl font-semibold text-success mt-1">
-              {stats.openFunds}
+              <MissingValue className="h-8 w-14" />
             </p>
           </CardContent>
         </Card>
       </div>
 
-      {/* Search */}
       <div className="flex flex-col sm:flex-row gap-3">
         <div className="relative flex-1 max-w-md">
           <Search
@@ -197,65 +274,139 @@ export default function PrivateAssetsPage() {
         </button>
       </div>
 
-      {/* Assets Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {mockPrivateAssets.map((asset) => (
-          <Card
-            key={asset.id}
-            className="hover-lift cursor-pointer"
-            onClick={() => setSelectedAsset(asset)}
-          >
-            <CardContent className="p-6">
-              <div className="flex items-start justify-between mb-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center">
-                    <Lock size={24} className="text-primary" />
-                  </div>
-                  <div>
-                    <h3 className="font-semibold text-foreground">
-                      {asset.name}
-                    </h3>
-                    <p className="text-sm text-muted-foreground">
-                      {asset.type} • {asset.sponsor}
-                    </p>
-                  </div>
-                </div>
-                <StatusBadge variant={getStatusVariant(asset.status)}>
-                  {asset.status}
-                </StatusBadge>
-              </div>
+      {error && (
+        <div className="rounded-lg border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+          {error}
+        </div>
+      )}
 
-              <div className="grid grid-cols-3 gap-4 pt-4 border-t border-border">
-                <div>
-                  <p className="text-xs text-muted-foreground">AUM</p>
-                  <p className="text-sm font-semibold text-foreground">
-                    ${(asset.aum / 1000000).toFixed(0)}M
-                  </p>
-                </div>
-                <div>
-                  <p className="text-xs text-muted-foreground">Investors</p>
-                  <p className="text-sm font-semibold text-foreground">
-                    {asset.investors}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-xs text-muted-foreground">Target Return</p>
-                  <p className="text-sm font-semibold text-foreground">
-                    {asset.targetReturn}
-                  </p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {isLoading
+          ? Array.from({ length: 4 }).map((_, idx) => (
+              <Card key={`private-loading-${idx}`} className="hover-lift">
+                <CardContent className="p-6">
+                  <div className="flex items-start justify-between mb-4">
+                    <div className="flex items-center gap-3">
+                      <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center">
+                        <Lock size={24} className="text-primary" />
+                      </div>
+                      <div className="space-y-2">
+                        <MissingValue className="h-5 w-52" />
+                        <MissingValue className="h-4 w-36" />
+                      </div>
+                    </div>
+                    <MissingValue className="h-6 w-16 rounded-full" />
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-4 pt-4 border-t border-border">
+                    <div>
+                      <p className="text-xs text-muted-foreground">AUM</p>
+                      <p className="text-sm font-semibold text-foreground">
+                        <MissingValue className="h-4 w-14 mt-1" />
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-muted-foreground">Investors</p>
+                      <p className="text-sm font-semibold text-foreground">
+                        <MissingValue className="h-4 w-12 mt-1" />
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-muted-foreground">Target Return</p>
+                      <p className="text-sm font-semibold text-foreground">
+                        <MissingValue className="h-4 w-14 mt-1" />
+                      </p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))
+          : filteredAssets.map((asset) => (
+              <Card
+                key={asset.security_id}
+                className="hover-lift cursor-pointer"
+                onClick={() => setSelectedAssetId(asset.security_id)}
+              >
+                <CardContent className="p-6">
+                  <div className="flex items-start justify-between mb-4">
+                    <div className="flex items-center gap-3">
+                      <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center">
+                        <Lock size={24} className="text-primary" />
+                      </div>
+                      <div>
+                        <h3 className="font-semibold text-foreground">
+                          {renderAssetName(asset.name)}
+                        </h3>
+                        <p className="text-sm text-muted-foreground">
+                          {renderAssetSubtitle(asset)}
+                        </p>
+                      </div>
+                    </div>
+                    {renderStatusBadge()}
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-4 pt-4 border-t border-border">
+                    <div>
+                      <p className="text-xs text-muted-foreground">AUM</p>
+                      <p className="text-sm font-semibold text-foreground">{renderAum(asset.aum)}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-muted-foreground">Investors</p>
+                      <p className="text-sm font-semibold text-foreground">
+                        {renderInvestors(asset.total_investors)}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-muted-foreground">Target Return</p>
+                      <p className="text-sm font-semibold text-foreground">
+                        {renderTargetReturn(asset.target_return)}
+                      </p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
       </div>
 
-      {/* Side Drawer */}
+      {!isLoading && filteredAssets.length === 0 && (
+        <div className="py-8 text-center text-sm text-muted-foreground">
+          No private assets found for the current filters.
+        </div>
+      )}
+
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <p className="text-sm text-muted-foreground">
+          Page {page} of {totalPages}
+          {total !== null && ` • ${total} total assets`}
+        </p>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void prevPage()}
+            disabled={!canGoPrev}
+            className="inline-flex items-center gap-1 px-3 py-2 rounded-lg border border-input text-sm disabled:opacity-50 disabled:cursor-not-allowed hover:bg-muted transition-colors"
+          >
+            <ChevronLeft size={14} />
+            Previous
+          </button>
+          <button
+            type="button"
+            onClick={() => void nextPage()}
+            disabled={!canGoNext}
+            className="inline-flex items-center gap-1 px-3 py-2 rounded-lg border border-input text-sm disabled:opacity-50 disabled:cursor-not-allowed hover:bg-muted transition-colors"
+          >
+            Next
+            <ChevronRight size={14} />
+          </button>
+        </div>
+      </div>
+
       <SideDrawer
         isOpen={!!selectedAsset}
-        onClose={() => setSelectedAsset(null)}
+        onClose={() => setSelectedAssetId(null)}
         title="Private Asset Details"
-        subtitle={selectedAsset?.type}
+        subtitle={drawerSubtitle}
       >
         {selectedAsset && (
           <div className="space-y-6">
@@ -265,9 +416,11 @@ export default function PrivateAssetsPage() {
               </div>
               <div>
                 <h3 className="text-xl font-semibold text-foreground">
-                  {selectedAsset.name}
+                  {renderAssetName(selectedAsset.name)}
                 </h3>
-                <p className="text-muted-foreground">{selectedAsset.sponsor}</p>
+                <p className="text-muted-foreground">
+                  <MissingValue className="h-4 w-32" />
+                </p>
               </div>
             </div>
 
@@ -277,9 +430,7 @@ export default function PrivateAssetsPage() {
                   <DollarSign size={14} />
                   <span className="text-sm">AUM</span>
                 </div>
-                <p className="text-lg font-semibold text-foreground">
-                  ${(selectedAsset.aum / 1000000).toFixed(0)}M
-                </p>
+                <p className="text-lg font-semibold text-foreground">{renderAum(selectedAsset.aum)}</p>
               </div>
               <div className="p-4 bg-muted/50 rounded-lg">
                 <div className="flex items-center gap-2 text-muted-foreground mb-1">
@@ -287,7 +438,7 @@ export default function PrivateAssetsPage() {
                   <span className="text-sm">Investors</span>
                 </div>
                 <p className="text-lg font-semibold text-foreground">
-                  {selectedAsset.investors}
+                  {renderInvestors(selectedAsset.total_investors)}
                 </p>
               </div>
               <div className="p-4 bg-muted/50 rounded-lg">
@@ -296,7 +447,7 @@ export default function PrivateAssetsPage() {
                   <span className="text-sm">Vintage</span>
                 </div>
                 <p className="text-lg font-semibold text-foreground">
-                  {selectedAsset.vintage}
+                  <MissingValue className="h-6 w-16" />
                 </p>
               </div>
               <div className="p-4 bg-muted/50 rounded-lg">
@@ -305,7 +456,7 @@ export default function PrivateAssetsPage() {
                   <span className="text-sm">Sector</span>
                 </div>
                 <p className="text-lg font-semibold text-foreground">
-                  {selectedAsset.sector}
+                  {renderSector(selectedAsset.sector)}
                 </p>
               </div>
             </div>
@@ -313,41 +464,31 @@ export default function PrivateAssetsPage() {
             <div className="space-y-3">
               <h4 className="font-medium text-foreground">Fund Details</h4>
               <div className="space-y-2">
-                <div className="flex justify-between py-2 border-b border-border">
+                <div className={detailRowClass}>
                   <span className="text-muted-foreground">Type</span>
-                  <span className="font-medium text-foreground">
-                    {selectedAsset.type}
-                  </span>
+                  {renderMarketType(selectedAsset.market_type)}
                 </div>
-                <div className="flex justify-between py-2 border-b border-border">
+                <div className={detailRowClass}>
                   <span className="text-muted-foreground">Target Return</span>
                   <span className="font-medium text-foreground">
-                    {selectedAsset.targetReturn}
+                    {renderTargetReturn(selectedAsset.target_return)}
                   </span>
                 </div>
-                <div className="flex justify-between py-2 border-b border-border">
+                <div className={detailRowClass}>
                   <span className="text-muted-foreground">Min Investment</span>
-                  <span className="font-medium text-foreground">
-                    ${selectedAsset.minInvestment.toLocaleString()}
-                  </span>
+                  <MissingValue className="h-4 w-24" />
                 </div>
-                <div className="flex justify-between py-2 border-b border-border">
+                <div className={detailRowClass}>
                   <span className="text-muted-foreground">Lock-up Period</span>
-                  <span className="font-medium text-foreground">
-                    {selectedAsset.lockupPeriod}
-                  </span>
+                  <MissingValue className="h-4 w-24" />
                 </div>
-                <div className="flex justify-between py-2 border-b border-border">
+                <div className={detailRowClass}>
                   <span className="text-muted-foreground">Distributions</span>
-                  <span className="font-medium text-foreground">
-                    {selectedAsset.distributions}
-                  </span>
+                  <MissingValue className="h-4 w-24" />
                 </div>
-                <div className="flex justify-between py-2 border-b border-border">
+                <div className={detailRowClass}>
                   <span className="text-muted-foreground">Status</span>
-                  <StatusBadge variant={getStatusVariant(selectedAsset.status)}>
-                    {selectedAsset.status}
-                  </StatusBadge>
+                  {renderStatusBadge()}
                 </div>
               </div>
             </div>
