@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import ApiClient from "@/exchange/client";
 import { BrokerServicePlan, BrokerServicePlansResponse } from "./brokerService.types";
@@ -7,18 +8,6 @@ export const GET_INSTITUTION_SERVICES = async (
   institutionId: string | null | undefined,
 ): Promise<BrokerServicePlan[] | null> => {
   try {
-    console.log(
-      "🔍 GET_INSTITUTION_SERVICES - Received institutionId:",
-      institutionId,
-    );
-    console.log(
-      "🔍 GET_INSTITUTION_SERVICES - institutionId type:",
-      typeof institutionId,
-    );
-    console.log(
-      "🔍 GET_INSTITUTION_SERVICES - institutionId is null/undefined:",
-      institutionId === null || institutionId === undefined,
-    );
 
     if (!institutionId) {
       console.warn(
@@ -29,33 +18,13 @@ export const GET_INSTITUTION_SERVICES = async (
     }
 
     const url = `/admin/company/institutions/${institutionId}/service-plans`;
-    console.log("🔍 GET_INSTITUTION_SERVICES - Requesting URL:", url);
-    console.log(
-      "🔍 GET_INSTITUTION_SERVICES - Final institutionId being used:",
-      institutionId,
-    );
 
     const { data: res } = await new ApiClient("broker").get(url);
-
-    console.log("🔍 GET_INSTITUTION_SERVICES - API Response:", res);
-    console.log(
-      "🔍 GET_INSTITUTION_SERVICES - Response data array:",
-      res?.data,
-    );
-    console.log(
-      "🔍 GET_INSTITUTION_SERVICES - Response data length:",
-      res?.data?.length,
-    );
 
     // Handle response wrapped in data object
     const response = res as BrokerServicePlansResponse;
     return Array.isArray(response?.data) ? response.data : [];
   } catch (error: any) {
-    console.error(
-      "❌ GET_INSTITUTION_SERVICES - Failed:",
-      error.response?.data || error.message || error,
-    );
-    console.error("❌ GET_INSTITUTION_SERVICES - Full error:", error);
     return null;
   }
 };

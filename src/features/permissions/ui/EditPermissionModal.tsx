@@ -1,6 +1,6 @@
 import { UPDATE_PERMISSION } from "@/entities/user/api/userApi";
 import { useEffect, useState } from "react";
-import type { Permission } from "../lib/types";
+import type { Permission } from "../lib/RolesPermission.types";
 
 interface Props {
   open: boolean;
@@ -18,7 +18,6 @@ export default function EditPermissionModal({
   const [path, setPath] = useState(permission.path);
   const [topic, setTopic] = useState(permission.topic);
   const [action, setAction] = useState(permission.action);
-
 
   useEffect(() => {
     if (permission) {
