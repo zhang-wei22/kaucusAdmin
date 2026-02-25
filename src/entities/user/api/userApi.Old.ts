@@ -4,7 +4,7 @@ import type { AuthPayload } from "@/features/auth/model/authStore";
 
 import { useUsersStore } from "@/entities/user/model/userStore";
 import { usePermissionsStore } from "../../../features/permissions/model/permissionStore";
-import type { Permission } from "@/features/permissions/lib/types";
+import type { Permission } from "@/features/permissions/lib/RolesPermission.types";
 interface LoginParams {
   email: string;
   password: string;
@@ -24,7 +24,7 @@ export const LOGIN = async (data: LoginParams): Promise<AuthPayload | null> => {
         headers: {
           "Content-Type": "multipart/form-data",
         },
-      }
+      },
     );
 
     console.log("------------res----------");
@@ -35,7 +35,7 @@ export const LOGIN = async (data: LoginParams): Promise<AuthPayload | null> => {
     console.log(error, "winifred");
     console.error(
       "Login failed:",
-      error.response?.data || error.message || error
+      error.response?.data || error.message || error,
     );
     return error;
   }
@@ -58,7 +58,7 @@ export const LIST_USERS = async (): Promise<any | null> => {
   } catch (error: any) {
     console.error(
       "Login failed:",
-      error.response?.data || error.message || error
+      error.response?.data || error.message || error,
     );
     return error;
   }
@@ -80,7 +80,7 @@ export const GET_USER_BY_ID = async (uid: string): Promise<any | null> => {
   } catch (error: any) {
     console.error(
       "Login failed:",
-      error.response?.data || error.message || error
+      error.response?.data || error.message || error,
     );
     return error;
   }
@@ -91,14 +91,14 @@ interface ListPermissionParams {
   limit?: number;
 }
 export const LIST_PERMISSIONS = async (
-  payload: ListPermissionParams
+  payload: ListPermissionParams,
 ): Promise<any | null> => {
   // https://www.cubegroup.io/api/v2/auth/admin/permissions?page=9&limit=50
   try {
     const { data: res } = await new ApiClient("auth").get(
       `admin/permissions?page=${payload?.page || 1}&limit=${
         payload?.limit || 50
-      }`
+      }`,
     );
     console.log("------------res----------");
     console.log({
@@ -113,7 +113,7 @@ export const LIST_PERMISSIONS = async (
   } catch (error: any) {
     console.error(
       "Login failed:",
-      error.response?.data || error.message || error
+      error.response?.data || error.message || error,
     );
     return error;
   }
@@ -127,7 +127,7 @@ interface CreatePermissionParams {
 }
 
 export const CREATE_PERMISSION = async (
-  data: CreatePermissionParams
+  data: CreatePermissionParams,
 ): Promise<any | null> => {
   try {
     const formData = new FormData();
@@ -140,7 +140,7 @@ export const CREATE_PERMISSION = async (
     const payload = formData;
     const { data: res } = await new ApiClient("auth").post(
       `/admin/permissions`,
-      payload
+      payload,
     );
     console.log("------------res----------");
     console.log({
@@ -155,13 +155,13 @@ export const CREATE_PERMISSION = async (
   } catch (error: any) {
     console.error(
       "Login failed:",
-      error.response?.data || error.message || error
+      error.response?.data || error.message || error,
     );
     return error;
   }
 };
 export const UPDATE_PERMISSION = async (
-  data: Permission
+  data: Permission,
 ): Promise<any | null> => {
   try {
     const formData = new FormData();
@@ -176,7 +176,7 @@ export const UPDATE_PERMISSION = async (
     const payload = formData;
     const { data: res } = await new ApiClient("auth").put(
       `/admin/permissions`,
-      payload
+      payload,
     );
     console.log("------------res----------");
     console.log({
@@ -194,7 +194,7 @@ export const UPDATE_PERMISSION = async (
   } catch (error: any) {
     console.error(
       "Login failed:",
-      error.response?.data || error.message || error
+      error.response?.data || error.message || error,
     );
     return {
       success: false,
@@ -202,14 +202,12 @@ export const UPDATE_PERMISSION = async (
     };
   }
 };
-export const DELETE_PERMISSOIN = async (
-  
-): Promise<any | null> => {
+export const DELETE_PERMISSOIN = async (): Promise<any | null> => {
   try {
     // const formData = new FormData();
 
     const { data: res } = await new ApiClient("auth").delete(
-      `/admin/permissions`
+      `/admin/permissions`,
     );
     console.log("------------res----------");
     console.log({
@@ -227,7 +225,7 @@ export const DELETE_PERMISSOIN = async (
   } catch (error: any) {
     console.error(
       "Login failed:",
-      error.response?.data || error.message || error
+      error.response?.data || error.message || error,
     );
     return {
       success: false,
