@@ -9,7 +9,7 @@ export const LIST_ASSET_REGISTRY_BONDS = async (
   console.log("[AssetRegistry] Request payload:", payload);
 
   const { data } = await new ApiClient("broker").get(
-    "/admin/assets-registry/bonds",
+    "/admin/assets-listings/bonds",
     payload,
   );
 
