@@ -7,6 +7,7 @@ import DashboardPage from "./pages/Dashboard";
 import ParticipantsPage from "./pages/Participants";
 import BrokerDetailPage from "./pages/Participants/BrokerDetail";
 import IssuingHouseDetailPage from "./pages/Participants/IssuingHouseDetail";
+import OffersDetailsPage from "./pages/Participants/OffersDetails";
 import DealerDetailPage from "./pages/Participants/DealerDetail";
 import MarketMakerDetailPage from "./pages/Participants/MarketMakerDetail";
 import AllEntitiesPage from "./pages/AllEntities";
@@ -85,6 +86,7 @@ function App() {
           path="/participants/issuing-houses/:id"
           element={<IssuingHouseDetailPage />}
         />
+        <Route path="/participants/offers/:code" element={<OffersDetailsPage />} />
         <Route
           path="/participants/dealers/:id"
           element={<DealerDetailPage />}
