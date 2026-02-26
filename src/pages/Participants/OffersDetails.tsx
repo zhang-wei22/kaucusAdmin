@@ -16,288 +16,288 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 
-const MOCK_SECURITY = 
-    {
+// const MOCK_SECURITY = 
+//     {
 
-        "id": 79,
+//         "id": 79,
 
-        "form_id": 95,
+//         "form_id": 95,
 
-        "issuer_id": 74,
+//         "issuer_id": 74,
 
-        "security_type": "Debt",
+//         "security_type": "Debt",
 
-        "issuer_type": "Gov",
+//         "issuer_type": "Gov",
 
-        "market_type": "Private",
+//         "market_type": "Private",
 
-        "offering_type": "PRIMARY",
+//         "offering_type": "PRIMARY",
 
-        "status": "approved",
+//         "status": "approved",
 
-        "code": "B-48415-LASG-2030",
+//         "code": "B-48415-LASG-2030",
 
-        "symbol": "LASG-2030",
+//         "symbol": "LASG-2030",
 
-        "listing_reference": "",
+//         "listing_reference": "",
 
-        "admission_date": null,
+//         "admission_date": null,
 
-        "created_at": "2026-02-25T16:39:52.743061Z",
+//         "created_at": "2026-02-25T16:39:52.743061Z",
 
-        "updated_at": "2026-02-25T16:52:20.586368Z",
+//         "updated_at": "2026-02-25T16:52:20.586368Z",
 
-        "issuer": {
+//         "issuer": {
 
-            "id": 74,
+//             "id": 74,
 
-            "form_id": 95,
+//             "form_id": 95,
 
-            "member_id": 9176,
+//             "member_id": 9176,
 
-            "legal_name": "Lagos State Government",
+//             "legal_name": "Lagos State Government",
 
-            "brand_name": "Lagos State Government",
+//             "brand_name": "Lagos State Government",
 
-            "country_of_incorporation": "Nigeria",
+//             "country_of_incorporation": "Nigeria",
 
-            "date_of_incorporation": "2026-02-25T00:00:00Z",
+//             "date_of_incorporation": "2026-02-25T00:00:00Z",
 
-            "registration_number": "RC-3948283",
+//             "registration_number": "RC-3948283",
 
-            "logo_url": "https://cdns.cubeapp.org/api/storage/8005a4ea-6f30-4921-ad52-8cb044290130",
+//             "logo_url": "https://cdns.cubeapp.org/api/storage/8005a4ea-6f30-4921-ad52-8cb044290130",
 
-            "registered_address": "Nigeria",
+//             "registered_address": "Nigeria",
 
-            "sector": "Public Administration",
+//             "sector": "Public Administration",
 
-            "brief_description": "Sovereign Debt",
+//             "brief_description": "Sovereign Debt",
 
-            "website": "www.google.com",
+//             "website": "www.google.com",
 
-            "created_at": "2026-02-25T16:39:52.739992Z",
+//             "created_at": "2026-02-25T16:39:52.739992Z",
 
-            "updated_at": "2026-02-25T16:39:52.739992Z"
+//             "updated_at": "2026-02-25T16:39:52.739992Z"
 
-        },
+//         },
 
-        "debt": {
+//         "debt": {
 
-            "id": 40,
+//             "id": 40,
 
-            "security_id": 79,
+//             "security_id": 79,
 
-            "debt_type": "bond",
+//             "debt_type": "bond",
 
-            "coupon_type": "InflationLinked",
+//             "coupon_type": "InflationLinked",
 
-            "percentage_discount": null,
+//             "percentage_discount": null,
 
-            "coupon_rate": null,
+//             "coupon_rate": null,
 
-            "duration_type": null,
+//             "duration_type": null,
 
-            "floating_reference_rate": null,
+//             "floating_reference_rate": null,
 
-            "index_reference_rate": null,
+//             "index_reference_rate": null,
 
-            "debt_amount": 12190766864,
+//             "debt_amount": 12190766864,
 
-            "total_par": 12190766864,
+//             "total_par": 12190766864,
 
-            "maturity_date": "2026-06-11T00:00:00Z",
+//             "maturity_date": "2026-06-11T00:00:00Z",
 
-            "is_callable": true,
+//             "is_callable": true,
 
-            "is_convertible": false,
+//             "is_convertible": false,
 
-            "is_secondary_market": true,
+//             "is_secondary_market": true,
 
-            "has_underwriter": false,
+//             "has_underwriter": false,
 
-            "credit_score": "A"
+//             "credit_score": "A"
 
-        },
+//         },
 
-        "ieo": {
+//         "ieo": {
 
-            "id": 6,
+//             "id": 6,
 
-            "security_id": 79,
+//             "security_id": 79,
 
-            "currency_id": "NGN",
+//             "currency_id": "NGN",
 
-            "main_payment_currency": "NGN",
+//             "main_payment_currency": "NGN",
 
-            "price": "1",
+//             "price": "1",
 
-            "min_amount": "921545",
+//             "min_amount": "921545",
 
-            "origin_quantity": "1",
+//             "origin_quantity": "1",
 
-            "executed_quantity": "0",
+//             "executed_quantity": "0",
 
-            "limit_per_user": "1",
+//             "limit_per_user": "1",
 
-            "state": "enabled",
+//             "state": "enabled",
 
-            "start_time": "2026-01-31T00:00:00Z",
+//             "start_time": "2026-01-31T00:00:00Z",
 
-            "end_time": "2027-03-11T00:00:00Z",
+//             "end_time": "2027-03-11T00:00:00Z",
 
-            "data": "{}",
+//             "data": "{}",
 
-            "banner_url": "",
+//             "banner_url": "",
 
-            "created_at": "2026-02-25T16:52:20.592199Z",
+//             "created_at": "2026-02-25T16:52:20.592199Z",
 
-            "updated_at": "2026-02-25T16:52:20.592199Z"
+//             "updated_at": "2026-02-25T16:52:20.592199Z"
 
-        },
+//         },
 
-        "about": {
+//         "about": {
 
-            "id": 52,
+//             "id": 52,
 
-            "security_id": 79,
+//             "security_id": 79,
 
-            "title": "Right-sized optimizing moderator",
+//             "title": "Right-sized optimizing moderator",
 
-            "sub_title": "enable impactful relationships",
+//             "sub_title": "enable impactful relationships",
 
-            "description": "Environment accept according set then boy your. Fall talk wife head career speak. Change next next second. Outside leave lead population middle. My must we your director.",
+//             "description": "Environment accept according set then boy your. Fall talk wife head career speak. Change next next second. Outside leave lead population middle. My must we your director.",
 
-            "key_highlights": "[\"Nation type similar already full.\", \"Indicate body ball.\", \"Economy middle half way box.\"]",
+//             "key_highlights": "[\"Nation type similar already full.\", \"Indicate body ball.\", \"Economy middle half way box.\"]",
 
-            "created_at": "2026-02-25T16:39:52.745067Z",
+//             "created_at": "2026-02-25T16:39:52.745067Z",
 
-            "updated_at": "2026-02-25T16:39:52.745067Z"
+//             "updated_at": "2026-02-25T16:39:52.745067Z"
 
-        },
+//         },
 
-        "audit": {
+//         "audit": {
 
-            "id": 36,
+//             "id": 36,
 
-            "security_id": 79,
+//             "security_id": 79,
 
-            "has_financial_audit": false,
+//             "has_financial_audit": false,
 
-            "years_covered": null,
+//             "years_covered": null,
 
-            "auditor_name": null,
+//             "auditor_name": null,
 
-            "audited_docs_url": null
+//             "audited_docs_url": null
 
-        },
+//         },
 
-        "documents": {
+//         "documents": {
 
-            "id": 35,
+//             "id": 35,
 
-            "security_id": 79,
+//             "security_id": 79,
 
-            "certificate_of_incorporation_url": "https://cdns.cubeapp.org/api/storage/adb8ea0f-45db-475b-acb6-8c1274459f3b",
+//             "certificate_of_incorporation_url": "https://cdns.cubeapp.org/api/storage/adb8ea0f-45db-475b-acb6-8c1274459f3b",
 
-            "memorandum_articles_url": "https://cdns.cubeapp.org/api/storage/3788e109-2c34-4ec0-81bc-cd23997e1730",
+//             "memorandum_articles_url": "https://cdns.cubeapp.org/api/storage/3788e109-2c34-4ec0-81bc-cd23997e1730",
 
-            "board_resolution_url": "https://cdns.cubeapp.org/api/storage/24cce038-372f-496f-8768-7c8f54aab141",
+//             "board_resolution_url": "https://cdns.cubeapp.org/api/storage/24cce038-372f-496f-8768-7c8f54aab141",
 
-            "audited_docs_url": "",
+//             "audited_docs_url": "",
 
-            "legal_opinion_url": "https://cdns.cubeapp.org/api/storage/504e1ae5-aa95-401e-8625-5ea59d002119",
+//             "legal_opinion_url": "https://cdns.cubeapp.org/api/storage/504e1ae5-aa95-401e-8625-5ea59d002119",
 
-            "due_diligence_report_url": "https://cdns.cubeapp.org/api/storage/613a527f-016d-4412-bee9-c4150d8c4801",
+//             "due_diligence_report_url": "https://cdns.cubeapp.org/api/storage/613a527f-016d-4412-bee9-c4150d8c4801",
 
-            "credit_rating_letter_url": ""
+//             "credit_rating_letter_url": ""
 
-        },
+//         },
 
-        "legal": {
+//         "legal": {
 
-            "id": 34,
+//             "id": 34,
 
-            "security_id": 79,
+//             "security_id": 79,
 
-            "has_shareholders_agreement": true,
+//             "has_shareholders_agreement": true,
 
-            "shareholders_agreement_url": "https://cdns.cubeapp.org/api/storage/ab803cda-c98b-4e23-9de9-806c568ac2b4",
+//             "shareholders_agreement_url": "https://cdns.cubeapp.org/api/storage/ab803cda-c98b-4e23-9de9-806c568ac2b4",
 
-            "pending_litigation": false,
+//             "pending_litigation": false,
 
-            "regulatory_sanction": false,
+//             "regulatory_sanction": false,
 
-            "kyc_completed": true
+//             "kyc_completed": true
 
-        },
+//         },
 
-        "declarations": [
+//         "declarations": [
 
-            {
+//             {
 
-                "id": 27,
+//                 "id": 27,
 
-                "security_id": 79,
+//                 "security_id": 79,
 
-                "declaration_accepted": true,
+//                 "declaration_accepted": true,
 
-                "declared_at": "2026-02-25T16:39:52.756099Z"
+//                 "declared_at": "2026-02-25T16:39:52.756099Z"
 
-            }
+//             }
 
-        ],
+//         ],
 
-        "boards": [
+//         "boards": [
 
-            {
+//             {
 
-                "id": 37,
+//                 "id": 37,
 
-                "security_id": 79,
+//                 "security_id": 79,
 
-                "name": "Richard Chan",
+//                 "name": "Richard Chan",
 
-                "picture_url": "https://cdns.cubeapp.org/api/storage/6e555931-6cee-4048-80e7-a7400fc1230d",
+//                 "picture_url": "https://cdns.cubeapp.org/api/storage/6e555931-6cee-4048-80e7-a7400fc1230d",
 
-                "role": "Chairman",
+//                 "role": "Chairman",
 
-                "nationality": "Nigerian",
+//                 "nationality": "Nigerian",
 
-                "appointment_date": "2026-02-18T00:00:00Z"
+//                 "appointment_date": "2026-02-18T00:00:00Z"
 
-            }
+//             }
 
-        ],
+//         ],
 
-        "management": [
+//         "management": [
 
-            {
+//             {
 
-                "id": 35,
+//                 "id": 35,
 
-                "security_id": 79,
+//                 "security_id": 79,
 
-                "name": "Katelyn Luna MD",
+//                 "name": "Katelyn Luna MD",
 
-                "picture_url": "https://cdns.cubeapp.org/api/storage/63c95d26-618b-4b09-91fa-6ea1a2f95c80",
+//                 "picture_url": "https://cdns.cubeapp.org/api/storage/63c95d26-618b-4b09-91fa-6ea1a2f95c80",
 
-                "position": "Chief Executive Officer",
+//                 "position": "Chief Executive Officer",
 
-                "experience": "Over 20 years experience in Nigerian financial markets",
+//                 "experience": "Over 20 years experience in Nigerian financial markets",
 
-                "appointment_date": null
+//                 "appointment_date": null
 
-            }
+//             }
 
-        ]
+//         ]
 
-    }
+//     }
 
 export default function OffersDetailsPage() {
   const { code } = useParams<{ code: string }>();
   const [securities, setSecurities] = useState<any[]>([]);
-//   const [selectedSecurity, setSelectedSecurity] = useState<any | null>(null);
-const [selectedSecurity, setSelectedSecurity] = useState<any | null>(MOCK_SECURITY);
+  const [selectedSecurity, setSelectedSecurity] = useState<any | null>(null);
+// const [selectedSecurity, setSelectedSecurity] = useState<any | null>(MOCK_SECURITY);
   const [activeTab, setActiveTab] = useState<string>("overview");
   const [isLoading, setIsLoading] = useState(false);
 
@@ -399,13 +399,23 @@ const [selectedSecurity, setSelectedSecurity] = useState<any | null>(MOCK_SECURI
       setIsLoading(true);
       try {
         const { data: res } = await new ApiClient("broker").get(
-          `/admin/company/issuing-houses/${code}/securities`,
+          `/admin/company/issuing-houses/securities/${code}`,
         );
-        const data = (res && (res.data || res)) || [];
-        setSecurities(Array.isArray(data) ? data : []);
-        // try to find matching security by code
-        const found = (Array.isArray(data) ? data : []).find((s: any) => s.code === code) || (Array.isArray(data) ? data[0] : null);
-        setSelectedSecurity(found);
+
+        // API sometimes returns { data: { ... } } or directly the object/array.
+        const payload = res && (res.data ?? res);
+
+        if (Array.isArray(payload)) {
+          setSecurities(payload);
+          const found = payload.find((s: any) => s.code === code) || payload[0] || null;
+          setSelectedSecurity(found);
+        } else if (payload && typeof payload === "object") {
+          setSecurities([payload]);
+          setSelectedSecurity(payload);
+        } else {
+          setSecurities([]);
+          setSelectedSecurity(null);
+        }
       } catch (error) {
         console.error(error);
         setSecurities([]);
@@ -414,13 +424,13 @@ const [selectedSecurity, setSelectedSecurity] = useState<any | null>(MOCK_SECURI
         setIsLoading(false);
       }
     };
-    // fetch();
+    fetch();
   }, [code]);
 
   if (!code) return null;
 
   return (
-    <div className="p-6 lg:p-8 space-y-6 max-w-[1200px] mx-auto">
+    <div className="p-6 lg:p-8 space-y-6 mx-auto">
       <div className="space-y-4">
         <Link
           to="/participants/issuing-houses"
@@ -436,7 +446,7 @@ const [selectedSecurity, setSelectedSecurity] = useState<any | null>(MOCK_SECURI
           </div>
           <div>
             <h1 className="text-2xl lg:text-3xl font-semibold text-foreground">
-              {selectedSecurity?.code || code}
+              {selectedSecurity?.name}
             </h1>
             <p className="text-sm text-muted-foreground mt-2">
               {selectedSecurity?.issuer?.legal_name || "Offer details"}
