@@ -3,15 +3,15 @@ import ApiClient from "@/exchange/client";
 import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import {
-  ArrowLeft,
-  FileText,
-  Download,
-  BarChart3,
-  Clock,
-  CheckCircle,
-  PlayCircle,
-  PauseCircle,
-  Building2,
+    ArrowLeft,
+    FileText,
+    Download,
+    BarChart3,
+    Clock,
+    CheckCircle,
+    PlayCircle,
+    PauseCircle,
+    Building2,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -294,305 +294,342 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 //     }
 
 export default function OffersDetailsPage() {
-  const { code } = useParams<{ code: string }>();
-  const [securities, setSecurities] = useState<any[]>([]);
-  const [selectedSecurity, setSelectedSecurity] = useState<any | null>(null);
-// const [selectedSecurity, setSelectedSecurity] = useState<any | null>(MOCK_SECURITY);
-  const [activeTab, setActiveTab] = useState<string>("overview");
-  const [isLoading, setIsLoading] = useState(false);
+    const { code } = useParams<{ code: string }>();
+    const [securities, setSecurities] = useState<any[]>([]);
+    const [selectedSecurity, setSelectedSecurity] = useState<any | null>(null);
+    // const [selectedSecurity, setSelectedSecurity] = useState<any | null>(MOCK_SECURITY);
+    const [activeTab, setActiveTab] = useState<string>("overview");
+    const [isLoading, setIsLoading] = useState(false);
 
-  // helper to prettify keys: replace underscores with spaces, capitalize each word
-  const formatLabel = (key: string) =>
-    key
-      .split("_")
-      .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
-      .join(" ");
+    // helper to prettify keys: replace underscores with spaces, capitalize each word
+    const formatLabel = (key: string) =>
+        key
+            .split("_")
+            .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+            .join(" ");
 
-  // determine whether to skip a key (ignore id segments but not words like 'idealogy')
-  const shouldSkipKey = (key: string) => {
-    // match 'id' as its own segment between start/end or underscores
-    return /(^|_)id(_|$)/i.test(key);
-  };
-
-  // format values: detect dates and integers normally
-  const formatValue = (val: any): string => {
-    if (typeof val === "string") {
-      const d = new Date(val);
-      if (!isNaN(d.getTime())) {
-        // format as "17th March 2029"
-        const day = d.getDate();
-        const daySuffix =
-          day % 10 === 1 && day !== 11
-            ? "st"
-            : day % 10 === 2 && day !== 12
-            ? "nd"
-            : day % 10 === 3 && day !== 13
-            ? "rd"
-            : "th";
-        const month = d.toLocaleString("en-US", { month: "long" });
-        const year = d.getFullYear();
-        return `${day}${daySuffix} ${month} ${year}`;
-      }
-    }
-    return String(val);
-  };
-
-  // compute tab keys each render when selectedSecurity changes
-  const tabKeys: string[] = [];
-  if (selectedSecurity) {
-    const objKeys = Object.keys(selectedSecurity).filter((k) => {
-      const v = selectedSecurity[k];
-      return v && typeof v === "object";
-    });
-    // always show overview tab first
-    tabKeys.push("overview");
-    objKeys.forEach((k) => {
-      if (k !== "overview") tabKeys.push(k);
-    });
-  }
-
-  // ensure active tab exists, default to overview if not
-  useEffect(() => {
-    if (selectedSecurity && !tabKeys.includes(activeTab)) {
-      setActiveTab("overview");
-    }
-  }, [tabKeys.length, activeTab, selectedSecurity]);
-
-  // recursive render helper for non-overview tabs
-  const renderDetails = (data: any): React.ReactNode => {
-    if (Array.isArray(data)) {
-      return (
-        <div className="space-y-2">
-          {data.map((item, idx) => (
-            <div
-              key={idx}
-              className="p-3 bg-muted/30 rounded-lg"
-            >
-              {renderDetails(item)}
-            </div>
-          ))}
-        </div>
-      );
-    }
-    if (data && typeof data === "object") {
-      return (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {Object.entries(data)
-            .filter(([k]) => !shouldSkipKey(k))
-            .map(([k, v]) => (
-              <div key={k} className="p-3 bg-muted/30 rounded-lg">
-                <p className="text-sm text-muted-foreground mb-1">
-                  {formatLabel(k)}
-                </p>
-                <p className="text-sm text-foreground">{formatValue(v)}</p>
-              </div>
-            ))}
-        </div>
-      );
-    }
-    return <span className="text-sm text-foreground">{String(data)}</span>;
-  };
-
-  useEffect(() => {
-    const fetch = async () => {
-      if (!code) return;
-      setIsLoading(true);
-      try {
-        const { data: res } = await new ApiClient("broker").get(
-          `/admin/company/issuing-houses/securities/${code}`,
-        );
-
-        // API sometimes returns { data: { ... } } or directly the object/array.
-        const payload = res && (res.data ?? res);
-
-        if (Array.isArray(payload)) {
-          setSecurities(payload);
-          const found = payload.find((s: any) => s.code === code) || payload[0] || null;
-          setSelectedSecurity(found);
-        } else if (payload && typeof payload === "object") {
-          setSecurities([payload]);
-          setSelectedSecurity(payload);
-        } else {
-          setSecurities([]);
-          setSelectedSecurity(null);
-        }
-      } catch (error) {
-        console.error(error);
-        setSecurities([]);
-        setSelectedSecurity(null);
-      } finally {
-        setIsLoading(false);
-      }
+    // determine whether to skip a key (ignore id segments but not words like 'idealogy')
+    const shouldSkipKey = (key: string) => {
+        // match 'id' as its own segment between start/end or underscores
+        return /(^|_)id(_|$)/i.test(key);
     };
-    fetch();
-  }, [code]);
 
-  if (!code) return null;
+    // format values: detect dates and integers normally
+    const formatValue = (val: any): string => {
+        if (typeof val === "string") {
+            const d = new Date(val);
+            if (!isNaN(d.getTime())) {
+                // format as "17th March 2029"
+                const day = d.getDate();
+                const daySuffix =
+                    day % 10 === 1 && day !== 11
+                        ? "st"
+                        : day % 10 === 2 && day !== 12
+                            ? "nd"
+                            : day % 10 === 3 && day !== 13
+                                ? "rd"
+                                : "th";
+                const month = d.toLocaleString("en-US", { month: "long" });
+                const year = d.getFullYear();
+                return `${day}${daySuffix} ${month} ${year}`;
+            }
+        }
+        return String(val);
+    };
 
-  return (
-    <div className="p-6 lg:p-8 space-y-6 mx-auto">
-      <div className="space-y-4">
-        <Link
-          to="/participants/issuing-houses"
-          className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
-        >
-          <ArrowLeft size={16} />
-          Back
-        </Link>
+    const safeTitle = (s?: string) => {
+        if (!s || typeof s !== "string") return "—";
+        return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
+    };
 
-        <div className="flex items-start gap-4">
-          <div className="p-4 rounded-xl bg-primary/10">
-            <Building2 size={32} className="text-primary" />
-          </div>
-          <div>
-            <h1 className="text-2xl lg:text-3xl font-semibold text-foreground">
-              {selectedSecurity?.name}
-            </h1>
-            <p className="text-sm text-muted-foreground mt-2">
-              {selectedSecurity?.issuer?.legal_name || "Offer details"}
-            </p>
-          </div>
-        </div>
-      </div>
+    const tryParseJSON = (v: any) => {
+        if (typeof v !== "string") return v;
+        try {
+            const parsed = JSON.parse(v);
+            return parsed;
+        } catch (e) {
+            return v;
+        }
+    };
 
-      {/* Top cards: security type, market type, offering type, status */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <Card className="hover-lift">
-          <CardContent className="p-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-warning/10">
-                <Clock size={20} className="text-warning" />
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground mb-1">Security Type</p>
-                <p className="text-xl font-semibold text-foreground">{selectedSecurity?.security_type || selectedSecurity?.debt?.debt_type || '—'}</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+    // compute tab keys each render when selectedSecurity changes
+    const tabKeys: string[] = [];
+    if (selectedSecurity) {
+        const objKeys = Object.keys(selectedSecurity).filter((k) => {
+            const v = selectedSecurity[k];
+            return v && typeof v === "object";
+        });
+        // always show overview tab first
+        tabKeys.push("overview");
+        objKeys.forEach((k) => {
+            if (k !== "overview") tabKeys.push(k);
+        });
+    }
 
-        <Card className="hover-lift">
-          <CardContent className="p-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-success/10">
-                <PlayCircle size={20} className="text-success" />
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground mb-1">Market Type</p>
-                <p className="text-xl font-semibold text-foreground">{selectedSecurity?.market_type || '—'}</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+    // ensure active tab exists, default to overview if not
+    useEffect(() => {
+        if (selectedSecurity && !tabKeys.includes(activeTab)) {
+            setActiveTab("overview");
+        }
+    }, [tabKeys.length, activeTab, selectedSecurity]);
 
-        <Card className="hover-lift">
-          <CardContent className="p-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-primary/10">
-                <CheckCircle size={20} className="text-primary" />
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground mb-1">Offering Type</p>
-                <p className="text-xl font-semibold text-foreground">{selectedSecurity?.offering_type.charAt(0).toUpperCase() + selectedSecurity?.offering_type.slice(1).toLowerCase() || '—'}</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+    // recursive render helper for non-overview tabs
+    const renderDetails = (data: any): React.ReactNode => {
+        if (Array.isArray(data)) {
+            // array of primitives
+            if (data.length === 0 || data.every((i) => ["string", "number", "boolean"].includes(typeof i))) {
+                return (
+                    <ul className="list-disc pl-5">
+                        {data.map((item, idx) => (
+                            <li key={idx} className="text-sm text-foreground">
+                                {formatValue(item)}
+                            </li>
+                        ))}
+                    </ul>
+                );
+            }
 
-        <Card className="hover-lift">
-          <CardContent className="p-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-accent">
-                <FileText size={20} className="text-primary" />
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground mb-1">Status</p>
-                <p className="text-xl font-semibold text-foreground">{selectedSecurity?.status.charAt(0).toUpperCase() + selectedSecurity?.status.slice(1).toLowerCase() || '—'}</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Tabs: dynamic from sub-objects of the selected security */}
-      <div>
-        {!selectedSecurity ? (
-          <div className="text-center py-12">
-            <p className="text-muted-foreground">{isLoading ? 'Loading...' : 'No security found'}</p>
-          </div>
-        ) : (
-          <Tabs defaultValue={activeTab} value={activeTab} onValueChange={setActiveTab}>
-            <TabsList className="w-full flex flex-wrap gap-2 overflow-x-auto">
-              {tabKeys.map((k) => (
-                <TabsTrigger key={k} value={k} className="whitespace-nowrap">
-                  {formatLabel(k)}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-
-            {tabKeys.map((k) => (
-              <TabsContent key={k} value={k}>
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="text-lg">{formatLabel(k)}</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    {k === "overview" ? (
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        {Object.entries(selectedSecurity)
-                          .filter(([key, value]) =>
-                            !shouldSkipKey(key) &&
-                            (value == null ||
-                              ["string", "number", "boolean"].includes(typeof value)),
-                          )
-                          .map(([key, value]) => (
-                            <div key={key} className="p-3 bg-muted/30 rounded-lg">
-                              <span className="text-sm text-muted-foreground block">
-                                {formatLabel(key)}
-                              </span>
-                              <span className="font-medium text-foreground">
-                                {formatValue(value) || "—"}
-                              </span>
+            // array of objects
+            return (
+                <div className="space-y-3">
+                    {data.map((item, idx) => (
+                        <div key={idx} className="p-3 bg-muted/30 rounded-lg shadow-sm">
+                            <div className="mb-2">
+                                <p className="text-sm text-muted-foreground">Item {idx + 1}</p>
                             </div>
-                          ))}
-                      </div>
-                    ) : k === "documents" && selectedSecurity.documents ? (
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                        {Object.entries<any>(selectedSecurity.documents)
-                          .filter(([, url]) => typeof url === "string" && url)
-                          .map(([key, url]) => {
-                            const name = formatLabel(key.replace(/_url$/, ""));
+                            {renderDetails(item)}
+                        </div>
+                    ))}
+                </div>
+            );
+        }
+        if (data && typeof data === "object") {
+            return (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {Object.entries(data)
+                        .filter(([k]) => !shouldSkipKey(k))
+                        .map(([k, v]) => {
+                            const parsed = tryParseJSON(v);
+                            const isPrimitive = parsed == null || ["string", "number", "boolean"].includes(typeof parsed);
                             return (
-                              <a
-                                key={key}
-                                href={url}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="group flex items-center justify-between gap-2 p-3 bg-muted/30 rounded-lg shadow-sm hover:shadow-md hover:bg-muted transition-colors"
-                              >
-                                <div className="flex items-center gap-2">
-                                  <FileText className="text-primary transition-colors" />
-                                  <span className="font-medium text-foreground">
-                                    {name}
-                                  </span>
+                                <div key={k} className="p-3 bg-muted/30 rounded-lg">
+                                    <p className="text-sm text-muted-foreground mb-1">{formatLabel(k)}</p>
+                                    {isPrimitive ? (
+                                        <p className="text-sm text-foreground">{formatValue(parsed)}</p>
+                                    ) : (
+                                        <div className="mt-2">{renderDetails(parsed)}</div>
+                                    )}
                                 </div>
-                                <Download className="text-muted-foreground transition-colors" />
-                              </a>
                             );
-                          })}
-                      </div>
-                    ) : (
-                      <div className="mt-2">
-                        {renderDetails(selectedSecurity[k])}
-                      </div>
-                    )}
-                  </CardContent>
+                        })}
+                </div>
+            );
+        }
+        return <span className="text-sm text-foreground">{String(data)}</span>;
+    };
+
+    useEffect(() => {
+        const fetch = async () => {
+            if (!code) return;
+            setIsLoading(true);
+            try {
+                const { data: res } = await new ApiClient("broker").get(
+                    `/admin/company/issuing-houses/securities/${code}`,
+                );
+
+                // API sometimes returns { data: { ... } } or directly the object/array.
+                const payload = res && (res.data ?? res);
+
+                if (Array.isArray(payload)) {
+                    setSecurities(payload);
+                    const found = payload.find((s: any) => s.code === code) || payload[0] || null;
+                    setSelectedSecurity(found);
+                } else if (payload && typeof payload === "object") {
+                    setSecurities([payload]);
+                    setSelectedSecurity(payload);
+                } else {
+                    setSecurities([]);
+                    setSelectedSecurity(null);
+                }
+            } catch (error) {
+                console.error(error);
+                setSecurities([]);
+                setSelectedSecurity(null);
+            } finally {
+                setIsLoading(false);
+            }
+        };
+        fetch();
+    }, [code]);
+
+    if (!code) return null;
+
+    return (
+        <div className="p-6 lg:p-8 space-y-6 mx-auto">
+            <div className="space-y-4">
+                <Link
+                    to="/participants/issuing-houses"
+                    className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
+                >
+                    <ArrowLeft size={16} />
+                    Back
+                </Link>
+
+                <div className="flex items-start gap-4">
+                    <div className="p-4 rounded-xl bg-primary/10">
+                        <Building2 size={32} className="text-primary" />
+                    </div>
+                    <div>
+                        <h1 className="text-2xl lg:text-3xl font-semibold text-foreground">
+                            {selectedSecurity?.name}
+                        </h1>
+                        <p className="text-sm text-muted-foreground mt-2">
+                            {selectedSecurity?.issuer?.legal_name || "Offer details"}
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            {/* Top cards: security type, market type, offering type, status */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <Card className="hover-lift">
+                    <CardContent className="p-4">
+                        <div className="flex items-center gap-3">
+                            <div className="p-2 rounded-lg bg-warning/10">
+                                <Clock size={20} className="text-warning" />
+                            </div>
+                            <div>
+                                <p className="text-sm text-muted-foreground mb-1">Security Type</p>
+                                <p className="text-xl font-semibold text-foreground">{selectedSecurity?.security_type || selectedSecurity?.debt?.debt_type || '—'}</p>
+                            </div>
+                        </div>
+                    </CardContent>
                 </Card>
-              </TabsContent>
-            ))}
-          </Tabs>
-        )}
-      </div>
-    </div>
-  );
+
+                <Card className="hover-lift">
+                    <CardContent className="p-4">
+                        <div className="flex items-center gap-3">
+                            <div className="p-2 rounded-lg bg-success/10">
+                                <PlayCircle size={20} className="text-success" />
+                            </div>
+                            <div>
+                                <p className="text-sm text-muted-foreground mb-1">Market Type</p>
+                                <p className="text-xl font-semibold text-foreground">{selectedSecurity?.market_type || '—'}</p>
+                            </div>
+                        </div>
+                    </CardContent>
+                </Card>
+
+                <Card className="hover-lift">
+                    <CardContent className="p-4">
+                        <div className="flex items-center gap-3">
+                            <div className="p-2 rounded-lg bg-primary/10">
+                                <CheckCircle size={20} className="text-primary" />
+                            </div>
+                            <div>
+                                <p className="text-sm text-muted-foreground mb-1">Offering Type</p>
+                                <p className="text-xl font-semibold text-foreground">{selectedSecurity?.offering_type.charAt(0).toUpperCase() + selectedSecurity?.offering_type.slice(1).toLowerCase() || '—'}</p>
+                            </div>
+                        </div>
+                    </CardContent>
+                </Card>
+
+                <Card className="hover-lift">
+                    <CardContent className="p-4">
+                        <div className="flex items-center gap-3">
+                            <div className="p-2 rounded-lg bg-accent">
+                                <FileText size={20} className="text-primary" />
+                            </div>
+                            <div>
+                                <p className="text-sm text-muted-foreground mb-1">Status</p>
+                                <p className="text-xl font-semibold text-foreground">{selectedSecurity?.status.charAt(0).toUpperCase() + selectedSecurity?.status.slice(1).toLowerCase() || '—'}</p>
+                            </div>
+                        </div>
+                    </CardContent>
+                </Card>
+            </div>
+
+            {/* Tabs: dynamic from sub-objects of the selected security */}
+            <div>
+                {!selectedSecurity ? (
+                    <div className="text-center py-12">
+                        <p className="text-muted-foreground">{isLoading ? 'Loading...' : 'No security found'}</p>
+                    </div>
+                ) : (
+                    <Tabs defaultValue={activeTab} value={activeTab} onValueChange={setActiveTab}>
+                        <TabsList className="w-full flex flex-wrap gap-2 overflow-x-auto">
+                            {tabKeys.map((k) => (
+                                <TabsTrigger key={k} value={k} className="whitespace-nowrap">
+                                    {formatLabel(k)}
+                                </TabsTrigger>
+                            ))}
+                        </TabsList>
+
+                        {tabKeys.map((k) => (
+                            <TabsContent key={k} value={k}>
+                                <Card>
+                                    <CardHeader>
+                                        <CardTitle className="text-lg">{formatLabel(k)}</CardTitle>
+                                    </CardHeader>
+                                    <CardContent>
+                                        {k === "overview" ? (
+                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                                {Object.entries(selectedSecurity)
+                                                    .filter(([key]) => !shouldSkipKey(key))
+                                                    .map(([key, value]) => (
+                                                        <div key={key} className="p-3 bg-muted/30 rounded-lg">
+                                                            <span className="text-sm text-muted-foreground block mb-2">
+                                                                {formatLabel(key)}
+                                                            </span>
+                                                            {value == null || ["string", "number", "boolean"].includes(typeof value) ? (
+                                                                <span className="font-medium text-foreground">
+                                                                    {formatValue(value) || "—"}
+                                                                </span>
+                                                            ) : (
+                                                                <div className="space-y-2">
+                                                                    {renderDetails(value)}
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    ))}
+                                            </div>
+                                        ) : k === "documents" && selectedSecurity.documents ? (
+                                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                                                {Object.entries<any>(selectedSecurity.documents)
+                                                    .filter(([, url]) => typeof url === "string" && url)
+                                                    .map(([key, url]) => {
+                                                        const name = formatLabel(key.replace(/_url$/, ""));
+                                                        return (
+                                                            <a
+                                                                key={key}
+                                                                href={url}
+                                                                target="_blank"
+                                                                rel="noopener noreferrer"
+                                                                className="group flex items-center justify-between gap-2 p-3 bg-muted/30 rounded-lg shadow-sm hover:shadow-md hover:bg-muted transition-colors"
+                                                            >
+                                                                <div className="flex items-center gap-2">
+                                                                    <FileText className="text-primary transition-colors" />
+                                                                    <span className="font-medium text-foreground">
+                                                                        {name}
+                                                                    </span>
+                                                                </div>
+                                                                <Download className="text-muted-foreground transition-colors" />
+                                                            </a>
+                                                        );
+                                                    })}
+                                            </div>
+                                        ) : (
+                                            <div className="mt-2">
+                                                {renderDetails(selectedSecurity[k])}
+                                            </div>
+                                        )}
+                                    </CardContent>
+                                </Card>
+                            </TabsContent>
+                        ))}
+                    </Tabs>
+                )}
+            </div>
+        </div>
+    );
 }
