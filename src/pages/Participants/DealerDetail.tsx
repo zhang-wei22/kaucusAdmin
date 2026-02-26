@@ -14,24 +14,17 @@ import {
   XCircle,
   Clock,
   BarChart3,
-  Eye,
-  Users,
   Briefcase,
-  Globe,
 } from "lucide-react";
 import OrderDetailModal from "./components/OrderDetailModal";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  StatusBadge,
-  getStatusVariant,
-  getLicenseStatusLabel,
-} from "@/components/ui/status-badge";
+import { StatusBadge, getStatusVariant } from "@/components/ui/status-badge";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import {
   mockApi,
   type Participant,
   type DealerOrder,
-  type ChartDataPoint,
+  // type ChartDataPoint,
 } from "@/lib/mock-data";
 import {
   AreaChart,
@@ -42,12 +35,15 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from "recharts";
+import { GET_DEALER_DETAIL } from "@/features/dealers/lib/DealersApi";
+import type { DealerDetailResponse } from "@/features/dealers/lib/dealers.types";
 
 export default function DealerDetailPage() {
   const { id } = useParams<{ id: string }>();
   const [entity, setEntity] = useState<Participant | null>(null);
+  const [dealer, setDealer] = useState<DealerDetailResponse["data"]>(null);
   const [orders, setOrders] = useState<DealerOrder[]>([]);
-  const [volumeData, setVolumeData] = useState<ChartDataPoint[]>([]);
+  const [volumeData, setVolumeData] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [activeTab, setActiveTab] = useState("overview");
   const [selectedOrder, setSelectedOrder] = useState<DealerOrder | null>(null);
@@ -58,6 +54,17 @@ export default function DealerDetailPage() {
       if (!id) return;
       setIsLoading(true);
       try {
+        // Fetch dealer details from API
+        const dealerResponse = await GET_DEALER_DETAIL(id);
+
+        console.log("Full response:", dealerResponse);
+
+        if (dealerResponse?.data) {
+          setDealer(dealerResponse.data);
+          console.log("Set dealer:", dealerResponse.data);
+        }
+
+        // For other data, still use mock API
         const [entityData, ordersData, chartData] = await Promise.all([
           mockApi.getParticipantById(id),
           mockApi.getDealerOrders(id),
@@ -107,7 +114,7 @@ export default function DealerDetailPage() {
     );
   }
 
-  if (!entity) {
+  if (!dealer && !entity) {
     return (
       <div className="p-6 lg:p-8 max-w-[1600px] mx-auto">
         <div className="text-center py-12">
@@ -123,6 +130,9 @@ export default function DealerDetailPage() {
       </div>
     );
   }
+
+  // Use dealer data if available, otherwise fall back to entity
+  // const displayData = dealer || entity;
 
   return (
     <div className="p-6 lg:p-8 space-y-6 max-w-[1600px] mx-auto">
@@ -143,18 +153,21 @@ export default function DealerDetailPage() {
             </div>
             <div>
               <h1 className="text-2xl lg:text-3xl font-semibold text-foreground">
-                {entity.name}
+                {dealer?.name}
               </h1>
               <div className="flex flex-wrap items-center gap-3 mt-2">
-                <StatusBadge variant={getStatusVariant(entity.status)} dot>
-                  {entity.status}
+                <StatusBadge variant={getStatusVariant(dealer?.status)} dot>
+                  {dealer?.status}
                 </StatusBadge>
-                <StatusBadge variant={getStatusVariant(entity.licenseStatus)}>
-                  {getLicenseStatusLabel(entity.licenseStatus)}
+                <StatusBadge
+                  variant={getStatusVariant(dealer?.kyc?.verification_status)}
+                >
+                  {dealer?.kyc?.verification_status.charAt(0).toUpperCase() +
+                    dealer?.kyc?.verification_status.slice(1)}
                 </StatusBadge>
                 <span className="text-sm text-muted-foreground flex items-center gap-1">
                   <MapPin size={14} />
-                  {entity.jurisdiction}
+                  {dealer?.country}
                 </span>
               </div>
             </div>
@@ -162,10 +175,10 @@ export default function DealerDetailPage() {
 
           <div className="flex flex-wrap gap-2">
             <span className="px-3 py-1.5 bg-muted rounded-lg text-sm font-medium text-muted-foreground">
-              {entity.KaucusNumber}
+              {dealer?.registration_number}
             </span>
             <span className="px-3 py-1.5 bg-muted rounded-lg text-sm font-medium text-muted-foreground">
-              {entity.accountNumber}
+              {dealer?.member_id}
             </span>
           </div>
         </div>
@@ -274,15 +287,21 @@ export default function DealerDetailPage() {
               <CardContent className="space-y-4">
                 <div className="flex items-center gap-3">
                   <Mail size={18} className="text-muted-foreground" />
-                  <span className="text-sm">{entity.contactEmail}</span>
+                  <span className="text-sm">
+                    {dealer?.contact_information?.contact_email}
+                  </span>
                 </div>
                 <div className="flex items-center gap-3">
                   <Phone size={18} className="text-muted-foreground" />
-                  <span className="text-sm">{entity.contactPhone}</span>
+                  <span className="text-sm">
+                    {dealer?.contact_information?.contact_phone}
+                  </span>
                 </div>
                 <div className="flex items-center gap-3">
                   <MapPin size={18} className="text-muted-foreground" />
-                  <span className="text-sm">{entity.address}</span>
+                  <span className="text-sm">
+                    {dealer?.contact_information?.address}
+                  </span>
                 </div>
               </CardContent>
             </Card>
