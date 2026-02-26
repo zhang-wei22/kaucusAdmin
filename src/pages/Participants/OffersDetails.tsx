@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { ShimmerPage } from "@/components/ui/shimmer";
 
 // const MOCK_SECURITY = 
 //     {
@@ -352,6 +353,9 @@ export default function OffersDetailsPage() {
         }
     };
 
+    // detect keys likely containing image URLs
+    const isImageKey = (k: string) => /picture|logo/i.test(k);
+
     // compute tab keys each render when selectedSecurity changes
     const tabKeys: string[] = [];
     if (selectedSecurity) {
@@ -411,10 +415,15 @@ export default function OffersDetailsPage() {
                         .map(([k, v]) => {
                             const parsed = tryParseJSON(v);
                             const isPrimitive = parsed == null || ["string", "number", "boolean"].includes(typeof parsed);
+                            const imageKey = isImageKey(k) && typeof parsed === "string" && parsed;
                             return (
                                 <div key={k} className="p-3 bg-muted/30 rounded-lg">
                                     <p className="text-sm text-muted-foreground mb-1">{formatLabel(k)}</p>
-                                    {isPrimitive ? (
+                                    {imageKey ? (
+                                        <a href={parsed} target="_blank" rel="noopener noreferrer" className="inline-block">
+                                            <img src={parsed} alt={formatLabel(k)} className="w-28 h-28 object-cover rounded-md shadow-sm" />
+                                        </a>
+                                    ) : isPrimitive ? (
                                         <p className="text-sm text-foreground">{formatValue(parsed)}</p>
                                     ) : (
                                         <div className="mt-2">{renderDetails(parsed)}</div>
@@ -463,6 +472,11 @@ export default function OffersDetailsPage() {
     }, [code]);
 
     if (!code) return null;
+
+    // while we're loading the security data show a full-page shimmer skeleton
+    if (isLoading && !selectedSecurity) {
+      return <ShimmerPage />;
+    }
 
     return (
         <div className="p-6 lg:p-8 space-y-6 mx-auto">
@@ -575,20 +589,23 @@ export default function OffersDetailsPage() {
                                         {k === "overview" ? (
                                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                                 {Object.entries(selectedSecurity)
-                                                    .filter(([key]) => !shouldSkipKey(key))
+                                                    .filter(([key, value]) =>
+                                                        !shouldSkipKey(key) &&
+                                                        (value == null || ["string", "number", "boolean"].includes(typeof value))
+                                                    )
                                                     .map(([key, value]) => (
                                                         <div key={key} className="p-3 bg-muted/30 rounded-lg">
                                                             <span className="text-sm text-muted-foreground block mb-2">
                                                                 {formatLabel(key)}
                                                             </span>
-                                                            {value == null || ["string", "number", "boolean"].includes(typeof value) ? (
+                                                            {isImageKey(key) && typeof value === "string" ? (
+                                                                <a href={value} target="_blank" rel="noopener noreferrer" className="inline-block">
+                                                                    <img src={value} alt={formatLabel(key)} className="w-28 h-28 object-cover rounded-md shadow-sm" />
+                                                                </a>
+                                                            ) : (
                                                                 <span className="font-medium text-foreground">
                                                                     {formatValue(value) || "—"}
                                                                 </span>
-                                                            ) : (
-                                                                <div className="space-y-2">
-                                                                    {renderDetails(value)}
-                                                                </div>
                                                             )}
                                                         </div>
                                                     ))}
