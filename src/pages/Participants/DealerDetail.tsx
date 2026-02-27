@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import {
@@ -35,18 +37,25 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from "recharts";
-import { GET_DEALER_DETAIL } from "@/features/dealers/lib/DealersApi";
-import type { DealerDetailResponse } from "@/features/dealers/lib/dealers.types";
+import {
+  GET_DEALER_DETAIL,
+  GET_ORDER_DEALERS,
+} from "@/features/dealers/lib/DealersApi";
+import type {
+  DealerDetailResponse,
+  OrdersResponse,
+  Orders,
+} from "@/features/dealers/lib/dealers.types";
 
 export default function DealerDetailPage() {
   const { id } = useParams<{ id: string }>();
   const [entity, setEntity] = useState<Participant | null>(null);
   const [dealer, setDealer] = useState<DealerDetailResponse["data"]>(null);
-  const [orders, setOrders] = useState<DealerOrder[]>([]);
+  const [orders, setOrders] = useState<Orders[]>([]);
   const [volumeData, setVolumeData] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [activeTab, setActiveTab] = useState("overview");
-  const [selectedOrder, setSelectedOrder] = useState<DealerOrder | null>(null);
+  const [selectedOrder, setSelectedOrder] = useState<Orders | null>(null);
   const [showOrderDetail, setShowOrderDetail] = useState(false);
 
   useEffect(() => {
@@ -57,22 +66,18 @@ export default function DealerDetailPage() {
         // Fetch dealer details from API
         const dealerResponse = await GET_DEALER_DETAIL(id);
 
-        console.log("Full response:", dealerResponse);
-
         if (dealerResponse?.data) {
           setDealer(dealerResponse.data);
           console.log("Set dealer:", dealerResponse.data);
         }
 
         // For other data, still use mock API
-        const [entityData, ordersData, chartData] = await Promise.all([
+        const [entityData, chartData] = await Promise.all([
           mockApi.getParticipantById(id),
-          mockApi.getDealerOrders(id),
           mockApi.getVolumeChartData(),
         ]);
 
         setEntity(entityData || null);
-        setOrders(ordersData);
         setVolumeData(chartData);
       } catch (error) {
         console.error("Failed to fetch data:", error);
@@ -84,15 +89,42 @@ export default function DealerDetailPage() {
     fetchData();
   }, [id]);
 
+  useEffect(() => {
+    const fetchOrderDealers = async () => {
+      if (!id) return;
+      setIsLoading(true);
+
+      try {
+        const orderDealerResponse = await GET_ORDER_DEALERS(id, {
+          page: 1,
+          limit: 20,
+        } as any);
+
+        if (orderDealerResponse?.data) {
+          setOrders(orderDealerResponse.data);
+        } else {
+          setOrders([]);
+        }
+      } catch (error) {
+        console.log("Error fetching orders:", error);
+        setOrders([]);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchOrderDealers();
+  }, [id]);
+
   const getOrderStatusIcon = (status: string) => {
     switch (status) {
-      case "executed":
+      case "completed":
         return <CheckCircle size={16} className="text-success" />;
       case "cancelled":
         return <XCircle size={16} className="text-destructive" />;
       case "pending":
         return <Clock size={16} className="text-warning" />;
-      case "disputed":
+      case "failed":
         return <AlertTriangle size={16} className="text-destructive" />;
       default:
         return <Clock size={16} className="text-muted-foreground" />;
@@ -101,9 +133,9 @@ export default function DealerDetailPage() {
 
   // Stats calculations
   const pendingOrders = orders.filter((o) => o.status === "pending");
-  const executedOrders = orders.filter((o) => o.status === "executed");
+  const completedOrders = orders.filter((o) => o.status === "completed");
   const cancelledOrders = orders.filter((o) => o.status === "cancelled");
-  const disputedOrders = orders.filter((o) => o.status === "disputed");
+  const disputeOrders = orders.filter((o) => o.status === "dispute");
   const totalVolume = orders.reduce((acc, o) => acc + o.total, 0);
 
   if (isLoading) {
@@ -209,9 +241,9 @@ export default function DealerDetailPage() {
               </div>
               <div>
                 <p className="text-2xl font-bold text-foreground">
-                  {executedOrders.length}
+                  {completedOrders.length}
                 </p>
-                <p className="text-sm text-muted-foreground">Executed</p>
+                <p className="text-sm text-muted-foreground">Completed</p>
               </div>
             </div>
           </CardContent>
@@ -239,7 +271,7 @@ export default function DealerDetailPage() {
               </div>
               <div>
                 <p className="text-2xl font-bold text-foreground">
-                  {disputedOrders.length}
+                  {disputeOrders.length}
                 </p>
                 <p className="text-sm text-muted-foreground">Disputes</p>
               </div>
@@ -254,7 +286,7 @@ export default function DealerDetailPage() {
               </div>
               <div>
                 <p className="text-2xl font-bold text-foreground">
-                  ${(totalVolume / 1000).toFixed(1)}K
+                  ₦{(totalVolume / 1000).toFixed(1)}K
                 </p>
                 <p className="text-sm text-muted-foreground">Volume</p>
               </div>
@@ -331,7 +363,7 @@ export default function DealerDetailPage() {
                     <p className="text-xl font-bold text-success">
                       {orders.length > 0
                         ? (
-                            (executedOrders.length / orders.length) *
+                            (completedOrders.length / orders.length) *
                             100
                           ).toFixed(0)
                         : 0}
@@ -340,14 +372,14 @@ export default function DealerDetailPage() {
                   </div>
                   <div className="p-3 bg-muted/50 rounded-lg">
                     <p className="text-xs text-muted-foreground mb-1">
-                      Dispute Rate
+                      Failed Rate
                     </p>
                     <p
-                      className={`text-xl font-bold ${disputedOrders.length > 0 ? "text-destructive" : "text-success"}`}
+                      className={`text-xl font-bold ${disputeOrders.length > 0 ? "text-destructive" : "text-success"}`}
                     >
                       {orders.length > 0
                         ? (
-                            (disputedOrders.length / orders.length) *
+                            (disputeOrders.length / orders.length) *
                             100
                           ).toFixed(1)
                         : 0}
@@ -359,7 +391,7 @@ export default function DealerDetailPage() {
                       Avg Order Value
                     </p>
                     <p className="text-xl font-bold text-foreground">
-                      $
+                      ₦
                       {orders.length > 0
                         ? (totalVolume / orders.length).toFixed(0)
                         : 0}
@@ -396,13 +428,13 @@ export default function DealerDetailPage() {
                       />
                       <YAxis
                         tickFormatter={(value) =>
-                          `$${(value / 1000000).toFixed(1)}M`
+                          `₦${(value / 1000000).toFixed(1)}M`
                         }
                         className="text-muted-foreground text-xs"
                       />
                       <Tooltip
                         formatter={(value: number) => [
-                          `$${(value / 1000000).toFixed(2)}M`,
+                          `₦${(value / 1000000).toFixed(2)}M`,
                           "Volume",
                         ]}
                         contentStyle={{
@@ -477,7 +509,7 @@ export default function DealerDetailPage() {
                     <tbody>
                       {orders.map((order) => (
                         <tr
-                          key={order.id}
+                          key={order.order_id}
                           className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors cursor-pointer"
                           onClick={() => {
                             setSelectedOrder(order);
@@ -485,17 +517,17 @@ export default function DealerDetailPage() {
                           }}
                         >
                           <td className="py-4 px-4 text-sm font-mono">
-                            {order.id}
+                            {order.order_id}
                           </td>
                           <td className="py-4 px-4">
                             <span
                               className={`px-2 py-1 rounded text-xs font-medium ${
-                                order.orderType === "buy"
+                                order.type === "buy"
                                   ? "bg-success/10 text-success"
                                   : "bg-destructive/10 text-destructive"
                               }`}
                             >
-                              {order.orderType.toUpperCase()}
+                              {order.type.toUpperCase()}
                             </span>
                           </td>
                           <td className="py-4 px-4 font-medium">
@@ -505,10 +537,10 @@ export default function DealerDetailPage() {
                             {order.quantity.toLocaleString()}
                           </td>
                           <td className="py-4 px-4">
-                            ${order.price.toFixed(2)}
+                            ₦{order.price.toFixed(2)}
                           </td>
                           <td className="py-4 px-4 font-medium">
-                            ${order.total.toLocaleString()}
+                            ₦{order.total.toLocaleString()}
                           </td>
                           <td className="py-4 px-4">
                             <div className="flex items-center gap-2">
@@ -521,7 +553,7 @@ export default function DealerDetailPage() {
                             </div>
                           </td>
                           <td className="py-4 px-4 text-sm text-muted-foreground">
-                            {new Date(order.createdAt).toLocaleDateString()}
+                            {new Date(order.date).toLocaleDateString()}
                           </td>
                         </tr>
                       ))}
@@ -539,11 +571,11 @@ export default function DealerDetailPage() {
             <CardHeader>
               <CardTitle className="text-lg flex items-center gap-2">
                 <AlertTriangle size={20} className="text-destructive" />
-                Disputed Orders ({disputedOrders.length})
+                Dispute ({disputeOrders.length})
               </CardTitle>
             </CardHeader>
             <CardContent>
-              {disputedOrders.length === 0 ? (
+              {disputeOrders.length === 0 ? (
                 <div className="text-center py-12">
                   <CheckCircle
                     className="mx-auto text-success mb-4"
@@ -555,9 +587,9 @@ export default function DealerDetailPage() {
                 </div>
               ) : (
                 <div className="space-y-4">
-                  {disputedOrders.map((order) => (
+                  {disputeOrders.map((order) => (
                     <div
-                      key={order.id}
+                      key={order.order_id}
                       className="p-4 border border-destructive/30 bg-destructive/5 rounded-xl"
                     >
                       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
@@ -568,11 +600,11 @@ export default function DealerDetailPage() {
                           />
                           <div>
                             <p className="font-semibold text-foreground">
-                              Order #{order.id}
+                              Order #{order.order_id}
                             </p>
                             <p className="text-sm text-muted-foreground">
-                              {order.orderType.toUpperCase()} {order.quantity}{" "}
-                              {order.asset} @ ${order.price}
+                              {order.type.toUpperCase()} {order.quantity}{" "}
+                              {order.asset} @ ₦{order.price}
                             </p>
                           </div>
                         </div>
@@ -582,7 +614,7 @@ export default function DealerDetailPage() {
                               Total Value
                             </p>
                             <p className="font-semibold text-foreground">
-                              ${order.total.toLocaleString()}
+                              ₦{order.total.toLocaleString()}
                             </p>
                           </div>
                           <button className="px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors">
@@ -660,7 +692,24 @@ export default function DealerDetailPage() {
       {/* Order Detail Modal */}
       {showOrderDetail && selectedOrder && (
         <OrderDetailModal
-          order={selectedOrder}
+          order={{
+            id: String(selectedOrder.order_id),
+            orderType: selectedOrder.type as "buy" | "sell",
+            status: (selectedOrder.status === "completed"
+              ? "executed"
+              : selectedOrder.status) as
+              | "pending"
+              | "executed"
+              | "cancelled"
+              | "disputed",
+            asset: selectedOrder.asset,
+            quantity: selectedOrder.quantity,
+            price: selectedOrder.price,
+            total: selectedOrder.total,
+            currency: "USD",
+            createdAt: selectedOrder.date,
+            clientId: "",
+          }}
           onClose={() => {
             setShowOrderDetail(false);
             setSelectedOrder(null);

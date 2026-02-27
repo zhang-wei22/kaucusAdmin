@@ -143,3 +143,21 @@ export interface DealerDetail {
 export interface DealerDetailResponse {
   data: DealerDetail;
 }
+
+export interface Orders {
+  asset: string;
+  date: string;
+  order_id: number;
+  price: number;
+  quantity: number;
+  status: "completed" | "pending" | "cancelled" | "failed" | "dispute";
+  total: number;
+  type: "buy" | "sell";
+}
+
+export interface OrdersResponse {
+  data: Orders[];
+  limit: number;
+  page: number;
+  total: number;
+}
