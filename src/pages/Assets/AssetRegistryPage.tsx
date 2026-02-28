@@ -81,6 +81,14 @@ const formatDate = (value: string): string => {
   return new Date(value).toLocaleDateString();
 };
 
+const NullValue = () => (
+  <span className="text-sm text-muted-foreground">unavailable</span>
+);
+
+const NoDataFoundValue = () => (
+  <span className="text-sm text-muted-foreground">unavailable</span>
+);
+
 const MissingValue = ({ className = "h-4 w-20" }: { className?: string }) => (
   <span
     className={`inline-block animate-pulse bg-gradient-to-r from-muted via-muted/50 to-muted bg-[length:200%_100%] rounded ${className}`}
@@ -89,7 +97,7 @@ const MissingValue = ({ className = "h-4 w-20" }: { className?: string }) => (
 
 const StatusValue = ({ status }: { status: string | null }) => {
   if (isMissing(status)) {
-    return <MissingValue className="h-6 w-20 rounded-full" />;
+    return <NoDataFoundValue />;
   }
 
   const safeStatus = status as string;
@@ -109,7 +117,7 @@ const StatusValue = ({ status }: { status: string | null }) => {
 
 const renderChangeValue = (value: number | null | undefined) => {
   if (value === null || value === undefined) {
-    return <MissingValue className="h-4 w-14" />;
+    return <NullValue />;
   }
 
   return (
@@ -239,7 +247,7 @@ export default function AssetRegistryPage() {
             <p className="text-sm text-muted-foreground">Total Assets</p>
             <p className="text-2xl font-semibold text-foreground mt-1">
               {stats.total === null ? (
-                <MissingValue className="h-8 w-20" />
+                <NoDataFoundValue />
               ) : (
                 stats.total
               )}
@@ -387,28 +395,28 @@ export default function AssetRegistryPage() {
                       >
                         <td className="py-4 px-4 font-medium text-foreground">
                           {isMissing(asset.name) ? (
-                            <MissingValue className="h-4 w-40" />
+                            <NoDataFoundValue />
                           ) : (
                             asset.name
                           )}
                         </td>
                         <td className="py-4 px-4 text-sm font-mono text-muted-foreground">
                           {isMissing(asset.symbol) ? (
-                            <MissingValue className="h-4 w-20" />
+                            <NullValue />
                           ) : (
                             asset.symbol
                           )}
                         </td>
                         <td className="py-4 px-4 text-sm text-muted-foreground">
                           {isMissing(asset.market_data?.security_type) ? (
-                            <MissingValue className="h-4 w-16" />
+                            <NoDataFoundValue />
                           ) : (
                             asset.market_data?.security_type
                           )}
                         </td>
                         <td className="py-4 px-4 text-sm text-muted-foreground">
                           {isMissing(asset.sector) ? (
-                            <MissingValue className="h-4 w-24" />
+                            <NoDataFoundValue />
                           ) : (
                             asset.sector
                           )}
@@ -416,7 +424,7 @@ export default function AssetRegistryPage() {
                         <td className="py-4 px-4 text-sm font-medium text-foreground">
                           {asset.market_data?.last_price === null ||
                           asset.market_data?.last_price === undefined ? (
-                            <MissingValue className="h-4 w-16" />
+                            <NullValue />
                           ) : (
                             formatCurrency(asset.market_data.last_price)
                           )}
@@ -427,7 +435,7 @@ export default function AssetRegistryPage() {
                         <td className="py-4 px-4 text-sm text-muted-foreground">
                           {asset.market_data?.market_cap === null ||
                           asset.market_data?.market_cap === undefined ? (
-                            <MissingValue className="h-4 w-20" />
+                            <NullValue />
                           ) : (
                             formatCompactCurrency(asset.market_data.market_cap)
                           )}
@@ -506,23 +514,23 @@ export default function AssetRegistryPage() {
               <div>
                 <h3 className="text-xl font-semibold text-foreground">
                   {isMissing(selectedAsset.name) ? (
-                    <MissingValue className="h-6 w-48" />
+                    <NoDataFoundValue />
                   ) : (
                     selectedAsset.name
                   )}
                 </h3>
                 <p className="text-muted-foreground">
                   {isMissing(selectedAsset.symbol) ? (
-                    <MissingValue className="h-4 w-24" />
+                    <NullValue />
                   ) : (
                     selectedAsset.symbol
                   )}
-                  {!isMissing(selectedAsset.symbol) && " • "}
-                  {isMissing(selectedAsset.market_data?.security_type) ? (
-                    <MissingValue className="h-4 w-14 inline-block align-middle" />
-                  ) : (
-                    selectedAsset.market_data?.security_type
-                  )}
+                  {!isMissing(selectedAsset.symbol) &&
+                    !isMissing(selectedAsset.market_data?.security_type) &&
+                    " • "}
+                  {isMissing(selectedAsset.market_data?.security_type)
+                    ? "unavailable"
+                    : selectedAsset.market_data?.security_type}
                 </p>
               </div>
             </div>
@@ -542,7 +550,7 @@ export default function AssetRegistryPage() {
                 <p className="text-lg font-semibold text-foreground">
                   {selectedAsset.market_data?.last_price === null ||
                   selectedAsset.market_data?.last_price === undefined ? (
-                    <MissingValue className="h-6 w-20" />
+                    <NullValue />
                   ) : (
                     formatCurrency(selectedAsset.market_data.last_price)
                   )}
@@ -559,7 +567,7 @@ export default function AssetRegistryPage() {
                 <p className="text-lg font-semibold text-foreground">
                   {selectedAsset.market_data?.market_cap === null ||
                   selectedAsset.market_data?.market_cap === undefined ? (
-                    <MissingValue className="h-6 w-24" />
+                    <NullValue />
                   ) : (
                     formatCompactCurrency(selectedAsset.market_data.market_cap)
                   )}
@@ -570,7 +578,7 @@ export default function AssetRegistryPage() {
                 <p className="text-lg font-semibold text-foreground">
                   {selectedAsset.market_data?.volume_24h === null ||
                   selectedAsset.market_data?.volume_24h === undefined ? (
-                    <MissingValue className="h-6 w-20" />
+                    <NullValue />
                   ) : (
                     formatCompactCurrency(selectedAsset.market_data.volume_24h)
                   )}
@@ -585,7 +593,7 @@ export default function AssetRegistryPage() {
                   <span className="text-muted-foreground">Sector</span>
                   <span className="font-medium text-foreground">
                     {isMissing(selectedAsset.sector) ? (
-                      <MissingValue className="h-4 w-28" />
+                      <NoDataFoundValue />
                     ) : (
                       selectedAsset.sector
                     )}
@@ -595,7 +603,7 @@ export default function AssetRegistryPage() {
                   <span className="text-muted-foreground">Listed Date</span>
                   <span className="font-medium text-foreground">
                     {isMissing(selectedAsset.created_at) ? (
-                      <MissingValue className="h-4 w-24" />
+                      <NullValue />
                     ) : (
                       formatDate(selectedAsset.created_at as string)
                     )}

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ChevronLeft,
@@ -15,11 +15,14 @@ import {
   FileText,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
-import { StatusBadge } from "@/components/ui/status-badge";
 import { SideDrawer } from "@/components/ui/side-drawer";
 import { Shimmer, ShimmerPage } from "@/components/ui/shimmer";
 import { usePrivateAssets } from "@/features/privateAssets/model/usePrivateAssets";
-import type { PrivateAssetItem } from "@/features/privateAssets/lib/privateAssets.types";
+import { usePrivateAssetDetails } from "@/features/privateAssets/model/usePrivateAssetDetails";
+import type {
+  PrivateAssetDetailsItem,
+  PrivateAssetItem,
+} from "@/features/privateAssets/lib/privateAssets.types";
 
 const isMissing = (value: unknown): boolean => {
   if (value === null || value === undefined) {
@@ -37,6 +40,10 @@ const MissingValue = ({ className = "h-4 w-20" }: { className?: string }) => (
   <Shimmer className={className} />
 );
 
+const MissingText = ({ className = "" }: { className?: string }) => (
+  <span className={`text-sm text-muted-foreground ${className}`}>No data found</span>
+);
+
 const formatAum = (value: number): string => {
   return `$${(value / 1000000).toFixed(0)}M`;
 };
@@ -45,41 +52,65 @@ const formatTargetReturn = (value: number): string => {
   return `${value}%`;
 };
 
-const renderStatusBadge = () => {
-  return (
-    <StatusBadge variant="muted">
-      <MissingValue className="h-3 w-8 rounded-sm" />
-    </StatusBadge>
-  );
+const formatCurrency = (value: number): string => {
+  return `$${new Intl.NumberFormat("en-US").format(value)}`;
 };
 
-const renderTargetReturn = (value: number | null) => {
-  if (value === null || value === undefined) {
+const renderStatusBadge = (value: string | null, isLoading = false) => {
+  if (isLoading) {
+    return <MissingValue className="h-4 w-20" />;
+  }
+
+  if (isMissing(value)) {
+    return <MissingText />;
+  }
+
+  return <span className="text-sm font-medium text-foreground">{value}</span>;
+};
+
+const renderTargetReturn = (value: number | null, isLoading = false) => {
+  if (isLoading) {
     return <MissingValue className="h-4 w-16" />;
+  }
+
+  if (value === null || value === undefined) {
+    return <MissingText />;
   }
 
   return <span>{formatTargetReturn(value)}</span>;
 };
 
-const renderAum = (value: number | null) => {
-  if (value === null || value === undefined) {
+const renderAum = (value: number | null, isLoading = false) => {
+  if (isLoading) {
     return <MissingValue className="h-4 w-16" />;
+  }
+
+  if (value === null || value === undefined) {
+    return <MissingText />;
   }
 
   return <span>{formatAum(value)}</span>;
 };
 
-const renderInvestors = (value: number | null) => {
-  if (value === null || value === undefined) {
+const renderInvestors = (value: number | null, isLoading = false) => {
+  if (isLoading) {
     return <MissingValue className="h-4 w-12" />;
+  }
+
+  if (value === null || value === undefined) {
+    return <MissingText />;
   }
 
   return <span>{value}</span>;
 };
 
-const renderAssetName = (value: string | null) => {
-  if (isMissing(value)) {
+const renderAssetName = (value: string | null, isLoading = false) => {
+  if (isLoading) {
     return <MissingValue className="h-6 w-48" />;
+  }
+
+  if (isMissing(value)) {
+    return <MissingText />;
   }
 
   return <span>{value}</span>;
@@ -91,9 +122,9 @@ const renderAssetSubtitle = (asset: PrivateAssetItem) => {
   if (!marketType) {
     return (
       <div className="flex items-center gap-2">
-        <MissingValue className="h-4 w-20" />
+        <MissingText />
         <span>•</span>
-        <MissingValue className="h-4 w-28" />
+        <MissingText />
       </div>
     );
   }
@@ -102,25 +133,62 @@ const renderAssetSubtitle = (asset: PrivateAssetItem) => {
     <div className="flex items-center gap-2">
       <span>{marketType}</span>
       <span>•</span>
-      <MissingValue className="h-4 w-28" />
+      <MissingText />
     </div>
   );
 };
 
-const renderMarketType = (value: string | null) => {
-  if (isMissing(value)) {
+const renderMarketType = (value: string | null, isLoading = false) => {
+  if (isLoading) {
     return <MissingValue className="h-4 w-20" />;
+  }
+
+  if (isMissing(value)) {
+    return <MissingText />;
   }
 
   return <span className="font-medium text-foreground">{value}</span>;
 };
 
-const renderSector = (value: string | null) => {
-  if (isMissing(value)) {
+const renderSector = (value: string | null, isLoading = false) => {
+  if (isLoading) {
     return <MissingValue className="h-6 w-24" />;
   }
 
+  if (isMissing(value)) {
+    return <MissingText />;
+  }
+
   return <span>{value}</span>;
+};
+
+const renderMinInvestment = (value: string | null, isLoading = false) => {
+  if (isLoading) {
+    return <MissingValue className="h-4 w-24" />;
+  }
+
+  if (isMissing(value)) {
+    return <MissingText />;
+  }
+
+  const numericValue = Number(value);
+  if (Number.isFinite(numericValue)) {
+    return <span>{formatCurrency(numericValue)}</span>;
+  }
+
+  return <span>{value}</span>;
+};
+
+const renderLockUpPeriod = (value: number | null, isLoading = false) => {
+  if (isLoading) {
+    return <MissingValue className="h-4 w-24" />;
+  }
+
+  if (value === null || value === undefined) {
+    return <MissingText />;
+  }
+
+  return <span>{`${value} year${value === 1 ? "" : "s"}`}</span>;
 };
 
 export default function PrivateAssetsPage() {
@@ -134,6 +202,13 @@ export default function PrivateAssetsPage() {
     nextPage,
     prevPage,
   } = usePrivateAssets();
+  const {
+    item: selectedAssetDetail,
+    isLoading: isDetailLoading,
+    error: detailError,
+    fetchBySecurityId,
+    clear,
+  } = usePrivateAssetDetails();
   const [selectedAssetId, setSelectedAssetId] = useState<number | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
 
@@ -171,13 +246,26 @@ export default function PrivateAssetsPage() {
     };
   }, [items, total]);
 
-  const selectedAsset = useMemo<PrivateAssetItem | null>(() => {
+  const selectedListAsset = useMemo<PrivateAssetItem | null>(() => {
     if (selectedAssetId === null) {
       return null;
     }
 
     return items.find((item) => item.security_id === selectedAssetId) ?? null;
   }, [items, selectedAssetId]);
+
+  const handleSelectAsset = useCallback(
+    (securityId: number) => {
+      setSelectedAssetId(securityId);
+      void fetchBySecurityId(securityId);
+    },
+    [fetchBySecurityId],
+  );
+
+  const handleCloseDrawer = useCallback(() => {
+    setSelectedAssetId(null);
+    clear();
+  }, [clear]);
 
   if (isLoading && items.length === 0) {
     return <ShimmerPage />;
@@ -186,9 +274,14 @@ export default function PrivateAssetsPage() {
   const canGoPrev = page > 1 && !isLoading;
   const canGoNext = page < totalPages && !isLoading;
 
-  const drawerSubtitle = isMissing(selectedAsset?.market_type)
+  const drawerAsset: PrivateAssetDetailsItem | PrivateAssetItem | null =
+    selectedAssetDetail ?? selectedListAsset;
+
+  const drawerSubtitle = isMissing(drawerAsset?.market_type)
     ? undefined
-    : selectedAsset?.market_type ?? undefined;
+    : drawerAsset?.market_type ?? undefined;
+
+  const isDrawerLoading = isDetailLoading && selectedAssetDetail === null;
 
   const statValueClass = "text-2xl font-semibold text-foreground mt-1";
   const detailRowClass = "flex justify-between py-2 border-b border-border";
@@ -325,7 +418,7 @@ export default function PrivateAssetsPage() {
               <Card
                 key={asset.security_id}
                 className="hover-lift cursor-pointer"
-                onClick={() => setSelectedAssetId(asset.security_id)}
+                onClick={() => handleSelectAsset(asset.security_id)}
               >
                 <CardContent className="p-6">
                   <div className="flex items-start justify-between mb-4">
@@ -342,7 +435,7 @@ export default function PrivateAssetsPage() {
                         </p>
                       </div>
                     </div>
-                    {renderStatusBadge()}
+                    {renderStatusBadge(null)}
                   </div>
 
                   <div className="grid grid-cols-3 gap-4 pt-4 border-t border-border">
@@ -403,24 +496,28 @@ export default function PrivateAssetsPage() {
       </div>
 
       <SideDrawer
-        isOpen={!!selectedAsset}
-        onClose={() => setSelectedAssetId(null)}
+        isOpen={selectedAssetId !== null}
+        onClose={handleCloseDrawer}
         title="Private Asset Details"
         subtitle={drawerSubtitle}
       >
-        {selectedAsset && (
+        {selectedAssetId !== null && (
           <div className="space-y-6">
+            {detailError && (
+              <div className="rounded-lg border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+                {detailError}
+              </div>
+            )}
+
             <div className="flex items-center gap-4">
               <div className="w-16 h-16 rounded-lg bg-primary/10 flex items-center justify-center">
                 <Lock size={32} className="text-primary" />
               </div>
               <div>
                 <h3 className="text-xl font-semibold text-foreground">
-                  {renderAssetName(selectedAsset.name)}
+                  {renderAssetName(drawerAsset?.name ?? null, isDrawerLoading)}
                 </h3>
-                <p className="text-muted-foreground">
-                  <MissingValue className="h-4 w-32" />
-                </p>
+                <p className="text-muted-foreground"><MissingText /></p>
               </div>
             </div>
 
@@ -430,7 +527,9 @@ export default function PrivateAssetsPage() {
                   <DollarSign size={14} />
                   <span className="text-sm">AUM</span>
                 </div>
-                <p className="text-lg font-semibold text-foreground">{renderAum(selectedAsset.aum)}</p>
+                <p className="text-lg font-semibold text-foreground">
+                  {renderAum(drawerAsset?.aum ?? null, isDrawerLoading)}
+                </p>
               </div>
               <div className="p-4 bg-muted/50 rounded-lg">
                 <div className="flex items-center gap-2 text-muted-foreground mb-1">
@@ -438,7 +537,7 @@ export default function PrivateAssetsPage() {
                   <span className="text-sm">Investors</span>
                 </div>
                 <p className="text-lg font-semibold text-foreground">
-                  {renderInvestors(selectedAsset.total_investors)}
+                  {renderInvestors(drawerAsset?.total_investors ?? null, isDrawerLoading)}
                 </p>
               </div>
               <div className="p-4 bg-muted/50 rounded-lg">
@@ -447,7 +546,7 @@ export default function PrivateAssetsPage() {
                   <span className="text-sm">Vintage</span>
                 </div>
                 <p className="text-lg font-semibold text-foreground">
-                  <MissingValue className="h-6 w-16" />
+                  <MissingText />
                 </p>
               </div>
               <div className="p-4 bg-muted/50 rounded-lg">
@@ -456,7 +555,7 @@ export default function PrivateAssetsPage() {
                   <span className="text-sm">Sector</span>
                 </div>
                 <p className="text-lg font-semibold text-foreground">
-                  {renderSector(selectedAsset.sector)}
+                  {renderSector(drawerAsset?.sector ?? null, isDrawerLoading)}
                 </p>
               </div>
             </div>
@@ -466,29 +565,35 @@ export default function PrivateAssetsPage() {
               <div className="space-y-2">
                 <div className={detailRowClass}>
                   <span className="text-muted-foreground">Type</span>
-                  {renderMarketType(selectedAsset.market_type)}
+                  {renderMarketType(drawerAsset?.market_type ?? null, isDrawerLoading)}
                 </div>
                 <div className={detailRowClass}>
                   <span className="text-muted-foreground">Target Return</span>
                   <span className="font-medium text-foreground">
-                    {renderTargetReturn(selectedAsset.target_return)}
+                    {renderTargetReturn(drawerAsset?.target_return ?? null, isDrawerLoading)}
                   </span>
                 </div>
                 <div className={detailRowClass}>
                   <span className="text-muted-foreground">Min Investment</span>
-                  <MissingValue className="h-4 w-24" />
+                  {renderMinInvestment(
+                    selectedAssetDetail?.min_investment ?? null,
+                    isDrawerLoading,
+                  )}
                 </div>
                 <div className={detailRowClass}>
                   <span className="text-muted-foreground">Lock-up Period</span>
-                  <MissingValue className="h-4 w-24" />
+                  {renderLockUpPeriod(
+                    selectedAssetDetail?.lock_up_period ?? null,
+                    isDrawerLoading,
+                  )}
                 </div>
                 <div className={detailRowClass}>
                   <span className="text-muted-foreground">Distributions</span>
-                  <MissingValue className="h-4 w-24" />
+                  <MissingText />
                 </div>
                 <div className={detailRowClass}>
                   <span className="text-muted-foreground">Status</span>
-                  {renderStatusBadge()}
+                  {renderStatusBadge(selectedAssetDetail?.status ?? null, isDrawerLoading)}
                 </div>
               </div>
             </div>
