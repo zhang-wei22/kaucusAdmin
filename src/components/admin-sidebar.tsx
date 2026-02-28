@@ -211,7 +211,7 @@ export default function AdminSidebar({
               isActive={isActive("/participants/brokers")}
             />
             <SubNavItem
-              label="Issuing Houses"
+              label="Issuing Mode"
               href="/participants/issuing-houses"
               isActive={isActive("/participants/issuing-houses")}
             />

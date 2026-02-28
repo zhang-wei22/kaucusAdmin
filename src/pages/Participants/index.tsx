@@ -32,10 +32,12 @@ export default function ParticipantsPage() {
 
   const participantType = type ? participantTypeMap[type] : undefined;
   const pageTitle = type
-    ? type
-        .split("-")
-        .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-        .join(" ")
+    ? type === "issuing-houses"
+      ? "Issuing Mode"
+      : type
+          .split("-")
+          .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+          .join(" ")
     : "All Participants";
 
   useEffect(() => {
@@ -139,7 +141,6 @@ export default function ParticipantsPage() {
             </>
           )}
         </div>
-
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <h1 className="text-2xl lg:text-3xl font-semibold text-foreground flex items-center gap-3">
