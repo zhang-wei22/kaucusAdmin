@@ -339,7 +339,7 @@ export default function PrivateAssetsPage() {
         <Card className="hover-lift">
           <CardContent className="p-4">
             <p className="text-sm text-muted-foreground">Open Funds</p>
-            <p className="text-2xl font-semibold text-success mt-1">
+            <p className={statValueClass}>
               {isLoading ? <MissingValue className="h-8 w-14" /> : "unavailable"}
             </p>
           </CardContent>
