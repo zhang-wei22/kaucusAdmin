@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { useEffect, useState } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { Building2, Search, Filter } from "lucide-react";
@@ -5,13 +6,15 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   StatusBadge,
   getStatusVariant,
-  getParticipantTypeLabel,
-  getLicenseStatusLabel,
+  // getParticipantTypeLabel,
+  // getLicenseStatusLabel,
 } from "@/components/ui/status-badge";
 import { mockApi } from "@/lib/mock-data";
 import { LIST_BROKER_INSTITUTIONS } from "@/features/brokerDetail";
 import { LIST_ISSUING_HOUSES } from "@/features/issuingHouseDetail";
+import { DEALERS_LIST } from "@/features/dealers/lib/DealersApi";
 import type { ApiParticipant } from "@/types/ApiParticipant";
+import type { Dealer } from "@/features/dealers/lib/dealers.types";
 
 const participantTypeMap: Record<string, string> = {
   brokers: "broker",
@@ -30,9 +33,9 @@ export default function ParticipantsPage() {
   const participantType = type ? participantTypeMap[type] : undefined;
   const pageTitle = type
     ? type
-      .split("-")
-      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-      .join(" ")
+        .split("-")
+        .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+        .join(" ")
     : "All Participants";
 
   useEffect(() => {
@@ -46,6 +49,47 @@ export default function ParticipantsPage() {
         } else if (type === "issuing-houses") {
           const data = await LIST_ISSUING_HOUSES();
           setParticipants(data || []);
+        } else if (type === "dealers") {
+          const response = await DEALERS_LIST({ page: 1, limit: 20 } as any);
+          // Transform Dealer[] to ApiParticipant[]
+          const dealers = Array.isArray(response)
+            ? response
+            : (response as any)?.data || [];
+          const transformedDealers: ApiParticipant[] = dealers.map(
+            (dealer: Dealer) => ({
+              id: dealer.id,
+              name: dealer.name,
+              jurisdiction: dealer.jurisdiction,
+              status: dealer.status as
+                | "pending"
+                | "approved"
+                | "rejected"
+                | "suspended"
+                | "active",
+              type: dealer.type,
+              updated_at: dealer.updated_at,
+              created_at: dealer.created_at,
+              member_id: dealer.member_id,
+              kyc: dealer.kyc
+                ? {
+                    id: dealer.kyc.id,
+                    legal_name: dealer.kyc.legal_name,
+                    license_id: null, // Set license_id to null as requested
+                    regulatory_body: dealer.kyc.regulatory_body,
+                    verification_status: dealer.kyc.verification_status,
+                    document_url: dealer.kyc.document_url,
+                    verified_at: dealer.kyc.verified_at,
+                    document_kyc_type: dealer.kyc.document_kyc_type,
+                  }
+                : undefined,
+              address: dealer.address,
+              contact_email: dealer.contact_email,
+              contact_phone: dealer.contact_phone,
+              registration_number: dealer.registration_number,
+              website: dealer.website,
+            }),
+          );
+          setParticipants(transformedDealers);
         } else {
           const data = await mockApi.getParticipants(participantType);
           // Cast or map to ApiParticipant[] for type safety
@@ -205,20 +249,23 @@ export default function ParticipantsPage() {
                     const docs = participant.kyc?.document_url
                       ? JSON.parse(participant.kyc.document_url)
                       : [];
-                    const jurisdiction = participant.country || participant.jurisdiction || "";
+                    const jurisdiction =
+                      participant.country || participant.jurisdiction || "";
                     const status = participant.status || "pending";
                     return (
                       <tr
                         key={participant.id}
-                        onClick={() => navigate(`/participants/${type}/${participant.id}`)}
-                        className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors"
+                        onClick={() =>
+                          navigate(`/participants/${type}/${participant.id}`)
+                        }
+                        className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors cursor-pointer"
                       >
                         <td className="py-4 px-4">
                           {/* <Link
                             to={`/participants/${type}/${participant.id}`}
                             className="font-medium text-foreground hover:text-primary transition-colors"
                           > */}
-                            {participant.name}
+                          {participant.name}
                           {/* </Link> */}
                         </td>
                         <td className="py-4 px-4 text-sm text-muted-foreground">
@@ -229,21 +276,31 @@ export default function ParticipantsPage() {
                         </td>
                         <td className="py-4 px-4">
                           <StatusBadge variant={getStatusVariant(status)} dot>
-                            {status.charAt(0).toUpperCase() + status.slice(1).toLowerCase()}
+                            {status.charAt(0).toUpperCase() +
+                              status.slice(1).toLowerCase()}
                           </StatusBadge>
                         </td>
                         <td className="py-4 px-4">
                           <StatusBadge
-                            variant={getStatusVariant(participant.kyc?.verification_status)}
+                            variant={getStatusVariant(
+                              participant.kyc?.verification_status,
+                            )}
                           >
-                            {participant.kyc?.verification_status.charAt(0).toUpperCase() + participant.kyc?.verification_status.slice(1).toLowerCase() || "pending"}
+                            {participant.kyc?.verification_status
+                              .charAt(0)
+                              .toUpperCase() +
+                              participant.kyc?.verification_status
+                                .slice(1)
+                                .toLowerCase() || "pending"}
                           </StatusBadge>
                         </td>
                         <td className="py-4 px-4 text-sm text-muted-foreground">
                           {docs.length} documents
                         </td>
                         <td className="py-4 px-4 text-sm text-muted-foreground">
-                          {new Date(participant.updated_at).toLocaleDateString()}
+                          {new Date(
+                            participant.updated_at,
+                          ).toLocaleDateString()}
                         </td>
                       </tr>
                     );

@@ -3,11 +3,11 @@
 export interface ApiKYC {
   id: string;
   legal_name: string;
-  license_id: string;
+  license_id: string | null;
   regulatory_body: string;
   verification_status: "pending" | "approved" | "rejected";
   document_url: string;
-  verified_at: string;
+  verified_at: string | null;
   document_kyc_type?: string;
 }
 

@@ -252,15 +252,15 @@ export default function SecondaryMarket() {
                     <td className="py-4 px-4">
                       <StatusBadge
                         variant={
-                          security.bond_status === "active"
+                          security.security.status === "approved"
                             ? "success"
-                            : security.bond_status === "halted"
+                            : security.security.status === "halted"
                               ? "warning"
                               : "info"
                         }
                         dot
                       >
-                        {security.bond_status}
+                        {security.security.status}
                       </StatusBadge>
                     </td>
                     <td className="py-4 px-4">

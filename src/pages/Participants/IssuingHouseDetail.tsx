@@ -24,6 +24,7 @@ import {
   Globe,
 } from "lucide-react";
 import OfferDetailModal from "./components/OfferDetailModal";
+import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   StatusBadge,
@@ -55,6 +56,7 @@ import { useIssuingHouseStore } from "@/features/issuingHouseDetail/stores/issui
 import { ChartDataPoint } from "@/features/issuingHouseDetail/lib/issuingHouse.types";
 
 export default function IssuingHouseDetailPage() {
+  const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const [entity, setEntity] = useState<Participant | IssuingHouse | null>(null);
   const issuingHouseStoreEntity = useIssuingHouseStore((state) => state.entity);
@@ -89,9 +91,9 @@ export default function IssuingHouseDetailPage() {
   };
 
   // The API response includes a 'debt' property, but the imported type does not. Add it inline for mapping.
-  type IssuingHouseOfferAPIWithDebt = import("@/features/issuingHouseDetail/lib/issuingHouse.types").IssuingHouseOfferAPI & { debt?: { debt_type?: string; debt_amount?: number } };
+  type IssuingHouseOfferAPIWithDebt = import("@/features/issuingHouseDetail/lib/issuingHouse.types").IssuingHouseOfferAPI & { code?: string; symbol?: string; debt?: { debt_type?: string; debt_amount?: number; } };
 
-  const mapApiOfferToUi = (offer: IssuingHouseOfferAPIWithDebt): IssuingHouseOffer => {
+  const mapApiOfferToUi = (offer: IssuingHouseOfferAPIWithDebt): IssuingHouseOffer & { code?: string } => {
     // Map API type to allowed IssuingHouseOffer.type
     let mappedType: "IPO" | "Rights Issue" | "Private Placement" = "IPO";
     const apiType = offer.debt?.debt_type || offer.equity?.equity_type || "";
@@ -102,6 +104,8 @@ export default function IssuingHouseDetailPage() {
 
     return {
       id: String(offer.id),
+      // include security code so we can navigate to the offer details page
+      code: offer.code || offer.symbol || String(offer.id),
       name: offer.issuer?.legal_name || "",
       type: mappedType,
       raisedAmount: offer.debt?.debt_amount || offer.equity?.raise_amount || 0,
@@ -704,8 +708,11 @@ export default function IssuingHouseDetailPage() {
                         key={offer.id}
                         className="p-4 border border-border rounded-xl hover:border-primary/50 transition-colors cursor-pointer"
                         onClick={() => {
-                          setSelectedOffer(offer);
-                          setShowOfferDetail(true);
+                          // redirect to offers details page using the security code
+                          // offer.code is included in the mapped offer above
+                          // fallback to id if code missing
+                          const offerCode = (offer as any).code || offer.id;
+                          navigate(`/participants/offers/${offerCode}`);
                         }}
                       >
                         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
@@ -821,18 +828,6 @@ export default function IssuingHouseDetailPage() {
                       <tr className="border-b border-border">
                         <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
                           Name
-                        </th>
-                        <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
-                          Type
-                        </th>
-                        <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
-                          Email
-                        </th>
-                        <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
-                          KYC Status
-                        </th>
-                        <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
-                          Subscriptions
                         </th>
                         <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
                           Total Invested
