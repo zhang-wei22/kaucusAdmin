@@ -238,7 +238,6 @@ export default function PrivateAssetsPage() {
       (sum, asset) => sum + (asset.total_investors ?? 0),
       0,
     );
-
     return {
       total,
       totalAUM,
@@ -341,7 +340,7 @@ export default function PrivateAssetsPage() {
           <CardContent className="p-4">
             <p className="text-sm text-muted-foreground">Open Funds</p>
             <p className="text-2xl font-semibold text-success mt-1">
-              <MissingValue className="h-8 w-14" />
+              {isLoading ? <MissingValue className="h-8 w-14" /> : "unavailable"}
             </p>
           </CardContent>
         </Card>
