@@ -252,3 +252,60 @@ export interface SecurityDetailResponse {
   market_data: DetailedMarketData;
   security: Security;
 }
+// Order Book Types
+export interface OrderBookLevel {
+  price: number;
+  quantity: number;
+  total: number;
+  orders: number;
+}
+
+export interface OrderBook {
+  symbol: string;
+  timestamp: string;
+  bids: OrderBookLevel[];
+  asks: OrderBookLevel[];
+  spread: number;
+  spreadPercentage: number;
+  lastPrice: number;
+}
+
+export interface OrderBookSnapshot {
+  bid: OrderBookLevel[];
+  ask: OrderBookLevel[];
+}
+
+export interface RecentActivity {
+  id: string;
+  icon: string;
+  title: string;
+  description: string;
+  time: string;
+}
+
+export interface InvestorMember {
+  id: number;
+  uid: string;
+  email: string;
+  username: {
+    String: string;
+    Valid: boolean;
+  };
+  role: string;
+  group: string;
+  level: number;
+  state: string;
+  broker: {
+    String: string;
+    Valid: boolean;
+  };
+  created_at: string;
+  updated_at: string;
+}
+
+export interface InvestorsResponse {
+  data: InvestorMember[];
+  limit: number;
+  page: number;
+  total: number;
+}
