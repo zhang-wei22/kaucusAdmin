@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import ApiClient from "@/exchange/client";
 import { useState, useEffect } from "react";
 import {
@@ -6,11 +7,10 @@ import {
   DollarSign,
   Clock,
   Building2,
-  Eye,
   CheckCircle,
   XCircle,
 } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { SideDrawer } from "@/components/ui/side-drawer";
 import { ConfirmationModal } from "@/components/ui/confirmation-modal";

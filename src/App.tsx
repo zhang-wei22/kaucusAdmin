@@ -65,6 +65,7 @@ import TeamManagement from "./Dashboard/TeamManagement";
 import BlockchainComponent from "./Dashboard/Blockchain";
 import FeesSchedule from "./Dashboard/FeesSchedule";
 import AuditPage from "./pages/Audit";
+import SecondaryMarketId from "./pages/Markets/components/SecondaryMarketId";
 
 function App() {
   return (
@@ -86,7 +87,10 @@ function App() {
           path="/participants/issuing-houses/:id"
           element={<IssuingHouseDetailPage />}
         />
-        <Route path="/participants/offers/:code" element={<OffersDetailsPage />} />
+        <Route
+          path="/participants/offers/:code"
+          element={<OffersDetailsPage />}
+        />
         <Route
           path="/participants/dealers/:id"
           element={<DealerDetailPage />}
@@ -110,7 +114,14 @@ function App() {
         {/* Markets */}
         <Route path="/markets" element={<PrimaryMarketPage />} />
         <Route path="/markets/primary" element={<PrimaryMarketPage />} />
+
+        {/* Secondary Market */}
         <Route path="/markets/secondary" element={<SecondaryMarketPage />} />
+        <Route
+          path="/markets/secondary/:symbol"
+          element={<SecondaryMarketId />}
+        />
+
         <Route path="/markets/private" element={<PrivateMarketPage />} />
 
         {/* Assets & Listings */}
@@ -172,8 +183,7 @@ function App() {
         <Route path="/settings/broadcast" element={<Broadcasts />} />
         <Route path="/settings/team-management" element={<TeamManagement />} />
         <Route path="/settings/blockchain" element={<BlockchainComponent />} />
-        <Route path="/settings/fees-schedule" element={<FeesSchedule
-         />} />
+        <Route path="/settings/fees-schedule" element={<FeesSchedule />} />
         <Route path="/audit" element={<AdminActionsPage />} />
         <Route path="/audit/admin-actions" element={<AdminActionsPage />} />
         <Route

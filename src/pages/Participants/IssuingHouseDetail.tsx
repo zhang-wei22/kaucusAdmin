@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import ApiClient from "@/exchange/client";
 import { useEffect, useState } from "react";
@@ -58,7 +59,7 @@ import { ChartDataPoint } from "@/features/issuingHouseDetail/lib/issuingHouse.t
 export default function IssuingHouseDetailPage() {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
-  const [entity, setEntity] = useState<Participant | IssuingHouse | null>(null);
+  const [entity, setEntity] = useState<IssuingHouse | null>(null);
   const issuingHouseStoreEntity = useIssuingHouseStore((state) => state.entity);
   const setStoreEntity = useIssuingHouseStore((state) => state.setEntity);
   const [offers, setOffers] = useState<IssuingHouseOffer[]>([]);

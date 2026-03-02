@@ -20,11 +20,7 @@ export const LIST_ISSUING_HOUSES = async (
     const page = params?.page || 1;
     const url = `/admin/company/issuing-houses?page=${page}&limit=${limit}${params?.status ? `&status=${params.status}` : ""}`;
 
-    console.log("🔍 LIST_ISSUING_HOUSES - Requesting URL:", url);
-
     const { data: res } = await new ApiClient("broker").get(url);
-
-    console.log("🔍 LIST_ISSUING_HOUSES - API Response:", res);
 
     // API returns wrapped in data object
     const response = res as IssuingHouseListResponse;
