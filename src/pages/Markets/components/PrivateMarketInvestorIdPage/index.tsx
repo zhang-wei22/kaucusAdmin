@@ -1,0 +1,171 @@
+import React from "react";
+import { Link } from "react-router-dom";
+import {
+  ChevronRight,
+  Download,
+  MoreVertical,
+  Phone,
+  Mail,
+  MessageSquare,
+} from "lucide-react";
+import {
+  InvestorProfileSection,
+  ContactCommunicationSection,
+  AccountAuthenticationSection,
+  KycComplianceSection,
+  InvestmentProfileSection,
+  PortfolioHoldingsSection,
+  TransactionHistorySection,
+  FinancialInformationSection,
+  WalletPaymentSection,
+  PermissionsAccessSection,
+  RiskComplianceSection,
+  SecondaryMarketSection,
+  BrokerAdvisorSection,
+  ReportingAnalyticsSection,
+  CommunicationAlertsSection,
+  DocumentsLegalSection,
+  ActivityMetricsSection,
+  SupportServiceSection,
+  CustomTagsSection,
+} from "./sections";
+import { DUMMY_INVESTOR } from "./data/investorData";
+
+export const InvestorIdPage: React.FC = () => {
+  const investor = DUMMY_INVESTOR; // In a real app, fetch based on investorId
+
+  return (
+    <div className="min-h-screen bg-background">
+      {/* Header with Breadcrumb */}
+      <div className="border-b border-border bg-card/50 backdrop-blur-sm sticky top-0 z-40">
+        <div className="p-6 lg:p-8 max-w-[1600px] mx-auto">
+          {/* Breadcrumb */}
+          <div className="flex items-center gap-2 text-sm text-muted-foreground mb-4">
+            <Link to="/" className="hover:text-foreground transition-colors">
+              Dashboard
+            </Link>
+            <ChevronRight className="w-4 h-4" />
+            <Link
+              to="/markets"
+              className="hover:text-foreground transition-colors"
+            >
+              Markets
+            </Link>
+            <ChevronRight className="w-4 h-4" />
+            <Link
+              to="/markets/secondary"
+              className="hover:text-foreground transition-colors"
+            >
+              Secondary Market
+            </Link>
+            <ChevronRight className="w-4 h-4" />
+            <span className="text-foreground">Investor Details</span>
+          </div>
+
+          {/* Page Title & Actions */}
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div>
+              <h1 className="text-3xl font-bold text-foreground">
+                {investor.profile.legalName}
+              </h1>
+              <p className="text-muted-foreground mt-2">
+                Investor ID:{" "}
+                <span className="font-mono font-semibold">
+                  {investor.profile.id}
+                </span>
+              </p>
+            </div>
+
+            {/* Action Buttons */}
+            <div className="flex items-center gap-2">
+              <button className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-border hover:bg-muted transition-colors text-foreground">
+                <Mail className="w-4 h-4" />
+                <span className="hidden sm:inline">Email</span>
+              </button>
+              <button className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-border hover:bg-muted transition-colors text-foreground">
+                <Phone className="w-4 h-4" />
+                <span className="hidden sm:inline">Call</span>
+              </button>
+              <button className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-border hover:bg-muted transition-colors text-foreground">
+                <MessageSquare className="w-4 h-4" />
+                <span className="hidden sm:inline">Message</span>
+              </button>
+              <button className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-border hover:bg-muted transition-colors text-foreground">
+                <Download className="w-4 h-4" />
+                <span className="hidden sm:inline">Export</span>
+              </button>
+              <button className="p-2 hover:bg-muted rounded-lg transition-colors text-foreground">
+                <MoreVertical className="w-5 h-5" />
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Main Content */}
+      <div className="p-6 lg:p-8 max-w-[1600px] mx-auto space-y-6">
+        {/* Section 1: Investor Profile */}
+        <InvestorProfileSection profile={investor.profile} />
+
+        {/* Section 2: Contact & Communication */}
+        <ContactCommunicationSection contact={investor.contact} />
+
+        {/* Section 3: Account & Authentication */}
+        <AccountAuthenticationSection account={investor.account} />
+
+        {/* Section 4: KYC & Compliance */}
+        <KycComplianceSection kyc={investor.kyc} />
+
+        {/* Section 5: Investment Profile & Preferences */}
+        <InvestmentProfileSection investment={investor.investment} />
+
+        {/* Section 6: Portfolio & Holdings */}
+        <PortfolioHoldingsSection portfolio={investor.portfolio} />
+
+        {/* Section 7: Transaction History */}
+        <TransactionHistorySection transactions={investor.transactions} />
+
+        {/* Section 8: Financial Information */}
+        <FinancialInformationSection financial={investor.financial} />
+
+        {/* Section 9: Wallet & Payment Methods */}
+        <WalletPaymentSection walletPayment={investor.walletPayment} />
+
+        {/* Section 10: Permissions & Access Control */}
+        <PermissionsAccessSection permissions={investor.permissions} />
+
+        {/* Section 11: Risk & Compliance Dashboard */}
+        <RiskComplianceSection riskCompliance={investor.riskCompliance} />
+
+        {/* Section 12: Secondary Market Specific */}
+        <SecondaryMarketSection secondaryMarket={investor.secondaryMarket} />
+
+        {/* Section 13: Broker/Advisor Information */}
+        <BrokerAdvisorSection brokerAdvisor={investor.brokerAdvisor} />
+
+        {/* Section 14: Reporting & Analytics */}
+        <ReportingAnalyticsSection reporting={investor.reporting} />
+
+        {/* Section 15: Communication & Alerts */}
+        <CommunicationAlertsSection communication={investor.communication} />
+
+        {/* Section 16: Documents & Legal */}
+        <DocumentsLegalSection documents={investor.documents} />
+
+        {/* Section 17: Activity Metrics */}
+        <ActivityMetricsSection activityMetrics={investor.activityMetrics} />
+
+        {/* Section 18: Support & Service */}
+        <SupportServiceSection support={investor.support} />
+
+        {/* Section 19: Custom Tags & Red Flags */}
+        <CustomTagsSection customFields={investor.customTags} />
+
+        {/* Footer Spacing */}
+        <div className="h-12" />
+      </div>
+    </div>
+  );
+};
+
+export default InvestorIdPage;

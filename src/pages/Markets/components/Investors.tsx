@@ -2,14 +2,18 @@ import React from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { InvestorsResponse } from "@/features/secondaryMarket/lib/secondaryMarket.types";
 import { Mail, User, Shield, Calendar } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 
 interface InvestorsComponentProps {
   investors: InvestorsResponse;
+  symbol: string
 }
 
 export const InvestorsComponent: React.FC<InvestorsComponentProps> = ({
   investors,
+  symbol,
 }) => {
+  const navigate = useNavigate()
   const getGroupBadgeColor = (group: string) => {
     if (group.includes("vip"))
       return "bg-purple/10 text-purple border border-purple/30";
@@ -68,7 +72,8 @@ export const InvestorsComponent: React.FC<InvestorsComponentProps> = ({
               {investors.data.map((investor) => (
                 <tr
                   key={investor.id}
-                  className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors"
+                  className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors cursor-pointer"
+                  onClick={() => navigate(`/markets/secondary/${symbol}/investors/${investor.uid}`)}
                 >
                   {/* Username */}
                   <td className="py-4 px-6">

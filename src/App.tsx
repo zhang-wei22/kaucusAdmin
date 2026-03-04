@@ -66,6 +66,8 @@ import BlockchainComponent from "./Dashboard/Blockchain";
 import FeesSchedule from "./Dashboard/FeesSchedule";
 import AuditPage from "./pages/Audit";
 import SecondaryMarketId from "./pages/Markets/components/SecondaryMarketId";
+import SecondaryMarketInvestors from "./pages/Markets/components/SecondaryMarketInvestors";
+import PrivateMarketId from "./pages/Markets/components/PrivateMarketId";
 
 function App() {
   return (
@@ -121,8 +123,10 @@ function App() {
           path="/markets/secondary/:symbol"
           element={<SecondaryMarketId />}
         />
+        <Route path="/markets/secondary/:symbol/investors/:uid" element={<SecondaryMarketInvestors />} />
 
         <Route path="/markets/private" element={<PrivateMarketPage />} />
+        <Route path="/markets/private/:symbol" element={<PrivateMarketId />}/>
 
         {/* Assets & Listings */}
         <Route path="/assets" element={<AssetRegistryPage />} />

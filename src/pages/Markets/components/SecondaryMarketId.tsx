@@ -30,7 +30,7 @@ import { getDummyInvestors } from "@/features/secondaryMarket/data/investorsData
 import { generateDummyChartDataByTimeframe } from "@/features/secondaryMarket/data/chartData";
 import { ArrowLeft, TrendingUp } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { Button } from "@/components/ui/button";
+import SecurityDetailsCard from "./SecurityDetailsCard";
 
 const SecondaryMarketId = () => {
   const { symbol } = useParams<{ symbol: string }>();
@@ -309,76 +309,7 @@ const SecondaryMarketId = () => {
       )}
 
       {/* Security Details */}
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <div>
-              <CardTitle className="text-base ">Security Information</CardTitle>
-            </div>
-            <Button variant="outline">Info</Button>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-2 lg:grid-cols-3 gap-6">
-            <div>
-              <p className="text-xs text-muted-foreground mb-2">
-                Security Code
-              </p>
-              <p className="font-semibold text-foreground">
-                {securityDetail.security.code}
-              </p>
-            </div>
-            <div>
-              <p className="text-xs text-muted-foreground mb-2">
-                Security Type
-              </p>
-              <p className="font-semibold text-foreground">
-                {securityDetail.security.security_type}
-              </p>
-            </div>
-            <div>
-              <p className="text-xs text-muted-foreground mb-2">Market Cap</p>
-              <p className="font-semibold text-foreground">
-                ₦
-                {(securityDetail.market_data.market_cap / 1000000000).toFixed(
-                  2,
-                )}
-                B
-              </p>
-            </div>
-            {securityDetail.security.debt && (
-              <>
-                <div>
-                  <p className="text-xs text-muted-foreground mb-2">
-                    Debt Type
-                  </p>
-                  <p className="font-semibold text-foreground">
-                    {securityDetail.security.debt.debt_type}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-xs text-muted-foreground mb-2">
-                    Coupon Type
-                  </p>
-                  <p className="font-semibold text-foreground">
-                    {securityDetail.security.debt.coupon_type}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-xs text-muted-foreground mb-2">
-                    Maturity Date
-                  </p>
-                  <p className="font-semibold text-foreground">
-                    {new Date(
-                      securityDetail.security.debt.maturity_date,
-                    ).toLocaleDateString()}
-                  </p>
-                </div>
-              </>
-            )}
-          </div>
-        </CardContent>
-      </Card>
+      <SecurityDetailsCard securityDetail={securityDetail} symbol={symbol} />
 
       {/* Recent Activity */}
       {recentActivities.length > 0 && (
@@ -386,7 +317,9 @@ const SecondaryMarketId = () => {
       )}
 
       {/* Investors */}
-      {investors && <InvestorsComponent investors={investors} />}
+      {investors && (
+        <InvestorsComponent investors={investors} symbol={symbol} />
+      )}
     </div>
   );
 };
