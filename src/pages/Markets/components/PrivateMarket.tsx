@@ -14,6 +14,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { SideDrawer } from "@/components/ui/side-drawer";
 import { ConfirmationModal } from "@/components/ui/confirmation-modal";
+import { useNavigate } from "react-router-dom";
 
 interface PrivateDeal {
   id: string;
@@ -29,9 +30,10 @@ interface PrivateDeal {
   deadline: string;
   createdAt: string;
   description: string;
+  symbol: string;
 }
 
-const GET_PRIVATE_MARKET = async () => {
+export const GET_PRIVATE_MARKET = async () => {
   const { data } = await new ApiClient("broker").get(
     "/admin/market/private-market"
   );
@@ -39,6 +41,7 @@ const GET_PRIVATE_MARKET = async () => {
 };
 
 export default function PrivateMarket() {
+  const navigate = useNavigate()
   const [selectedDeal, setSelectedDeal] = useState<PrivateDeal | null>(null);
   const [showApprovalModal, setShowApprovalModal] = useState(false);
   const [deals, setDeals] = useState<PrivateDeal[]>([]);
@@ -65,6 +68,7 @@ export default function PrivateMarket() {
           deadline: s.deadline,
           createdAt: s.created_at,
           description: s.description,
+          symbol: s.symbol
         }));
 
         setDeals(adapted);
@@ -171,7 +175,7 @@ export default function PrivateMarket() {
           <Card
             key={deal.id}
             className="hover-lift cursor-pointer"
-            onClick={() => setSelectedDeal(deal)}
+            onClick={() => navigate(`/markets/private/${deal.symbol}`)}
           >
             <CardContent className="p-4">
               <div className="flex items-start justify-between mb-3">
