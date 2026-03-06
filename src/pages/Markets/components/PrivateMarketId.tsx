@@ -302,7 +302,10 @@ const PrivateMarketId = () => {
           <h2 className="text-2xl font-bold text-foreground mb-4">
             Order Book
           </h2>
-          <OrderBookComponent orderBook={orderBook} />
+          <OrderBookComponent
+            orderBook={orderBook}
+            sourceType="private-market"
+          />
         </div>
       )}
 
