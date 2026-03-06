@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import ApiClient from "@/exchange/client";
 import {
+  OrderBookResponse,
   SecondaryMarketResponse,
   SecurityDetailResponse,
 } from "./secondaryMarket.types";
@@ -43,3 +44,18 @@ export const GET_SECURITY_DETAIL = async (
     return null;
   }
 };
+
+export const GET_DEPTH = async (securityCode: string): Promise<OrderBookResponse | null> => {
+  try {
+    const response = await new ApiClient("finex").get(
+      `/public/markets/${securityCode}/depth`,
+    );
+
+    const data = response?.data || response
+
+    if (data) return data
+  } catch (error) {
+    console.error("Error fetching depth", error)
+    return null
+  }
+} 

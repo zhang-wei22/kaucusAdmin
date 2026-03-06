@@ -5,9 +5,13 @@ import { TrendingUp, TrendingDown } from "lucide-react";
 
 interface OrderBookProps {
   orderBook: OrderBook;
+  sourceType?: "secondary-market" | "private-market";
 }
 
-export const OrderBookComponent: React.FC<OrderBookProps> = ({ orderBook }) => {
+export const OrderBookComponent: React.FC<OrderBookProps> = ({
+  orderBook,
+  sourceType = "secondary-market",
+}) => {
   // Calculate total volume at bid and ask
   const bidVolume = useMemo(
     () => orderBook.bids.reduce((total, level) => total + level.quantity, 0),
@@ -192,7 +196,9 @@ export const OrderBookComponent: React.FC<OrderBookProps> = ({ orderBook }) => {
                 {askVolume.toLocaleString()}
               </p>
               <p className="text-xs text-muted-foreground mt-1">
-                {formatCurrency(askVolume * orderBook.asks[0]?.price)}
+                {askVolume === 0 || !orderBook.asks[0]?.price
+                  ? "₦0"
+                  : formatCurrency(askVolume * orderBook.asks[0].price)}
               </p>
             </div>
           </CardContent>
@@ -207,7 +213,9 @@ export const OrderBookComponent: React.FC<OrderBookProps> = ({ orderBook }) => {
                 {bidVolume.toLocaleString()}
               </p>
               <p className="text-xs text-muted-foreground mt-1">
-                {formatCurrency(bidVolume * orderBook.bids[0]?.price)}
+                {bidVolume === 0 || !orderBook.bids[0]?.price
+                  ? "₦0"
+                  : formatCurrency(bidVolume * orderBook.bids[0].price)}
               </p>
             </div>
           </CardContent>

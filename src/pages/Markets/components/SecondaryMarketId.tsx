@@ -21,7 +21,9 @@ import { getOrderBookBySymbol } from "@/features/secondaryMarket/data/orderBookD
 import {
   SECONDARY_MARKET,
   GET_SECURITY_DETAIL,
+  GET_DEPTH,
 } from "@/features/secondaryMarket/lib/SecondaryMarketApi";
+import { convertOrderBookResponseToOrderBook } from "@/features/secondaryMarket/lib/orderBookConverter";
 import { OrderBookComponent } from "./OrderBook";
 import { RecentActivityComponent } from "./RecentActivity";
 import { InvestorsComponent } from "./Investors";
@@ -52,6 +54,8 @@ const SecondaryMarketId = () => {
       }
 
       setIsLoading(true);
+      let detail: SecurityDetailResponse | null = null;
+
       try {
         // Fetch the secondary market list to find the security ID by symbol
         const marketDataResponse = await SECONDARY_MARKET({
@@ -82,7 +86,7 @@ const SecondaryMarketId = () => {
         }
 
         // Fetch the detailed information using the security ID
-        const detail = await GET_SECURITY_DETAIL(targetSecurity.security.id);
+        detail = await GET_SECURITY_DETAIL(targetSecurity.security.id);
 
         if (detail) {
           // Replace chart data with dummy data
@@ -104,13 +108,33 @@ const SecondaryMarketId = () => {
         } else {
           console.error("Could not fetch security details");
         }
+
+        // Fetch real order book data from API using security code
+        if (detail?.security?.code) {
+          const depthData = await GET_DEPTH(detail.security.code);
+          if (depthData) {
+            const book = convertOrderBookResponseToOrderBook(
+              depthData,
+              symbol || "",
+              detail.market_data.last_price,
+            );
+            setOrderBook(book);
+          } else {
+            // Fallback to dummy data if API fails
+            const book = getOrderBookBySymbol(symbol);
+            setOrderBook(book);
+          }
+        } else {
+          // Fallback to dummy data if no security code
+          const book = getOrderBookBySymbol(symbol);
+          setOrderBook(book);
+        }
       } catch (error) {
         console.error("Error fetching security detail:", error);
-      } finally {
-        // Load dummy order book data (not from API)
+        // Fallback to dummy order book data on error
         const book = getOrderBookBySymbol(symbol);
         setOrderBook(book);
-
+      } finally {
         // Load dummy recent activity data
         const activities = getDummyRecentActivity(symbol);
         setRecentActivities(activities);
@@ -304,7 +328,10 @@ const SecondaryMarketId = () => {
           <h2 className="text-2xl font-bold text-foreground mb-4">
             Order Book
           </h2>
-          <OrderBookComponent orderBook={orderBook} />
+          <OrderBookComponent
+            orderBook={orderBook}
+            sourceType="secondary-market"
+          />
         </div>
       )}
 

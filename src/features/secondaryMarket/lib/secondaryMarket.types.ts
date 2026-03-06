@@ -309,3 +309,11 @@ export interface InvestorsResponse {
   page: number;
   total: number;
 }
+
+export type OrderBookEntry = [price: string, quantity: string];
+
+export interface OrderBookResponse {
+  asks: OrderBookEntry[];
+  bids: OrderBookEntry[];
+  sequence: number;
+}
