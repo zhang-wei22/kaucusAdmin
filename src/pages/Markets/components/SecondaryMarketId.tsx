@@ -15,20 +15,20 @@ import {
   SecurityDetailResponse,
   OrderBook,
   RecentActivity,
-  InvestorsResponse,
+  InvestorListResponse,
 } from "@/features/secondaryMarket/lib/secondaryMarket.types";
 import { getOrderBookBySymbol } from "@/features/secondaryMarket/data/orderBookData";
 import {
   SECONDARY_MARKET,
   GET_SECURITY_DETAIL,
   GET_DEPTH,
+  GET_INVESTORS,
 } from "@/features/secondaryMarket/lib/SecondaryMarketApi";
 import { convertOrderBookResponseToOrderBook } from "@/features/secondaryMarket/lib/orderBookConverter";
 import { OrderBookComponent } from "./OrderBook";
 import { RecentActivityComponent } from "./RecentActivity";
 import { InvestorsComponent } from "./Investors";
 import { getDummyRecentActivity } from "@/features/secondaryMarket/data/recentActivityData";
-import { getDummyInvestors } from "@/features/secondaryMarket/data/investorsData";
 import { generateDummyChartDataByTimeframe } from "@/features/secondaryMarket/data/chartData";
 import { ArrowLeft, TrendingUp } from "lucide-react";
 import { useNavigate } from "react-router-dom";
@@ -43,7 +43,8 @@ const SecondaryMarketId = () => {
   const [recentActivities, setRecentActivities] = useState<RecentActivity[]>(
     [],
   );
-  const [investors, setInvestors] = useState<InvestorsResponse | null>(null);
+  const [investors, setInvestors] = useState<InvestorListResponse | null>(null);
+  const [investorsPage, setInvestorsPage] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -139,16 +140,25 @@ const SecondaryMarketId = () => {
         const activities = getDummyRecentActivity(symbol);
         setRecentActivities(activities);
 
-        // Load dummy investors data
-        const investorsData = getDummyInvestors();
-        setInvestors(investorsData);
+        // Fetch real investors data from API
+        if (detail) {
+          const investorsData = await GET_INVESTORS(detail.security.id, {
+            investors: [],
+            limit: 20,
+            page: investorsPage,
+            total: 0,
+          });
+          if (investorsData) {
+            setInvestors(investorsData);
+          }
+        }
 
         setIsLoading(false);
       }
     };
 
     fetchSecurityDetail();
-  }, [symbol]);
+  }, [symbol, investorsPage]);
 
   if (isLoading) {
     return (
@@ -174,179 +184,197 @@ const SecondaryMarketId = () => {
   }
 
   return (
-    <div className="space-y-6 p-8">
-      {/* Header */}
-      <div className="flex items-center gap-4">
-        <button
-          onClick={() => navigate("/markets/secondary")}
-          className="p-2 hover:bg-muted rounded-lg transition-colors"
-        >
-          <ArrowLeft size={20} className="text-muted-foreground" />
-        </button>
-        <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-3xl font-bold text-foreground">
-              {securityDetail.security.symbol}
-            </h1>
-            <StatusBadge
-              variant={
-                securityDetail.security.status === "approved"
-                  ? "success"
-                  : securityDetail.security.status === "halted"
-                    ? "warning"
-                    : "info"
-              }
-              dot
+    <div className="min-h-screen bg-background">
+      {/* Fixed Header */}
+      <div className="border-b border-border bg-card/50 backdrop-blur-sm sticky top-0 z-40">
+        <div className="p-6 lg:p-8 max-w-[1600px] mx-auto">
+          {/* Back Button & Title */}
+          <div className="flex items-center gap-4">
+            <button
+              onClick={() => navigate("/markets/secondary")}
+              className="p-2 hover:bg-muted rounded-lg transition-colors"
             >
-              {securityDetail.security.status}
-            </StatusBadge>
-          </div>
-          <p className="text-muted-foreground">
-            {securityDetail.security.issuer?.legal_name ||
-              securityDetail.security.issuer?.brand_name}
-          </p>
-        </div>
-      </div>
-
-      {/* Price Overview */}
-      <Card className="bg-gradient-to-br from-primary/5 to-transparent">
-        <CardContent className="p-6">
-          <div className="flex items-center justify-between">
+              <ArrowLeft size={20} className="text-muted-foreground" />
+            </button>
             <div>
-              <p className="text-sm text-muted-foreground mb-2">
-                Current Price
+              <div className="flex items-center gap-3">
+                <h1 className="text-3xl font-bold text-foreground">
+                  {securityDetail.security.symbol}
+                </h1>
+                <StatusBadge
+                  variant={
+                    securityDetail.security.status === "approved"
+                      ? "success"
+                      : securityDetail.security.status === "halted"
+                        ? "warning"
+                        : "info"
+                  }
+                  dot
+                >
+                  {securityDetail.security.status}
+                </StatusBadge>
+              </div>
+              <p className="text-muted-foreground">
+                {securityDetail.security.issuer?.legal_name ||
+                  securityDetail.security.issuer?.brand_name}
               </p>
-              <p className="text-4xl font-bold text-foreground">
-                ₦{securityDetail.market_data.last_price.toLocaleString()}
-              </p>
-            </div>
-            <div className="text-right">
-              <span
-                className={`text-2xl font-bold flex items-center gap-2 justify-end ${
-                  securityDetail.market_data.price_change_pct > 0
-                    ? "text-success"
-                    : securityDetail.market_data.price_change_pct < 0
-                      ? "text-destructive"
-                      : "text-muted-foreground"
-                }`}
-              >
-                {securityDetail.market_data.price_change_pct > 0 ? "+" : ""}
-                {securityDetail.market_data.price_change_pct.toFixed(2)}%
-                <TrendingUp size={24} />
-              </span>
-              <p className="text-sm text-muted-foreground">24h Change</p>
             </div>
           </div>
-        </CardContent>
-      </Card>
-
-      {/* Key Market Data */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="bg-muted/30">
-          <CardContent className="p-4">
-            <p className="text-xs text-muted-foreground mb-2">24h High</p>
-            <p className="text-xl font-bold text-success">
-              ₦{securityDetail.market_data.high_24h.toLocaleString()}
-            </p>
-          </CardContent>
-        </Card>
-        <Card className="bg-muted/30">
-          <CardContent className="p-4">
-            <p className="text-xs text-muted-foreground mb-2">24h Low</p>
-            <p className="text-xl font-bold text-destructive">
-              ₦{securityDetail.market_data.low_24h.toLocaleString()}
-            </p>
-          </CardContent>
-        </Card>
-        <Card className="bg-muted/30">
-          <CardContent className="p-4">
-            <p className="text-xs text-muted-foreground mb-2">24h Volume</p>
-            <p className="text-xl font-bold text-foreground">
-              ₦{(securityDetail.market_data.volume_24h / 1000000000).toFixed(2)}
-              B
-            </p>
-          </CardContent>
-        </Card>
-        <Card className="bg-muted/30">
-          <CardContent className="p-4">
-            <p className="text-xs text-muted-foreground mb-2">24h Trades</p>
-            <p className="text-xl font-bold text-foreground">
-              {securityDetail.market_data.total_trades_24h.toLocaleString()}
-            </p>
-          </CardContent>
-        </Card>
+        </div>
       </div>
 
-      {/* Price Chart */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Price Chart (24h)</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {(securityDetail.chart_data?.["1d"]?.length ?? 0) > 0 ? (
-            <div className="h-[300px]">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={securityDetail.chart_data?.["1d"]}>
-                  <CartesianGrid
-                    strokeDasharray="3 3"
-                    stroke="hsl(var(--border))"
-                  />
-                  <XAxis
-                    dataKey="time"
-                    stroke="hsl(var(--muted-foreground))"
-                    fontSize={12}
-                  />
-                  <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: "hsl(var(--card))",
-                      border: "1px solid hsl(var(--border))",
-                      borderRadius: "8px",
-                    }}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="price"
-                    stroke="hsl(var(--primary))"
-                    strokeWidth={2}
-                    dot={false}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
+      {/* Content */}
+      <div className="space-y-6 p-8 max-w-[1600px] mx-auto">
+        {/* Price Overview */}
+        <Card className="bg-gradient-to-br from-primary/5 to-transparent">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-muted-foreground mb-2">
+                  Current Price
+                </p>
+                <p className="text-4xl font-bold text-foreground">
+                  ₦{securityDetail.market_data.last_price.toLocaleString()}
+                </p>
+              </div>
+              <div className="text-right">
+                <span
+                  className={`text-2xl font-bold flex items-center gap-2 justify-end ${
+                    securityDetail.market_data.price_change_pct > 0
+                      ? "text-success"
+                      : securityDetail.market_data.price_change_pct < 0
+                        ? "text-destructive"
+                        : "text-muted-foreground"
+                  }`}
+                >
+                  {securityDetail.market_data.price_change_pct > 0 ? "+" : ""}
+                  {securityDetail.market_data.price_change_pct.toFixed(2)}%
+                  <TrendingUp size={24} />
+                </span>
+                <p className="text-sm text-muted-foreground">24h Change</p>
+              </div>
             </div>
-          ) : (
-            <div className="h-[300px] flex items-center justify-center">
-              <p className="text-muted-foreground">No chart data available</p>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
 
-      {/* Order Book */}
-      {orderBook && (
-        <div>
-          <h2 className="text-2xl font-bold text-foreground mb-4">
-            Order Book
-          </h2>
-          <OrderBookComponent
-            orderBook={orderBook}
-            sourceType="secondary-market"
-          />
+        {/* Key Market Data */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <Card className="bg-muted/30">
+            <CardContent className="p-4">
+              <p className="text-xs text-muted-foreground mb-2">24h High</p>
+              <p className="text-xl font-bold text-success">
+                ₦{securityDetail.market_data.high_24h.toLocaleString()}
+              </p>
+            </CardContent>
+          </Card>
+          <Card className="bg-muted/30">
+            <CardContent className="p-4">
+              <p className="text-xs text-muted-foreground mb-2">24h Low</p>
+              <p className="text-xl font-bold text-destructive">
+                ₦{securityDetail.market_data.low_24h.toLocaleString()}
+              </p>
+            </CardContent>
+          </Card>
+          <Card className="bg-muted/30">
+            <CardContent className="p-4">
+              <p className="text-xs text-muted-foreground mb-2">24h Volume</p>
+              <p className="text-xl font-bold text-foreground">
+                ₦
+                {(securityDetail.market_data.volume_24h / 1000000000).toFixed(
+                  2,
+                )}
+                B
+              </p>
+            </CardContent>
+          </Card>
+          <Card className="bg-muted/30">
+            <CardContent className="p-4">
+              <p className="text-xs text-muted-foreground mb-2">24h Trades</p>
+              <p className="text-xl font-bold text-foreground">
+                {securityDetail.market_data.total_trades_24h.toLocaleString()}
+              </p>
+            </CardContent>
+          </Card>
         </div>
-      )}
 
-      {/* Security Details */}
-      <SecurityDetailsCard securityDetail={securityDetail} symbol={symbol} />
+        {/* Price Chart */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Price Chart (24h)</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {(securityDetail.chart_data?.["1d"]?.length ?? 0) > 0 ? (
+              <div className="h-[300px]">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={securityDetail.chart_data?.["1d"]}>
+                    <CartesianGrid
+                      strokeDasharray="3 3"
+                      stroke="hsl(var(--border))"
+                    />
+                    <XAxis
+                      dataKey="time"
+                      stroke="hsl(var(--muted-foreground))"
+                      fontSize={12}
+                    />
+                    <YAxis
+                      stroke="hsl(var(--muted-foreground))"
+                      fontSize={12}
+                    />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: "hsl(var(--card))",
+                        border: "1px solid hsl(var(--border))",
+                        borderRadius: "8px",
+                      }}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="price"
+                      stroke="hsl(var(--primary))"
+                      strokeWidth={2}
+                      dot={false}
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            ) : (
+              <div className="h-[300px] flex items-center justify-center">
+                <p className="text-muted-foreground">No chart data available</p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
 
-      {/* Recent Activity */}
-      {recentActivities.length > 0 && (
-        <RecentActivityComponent activities={recentActivities} />
-      )}
+        {/* Order Book */}
+        {orderBook && (
+          <div>
+            <h2 className="text-2xl font-bold text-foreground mb-4">
+              Order Book
+            </h2>
+            <OrderBookComponent
+              orderBook={orderBook}
+              sourceType="secondary-market"
+            />
+          </div>
+        )}
 
-      {/* Investors */}
-      {investors && (
-        <InvestorsComponent investors={investors} symbol={symbol} />
-      )}
+        {/* Security Details */}
+        <SecurityDetailsCard securityDetail={securityDetail} symbol={symbol} />
+
+        {/* Recent Activity */}
+        {recentActivities.length > 0 && (
+          <RecentActivityComponent activities={recentActivities} />
+        )}
+
+        {/* Investors */}
+        {investors && (
+          <InvestorsComponent
+            investors={investors}
+            symbol={symbol}
+            onPageChange={(page) => setInvestorsPage(page)}
+          />
+        )}
+      </div>
     </div>
   );
 };
