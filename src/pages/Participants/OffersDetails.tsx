@@ -471,35 +471,80 @@ export default function OffersDetailsPage() {
         fetch();
     }, [code]);
 
+    const handleApprove = async () => {
+        if (!selectedSecurity?.id) return;
+
+        try {
+            await new ApiClient("broker").post(
+                `/admin/company/institutions/securities/${selectedSecurity.id}/approve`
+            );
+
+            setSelectedSecurity((prev: any) =>
+                prev ? { ...prev, status: "approved" } : prev
+            );
+        } catch (error) {
+            console.error(error);
+        }
+    };
+
+    const handleDecline = async () => {
+        if (!selectedSecurity?.id) return;
+
+        try {
+            await new ApiClient("broker").post(
+                `/admin/company/institutions/securities/${selectedSecurity.id}/status`,
+                {
+                    status: "declined",
+                }
+            );
+
+            setSelectedSecurity((prev: any) =>
+                prev ? { ...prev, status: "declined" } : prev
+            );
+        } catch (error) {
+            console.error(error);
+        }
+    };
+
     if (!code) return null;
 
-    // while we're loading the security data show a full-page shimmer skeleton
     if (isLoading && !selectedSecurity) {
-      return <ShimmerPage />;
+        return <ShimmerPage />;
     }
 
     return (
         <div className="p-6 lg:p-8 space-y-6 mx-auto">
             <div className="space-y-4">
-                <Link
-                    to="/participants/issuing-houses"
-                    className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
-                >
-                    <ArrowLeft size={16} />
-                    Back
-                </Link>
-
                 <div className="flex items-start gap-4">
                     <div className="p-4 rounded-xl bg-primary/10">
                         <Building2 size={32} className="text-primary" />
                     </div>
-                    <div>
-                        <h1 className="text-2xl lg:text-3xl font-semibold text-foreground">
-                            {selectedSecurity?.name}
-                        </h1>
-                        <p className="text-sm text-muted-foreground mt-2">
-                            {selectedSecurity?.issuer?.legal_name || "Offer details"}
-                        </p>
+                    <div className="flex flex-col md:flex-row justify-between md:items-center w-full ">
+                        <div>
+                            <h1 className="text-2xl lg:text-3xl font-semibold text-foreground">
+                                {selectedSecurity?.name}
+                            </h1>
+                            <p className="text-sm text-muted-foreground mt-2">
+                                {selectedSecurity?.issuer?.legal_name || "Offer details"}
+                            </p>
+                        </div>
+                        {selectedSecurity?.status === "submitted" && (
+                            <div className="flex justify-end md:justify-start items-center gap-3 mt-4 md:mt-0 w-full md:w-auto">
+                                <button 
+                                className="px-4 py-2 rounded-lg bg-green-600 text-white text-sm font-medium hover:bg-green-700 transition-colors"
+                                onClick={handleApprove}
+                                >
+                                    Approve
+                                </button>
+
+                                <button 
+                                className="px-4 py-2 rounded-lg bg-red-600 text-white text-sm font-medium hover:bg-red-700 transition-colors"
+                                    onClick={handleDecline}
+                                >
+                                    Reject
+                                </button>
+                            </div>
+                        )}
                     </div>
                 </div>
             </div>
