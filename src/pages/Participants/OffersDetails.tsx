@@ -302,6 +302,9 @@ export default function OffersDetailsPage() {
     const [activeTab, setActiveTab] = useState<string>("overview");
     const [isLoading, setIsLoading] = useState(false);
 
+    const [approving, setApproving] = useState(false);
+    const [rejecting, setRejecting] = useState(false);
+
     // helper to prettify keys: replace underscores with spaces, capitalize each word
     const formatLabel = (key: string) =>
         key
@@ -475,6 +478,8 @@ export default function OffersDetailsPage() {
         if (!selectedSecurity?.id) return;
 
         try {
+            setApproving(true);
+
             await new ApiClient("broker").post(
                 `/admin/company/institutions/securities/${selectedSecurity.id}/approve`
             );
@@ -484,6 +489,8 @@ export default function OffersDetailsPage() {
             );
         } catch (error) {
             console.error(error);
+        } finally {
+            setApproving(false);
         }
     };
 
@@ -491,6 +498,7 @@ export default function OffersDetailsPage() {
         if (!selectedSecurity?.id) return;
 
         try {
+            setRejecting(true);
             await new ApiClient("broker").post(
                 `/admin/company/institutions/securities/${selectedSecurity.id}/status`,
                 {
@@ -503,6 +511,8 @@ export default function OffersDetailsPage() {
             );
         } catch (error) {
             console.error(error);
+        } finally {
+            setRejecting(false);
         }
     };
 
@@ -530,18 +540,20 @@ export default function OffersDetailsPage() {
                         </div>
                         {selectedSecurity?.status === "submitted" && (
                             <div className="flex justify-end md:justify-start items-center gap-3 mt-4 md:mt-0 w-full md:w-auto">
-                                <button 
-                                className="px-4 py-2 rounded-lg bg-green-600 text-white text-sm font-medium hover:bg-green-700 transition-colors"
-                                onClick={handleApprove}
+                                <button
+                                    className="px-4 py-2 rounded-lg bg-green-600 text-white text-sm font-medium hover:bg-green-700 transition-colors disabled:opacity-50"
+                                    onClick={handleApprove}
+                                    disabled={approving || rejecting}
                                 >
-                                    Approve
+                                    {approving ? "Approving..." : "Approve"}
                                 </button>
 
-                                <button 
-                                className="px-4 py-2 rounded-lg bg-red-600 text-white text-sm font-medium hover:bg-red-700 transition-colors"
+                                <button
+                                    className="px-4 py-2 rounded-lg bg-red-600 text-white text-sm font-medium hover:bg-red-700 transition-colors disabled:opacity-50"
                                     onClick={handleDecline}
+                                    disabled={approving || rejecting}
                                 >
-                                    Reject
+                                    {rejecting ? "Rejecting..." : "Reject"}
                                 </button>
                             </div>
                         )}
