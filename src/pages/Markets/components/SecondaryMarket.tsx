@@ -1,275 +1,144 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
-import { useEffect, useState } from "react";
+import { useState, useMemo } from "react";
 import {
-  TrendingUp,
-  DollarSign,
-  Activity,
-  ArrowUpDown,
-} from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { StatusBadge } from "@/components/ui/status-badge";
-import {
-  SECONDARY_MARKET,
-  GET_SECURITY_DETAIL,
-} from "@/features/secondaryMarket/lib/SecondaryMarketApi";
-import {
-  SecondaryMarketResponse,
-  SecurityWrapper,
-  SecurityDetailResponse,
-} from "@/features/secondaryMarket/lib/secondaryMarket.types";
-import { useNavigate } from "react-router-dom";
+  useSecondaryMarketData,
+  formatCompactNumber,
+  getSecurityTypeLabel,
+  generateVolumeData,
+  calculateTotalVolume,
+  filterListings,
+} from "../hooks/secondaryMarket.hooks";
+import SecondaryMarketVolumeChart from "./volumeChart/SecondaryMarketVolumeChart";
+import SecondaryMarketTable from "./tables/SecondaryMarketTable";
+import SecondaryMarketFilter, {
+  type FilterParams,
+} from "./filters/SecondaryMarketFilter";
+import SecondaryMarketStats from "./stats/SecondaryMarketStats";
 
 export default function SecondaryMarket() {
-  const navigate = useNavigate()
-  const [selectedSecurity, setSelectedSecurity] =
-    useState<SecurityWrapper | null>(null);
-  const [selectedSecurityDetail, setSelectedSecurityDetail] =
-    useState<SecurityDetailResponse | null>(null);
-  const [marketData, setMarketData] = useState<SecondaryMarketResponse | null>(
-    null,
-  );
-  const [isLoading, setIsLoading] = useState(true);
-  const [isLoadingDetail, setIsLoadingDetail] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const [activeFilters, setActiveFilters] = useState<
+    FilterParams | undefined
+  >();
+
   const itemsPerPage = 20;
 
-  useEffect(() => {
-    const fetchSecondaryMarket = async () => {
-      setIsLoading(true);
-      try {
-        const data = await SECONDARY_MARKET({
-          page: currentPage,
-          limit: itemsPerPage,
-          securities: [],
-          summary: undefined,
-          total: 0,
-        });
+  // Fetch data with pagination only - no filtering from backend
+  const { marketData, isLoading } = useSecondaryMarketData(
+    currentPage,
+    itemsPerPage,
+  );
 
-        // Handle the response - it could be wrapped in an array or be the object directly
-        const responseData = Array.isArray(data) ? data[0] : data;
-        console.log("Secondary Market Data:", responseData);
-        setMarketData(responseData || null);
-      } catch (error) {
-        console.error("Error fetching secondary market:", error);
-        setMarketData(null);
-      } finally {
-        setIsLoading(false);
-      }
-    };
+  // Frontend-based filtering and searching
+  const filteredListings = useMemo(() => {
+    if (!marketData?.securities) return [];
 
-    fetchSecondaryMarket();
-  }, [currentPage]);
+    let filtered = [...marketData.securities];
 
-  const handleSecurityClick = async (security: SecurityWrapper) => {
-    setSelectedSecurity(security);
-    setIsLoadingDetail(true);
-    try {
-      const detail = await GET_SECURITY_DETAIL(security.security.id);
-      console.log("Raw API Response:", detail);
-      console.log("Detail Market Data:", detail?.market_data);
-      console.log("Detail Security:", detail?.security);
-      console.log("Detail Chart Data:", detail?.chart_data);
-      setSelectedSecurityDetail(detail);
-    } catch (error) {
-      console.error("Error fetching security detail:", error);
-    } finally {
-      setIsLoadingDetail(false);
+    // Apply search filter
+    if (searchQuery) {
+      filtered = filterListings(filtered, searchQuery);
     }
+
+    // Apply status filter
+    if (activeFilters?.status) {
+      filtered = filtered.filter(
+        (item) => item.security.status === activeFilters.status,
+      );
+    }
+
+    // Apply price range filter
+    if (activeFilters?.minPrice !== undefined) {
+      filtered = filtered.filter(
+        (item) => item.market_data.last_price >= activeFilters.minPrice!,
+      );
+    }
+    if (activeFilters?.maxPrice !== undefined) {
+      filtered = filtered.filter(
+        (item) => item.market_data.last_price <= activeFilters.maxPrice!,
+      );
+    }
+
+    // Apply date range filter
+    if (activeFilters?.startDate) {
+      filtered = filtered.filter(
+        (item) =>
+          new Date(item.security.created_at) >=
+          new Date(activeFilters.startDate!),
+      );
+    }
+    if (activeFilters?.endDate) {
+      filtered = filtered.filter(
+        (item) =>
+          new Date(item.security.created_at) <=
+          new Date(activeFilters.endDate!),
+      );
+    }
+
+    return filtered;
+  }, [marketData, searchQuery, activeFilters]);
+
+  // Calculate pagination based on filtered results
+  const totalFilteredPages = Math.ceil(filteredListings.length / itemsPerPage);
+  const paginatedListings = filteredListings.slice(
+    (currentPage - 1) * itemsPerPage,
+    currentPage * itemsPerPage,
+  );
+
+  // Calculate derived data from original data
+  const volumeData = generateVolumeData(marketData);
+  const totalVolumeRaw = calculateTotalVolume(marketData);
+  const totalVolume = formatCompactNumber(totalVolumeRaw);
+
+  const handleFilterApply = (filters: FilterParams) => {
+    setCurrentPage(1);
+    setActiveFilters(filters);
+  };
+
+  const handleSearchChange = (query: string) => {
+    setSearchQuery(query);
+    setCurrentPage(1);
   };
 
   return (
     <div className="space-y-6">
       {/* Stats */}
       {marketData && marketData.summary && (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <Card className="hover-lift">
-            <CardContent className="p-4">
-              <div className="flex items-center gap-3">
-                <div className="p-2 rounded-lg bg-primary/10">
-                  <ArrowUpDown size={20} className="text-primary" />
-                </div>
-                <div>
-                  <p className="text-2xl font-bold text-foreground">
-                    {marketData.summary.total_pairs}
-                  </p>
-                  <p className="text-sm text-muted-foreground">Trading Pairs</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-          <Card className="hover-lift">
-            <CardContent className="p-4">
-              <div className="flex items-center gap-3">
-                <div className="p-2 rounded-lg bg-success/10">
-                  <Activity size={20} className="text-success" />
-                </div>
-                <div>
-                  <p className="text-2xl font-bold text-foreground">
-                    {marketData.summary.active_markets}
-                  </p>
-                  <p className="text-sm text-muted-foreground">
-                    Active Markets
-                  </p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-          <Card className="hover-lift">
-            <CardContent className="p-4">
-              <div className="flex items-center gap-3">
-                <div className="p-2 rounded-lg bg-accent">
-                  <DollarSign size={20} className="text-primary" />
-                </div>
-                <div>
-                  <p className="text-2xl font-bold text-foreground">
-                    ₦
-                    {(marketData.summary.total_volume_24h / 1000000000).toFixed(
-                      2,
-                    )}
-                    B
-                  </p>
-                  <p className="text-sm text-muted-foreground">24h Volume</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-          <Card className="hover-lift">
-            <CardContent className="p-4">
-              <div className="flex items-center gap-3">
-                <div className="p-2 rounded-lg bg-warning/10">
-                  <TrendingUp size={20} className="text-warning" />
-                </div>
-                <div>
-                  <p className="text-2xl font-bold text-foreground">
-                    {marketData.summary.total_trades_24h.toLocaleString()}
-                  </p>
-                  <p className="text-sm text-muted-foreground">24h Trades</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
+        <SecondaryMarketStats
+          totalTradingPairs={filteredListings.length}
+          activeMarkets={marketData.summary.active_markets}
+          totalVolume={totalVolume}
+          totalTrades={marketData.summary.total_trades_24h}
+        />
       )}
 
-      {/* Trading Pairs */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Trading Pairs</CardTitle>
-        </CardHeader>
-        <CardContent className="p-0">
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-border bg-muted/30">
-                  <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
-                    Symbol
-                  </th>
-                  <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
-                    Issuer
-                  </th>
-                  <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
-                    Last Price
-                  </th>
-                  <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
-                    24h Change
-                  </th>
-                  <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
-                    24h High
-                  </th>
-                  <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
-                    24h Low
-                  </th>
-                  <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
-                    Volume
-                  </th>
-                  <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
-                    Trades
-                  </th>
-                  <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
-                    Status
-                  </th>
-                  {/* <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
-                    Actions
-                  </th> */}
-                </tr>
-              </thead>
-              <tbody>
-                {marketData?.securities?.map((security) => (
-                  <tr
-                    key={security.security.id}
-                    className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors cursor-pointer"
-                    onClick={() => navigate(`/markets/secondary/${security.security.symbol}`)}
-                  >
-                    <td className="py-4 px-4 font-medium text-foreground">
-                      {security.security.symbol}
-                    </td>
-                    <td className="py-4 px-4 text-foreground">
-                      {security.security.issuer?.brand_name ||
-                        security.security.issuer?.legal_name ||
-                        "N/A"}
-                    </td>
-                    <td className="py-4 px-4 font-medium text-foreground">
-                      ₦{security.market_data.last_price.toLocaleString()}
-                    </td>
-                    <td className="py-4 px-4">
-                      <span
-                        className={`font-medium ${
-                          security.market_data.price_change_pct > 0
-                            ? "text-success"
-                            : security.market_data.price_change_pct < 0
-                              ? "text-destructive"
-                              : "text-muted-foreground"
-                        }`}
-                      >
-                        {security.market_data.price_change_pct > 0 ? "+" : ""}
-                        {security.market_data.price_change_pct.toFixed(2)}%
-                      </span>
-                    </td>
-                    <td className="py-4 px-4 text-muted-foreground">
-                      ₦{security.market_data.high_24h.toLocaleString()}
-                    </td>
-                    <td className="py-4 px-4 text-muted-foreground">
-                      ₦{security.market_data.low_24h.toLocaleString()}
-                    </td>
-                    <td className="py-4 px-4 text-muted-foreground">
-                      ₦
-                      {(security.market_data.volume_24h / 1000000000).toFixed(
-                        2,
-                      )}
-                      B
-                    </td>
-                    <td className="py-4 px-4 text-muted-foreground">
-                      {security.market_data.total_trades_24h.toLocaleString()}
-                    </td>
-                    <td className="py-4 px-4">
-                      <StatusBadge
-                        variant={
-                          security.security.status === "approved"
-                            ? "success"
-                            : security.security.status === "halted"
-                              ? "warning"
-                              : "info"
-                        }
-                        dot
-                      >
-                        {security.security.status}
-                      </StatusBadge>
-                    </td>
-                    {/* <td className="py-4 px-4">
-                      <button
-                        onClick={() => handleSecurityClick(security)}
-                        className="p-2 hover:bg-muted rounded-lg transition-colors"
-                      >
-                        <Eye size={16} className="text-muted-foreground" />
-                      </button>
-                    </td> */}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </CardContent>
-      </Card>
+      {/* Volume Chart */}
+      <SecondaryMarketVolumeChart
+        volumeData={volumeData}
+        isLoading={isLoading}
+      />
+
+      {/* Filters */}
+      <SecondaryMarketFilter
+        searchQuery={searchQuery}
+        onSearchChange={handleSearchChange}
+        onFilterApply={handleFilterApply}
+        isFilterOpen={isFilterOpen}
+        onFilterClose={() => setIsFilterOpen(!isFilterOpen)}
+      />
+
+      {/* Trading Pairs Table */}
+      <SecondaryMarketTable
+        isLoading={isLoading}
+        marketData={marketData}
+        filteredListings={paginatedListings}
+        currentPage={currentPage}
+        totalPages={totalFilteredPages}
+        onPageChange={setCurrentPage}
+        getSecurityTypeLabel={getSecurityTypeLabel}
+        formatCompactNumber={formatCompactNumber}
+      />
     </div>
   );
 }
