@@ -12,6 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { mockAuditLogs } from "@/lib/mock-data";
 
 const auditCategories = [
+  { id: "user-actions", label: "User Actions", icon: User, count: 155 },
   { id: "admin-actions", label: "Admin Actions", icon: User, count: 156 },
   {
     id: "license-decisions",
@@ -26,6 +27,7 @@ const auditCategories = [
     count: 432,
   },
   { id: "system-events", label: "System Events", icon: Server, count: 1247 },
+  { id: "metrics", label: "Metrics", icon: Server, count: 20 },
 ];
 
 export default function AuditPage() {

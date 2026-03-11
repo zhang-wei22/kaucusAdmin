@@ -254,7 +254,7 @@ export default function AdminSidebar({
             isCollapsed={isCollapsed}
             defaultOpen={isGroupActive(["/licensing"])}
           />
-            {/* <SubNavItem
+          {/* <SubNavItem
               label="Approved"
               href="/licensing/approved"
               isActive={isActive("/licensing/approved")}
@@ -459,6 +459,11 @@ export default function AdminSidebar({
             defaultOpen={isGroupActive(["/audit"])}
           >
             <SubNavItem
+              label="User Actions"
+              href="/audit/user-actions"
+              isActive={isActive("/audit/user-actions")}
+            />
+            <SubNavItem
               label="Admin Actions"
               href="/audit/admin-actions"
               isActive={isActive("/audit/admin-actions")}
@@ -477,6 +482,11 @@ export default function AdminSidebar({
               label="System Events"
               href="/audit/system-events"
               isActive={isActive("/audit/system-events")}
+            />
+            <SubNavItem
+              label="Metrics"
+              href="/audit/metrics"
+              isActive={isActive("/audit/metrics")}
             />
           </NavItem>
         </nav>

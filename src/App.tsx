@@ -53,10 +53,12 @@ import ApprovalPoliciesPage from "./pages/AdminGovernance/ApprovalPoliciesPage";
 import SystemControlsPage from "./pages/AdminGovernance/SystemControlsPage";
 
 // Audit Pages
+import UserActionsPage from "./pages/Audit/UserActionsPage";
 import AdminActionsPage from "./pages/Audit/AdminActionsPage";
 import LicenseDecisionsPage from "./pages/Audit/LicenseDecisionsPage";
 import DocumentAccessPage from "./pages/Audit/DocumentAccessPage";
 import SystemEventsPage from "./pages/Audit/SystemEventsPage";
+import MetricsPage from "./pages/Audit/MetricsPage";
 
 // Auth layout
 import Public from "./Layout/Public";
@@ -131,7 +133,7 @@ function App() {
 
         {/* Private Market */}
         <Route path="/markets/private" element={<PrivateMarketPage />} />
-        <Route path="/markets/private/:symbol" element={<PrivateMarketId />}/>
+        <Route path="/markets/private/:symbol" element={<PrivateMarketId />} />
 
         {/* Assets & Listings */}
         <Route path="/assets" element={<AssetRegistryPage />} />
@@ -193,7 +195,8 @@ function App() {
         <Route path="/settings/team-management" element={<TeamManagement />} />
         <Route path="/settings/blockchain" element={<BlockchainComponent />} />
         <Route path="/settings/fees-schedule" element={<FeesSchedule />} />
-        <Route path="/audit" element={<AdminActionsPage />} />
+        <Route path="/audit" element={<AuditPage />} />
+        <Route path="/audit/user-actions" element={<UserActionsPage />} />
         <Route path="/audit/admin-actions" element={<AdminActionsPage />} />
         <Route
           path="/audit/license-decisions"
@@ -201,6 +204,7 @@ function App() {
         />
         <Route path="/audit/document-access" element={<DocumentAccessPage />} />
         <Route path="/audit/system-events" element={<SystemEventsPage />} />
+        <Route path="/audit/metrics" element={<MetricsPage />} />
       </Route>
 
       {/* Public Routes */}
