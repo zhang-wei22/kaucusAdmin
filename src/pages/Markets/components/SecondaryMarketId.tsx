@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusBadge } from "@/components/ui/status-badge";
@@ -15,14 +15,11 @@ import {
   SecurityDetailResponse,
   OrderBook,
   RecentActivity,
-  InvestorListResponse,
 } from "@/features/secondaryMarket/lib/secondaryMarket.types";
-import { getOrderBookBySymbol } from "@/features/secondaryMarket/data/orderBookData";
 import {
   SECONDARY_MARKET,
   GET_SECURITY_DETAIL,
   GET_DEPTH,
-  GET_INVESTORS,
 } from "@/features/secondaryMarket/lib/SecondaryMarketApi";
 import { convertOrderBookResponseToOrderBook } from "@/features/secondaryMarket/lib/orderBookConverter";
 import { OrderBookComponent } from "./OrderBook";
@@ -33,6 +30,8 @@ import { generateDummyChartDataByTimeframe } from "@/features/secondaryMarket/da
 import { ArrowLeft, TrendingUp } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import SecurityDetailsCard from "./SecurityDetailsCard";
+import { InvestorListResponse } from "@/features/investors/lib/investors.types";
+import { GET_INVESTORS } from "@/features/investors/lib/InvestorsApi";
 
 const SecondaryMarketId = () => {
   const { symbol } = useParams<{ symbol: string }>();
@@ -120,21 +119,11 @@ const SecondaryMarketId = () => {
               detail.market_data.last_price,
             );
             setOrderBook(book);
-          } else {
-            // Fallback to dummy data if API fails
-            const book = getOrderBookBySymbol(symbol);
-            setOrderBook(book);
           }
-        } else {
-          // Fallback to dummy data if no security code
-          const book = getOrderBookBySymbol(symbol);
-          setOrderBook(book);
-        }
+        } 
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
       } catch (error) {
-        console.error("Error fetching security detail:", error);
-        // Fallback to dummy order book data on error
-        const book = getOrderBookBySymbol(symbol);
-        setOrderBook(book);
+        return null
       } finally {
         // Load dummy recent activity data
         const activities = getDummyRecentActivity(symbol);

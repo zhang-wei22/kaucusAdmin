@@ -14,7 +14,6 @@ import {
 import {
   OrderBook,
   RecentActivity,
-  InvestorListResponse,
 } from "@/features/secondaryMarket/lib/secondaryMarket.types";
 import { getOrderBookBySymbol } from "@/features/secondaryMarket/data/orderBookData";
 import { OrderBookComponent } from "./OrderBook";
@@ -30,6 +29,8 @@ import {
   PRIVATE_MARKET,
 } from "@/features/privateMarket/lib/PrivateMarketApi";
 import SecurityDetailsCard from "./SecurityDetailsCard";
+import { InvestorListResponse } from "@/features/investors/lib/investors.types";
+import { GET_INVESTORS } from "@/features/investors/lib/InvestorsApi";
 
 const PrivateMarketId = () => {
   const { symbol } = useParams<{ symbol: string }>();
@@ -101,6 +102,19 @@ const PrivateMarketId = () => {
           setSecurityDetail(detail);
         } else {
           console.error("Could not fetch security details");
+          return null
+        }
+
+        if (detail) {
+          const investorsData = await GET_INVESTORS(detail.security.id, {
+            investors: [],
+            limit: 20,
+            page: investorsPage,
+            total: 0
+          })
+          if (investorsData) {
+            setInvestors(investorsData)
+          }
         }
       } catch (error) {
         console.error("Error fetching security detail:", error);
@@ -112,16 +126,6 @@ const PrivateMarketId = () => {
         // Load dummy recent activity data
         const activities = getDummyRecentActivity(symbol);
         setRecentActivities(activities);
-
-        // Load dummy investors data for private market
-        // (keeping dummy data for now as requested)
-        setInvestors({
-          investors: [],
-          limit: 20,
-          page: investorsPage,
-          total: 0,
-        });
-
         setIsLoading(false);
       }
     };
