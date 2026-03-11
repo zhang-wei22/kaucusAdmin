@@ -68,6 +68,7 @@ import AuditPage from "./pages/Audit";
 import SecondaryMarketId from "./pages/Markets/components/SecondaryMarketId";
 import SecondaryMarketInvestors from "./pages/Markets/components/SecondaryMarketInvestors";
 import PrivateMarketId from "./pages/Markets/components/PrivateMarketId";
+import PrimaryMarketId from "./pages/Markets/components/PrimaryMarketId";
 
 function App() {
   return (
@@ -115,7 +116,10 @@ function App() {
 
         {/* Markets */}
         <Route path="/markets" element={<PrimaryMarketPage />} />
+
+        {/* Primary Market */}
         <Route path="/markets/primary" element={<PrimaryMarketPage />} />
+        <Route path="/markets/primary/:symbol" element={<PrimaryMarketId />}/>
 
         {/* Secondary Market */}
         <Route path="/markets/secondary" element={<SecondaryMarketPage />} />
@@ -125,6 +129,7 @@ function App() {
         />
         <Route path="/markets/secondary/:symbol/investors/:uid" element={<SecondaryMarketInvestors />} />
 
+        {/* Private Market */}
         <Route path="/markets/private" element={<PrivateMarketPage />} />
         <Route path="/markets/private/:symbol" element={<PrivateMarketId />}/>
 

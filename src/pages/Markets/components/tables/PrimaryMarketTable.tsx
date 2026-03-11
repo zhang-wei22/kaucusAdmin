@@ -1,6 +1,7 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { SecurityListItem } from "@/features/primaryMarket/lib/primaryMarket.types";
+import { useNavigate } from "react-router-dom";
 
 interface PrimaryMarketTableProps {
   isLoading: boolean;
@@ -26,6 +27,7 @@ export default function PrimaryMarketTable({
   getTypeLabel,
   formatCompactNumber,
 }: PrimaryMarketTableProps) {
+  const navigate = useNavigate()
   return (
     <Card>
       <CardContent className="p-0">
@@ -71,6 +73,7 @@ export default function PrimaryMarketTable({
                     <tr
                       key={item.id}
                       className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors cursor-pointer"
+                      onClick={() => navigate(`/markets/primary/${item.symbol}`)}
                     >
                       <td className="py-4 px-4">
                         <div>

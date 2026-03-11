@@ -1,0 +1,357 @@
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { StatusBadge } from "@/components/ui/status-badge";
+import {
+  GET_PRIMARY_SECURITY_DETAIL,
+  PRIMARY_MARKET,
+} from "@/features/primaryMarket/lib/PrimarryMarketApi";
+import {
+  OrderBook,
+  RecentActivity,
+  SecurityDetailResponse,
+} from "@/features/primaryMarket/lib/primaryMarket.types";
+import { getOrderBookBySymbol } from "@/features/secondaryMarket/data/orderBookData";
+import { getDummyRecentActivity } from "@/features/secondaryMarket/data/recentActivityData";
+import { ArrowLeft, TrendingUp } from "lucide-react";
+import { LineChart } from "recharts";
+import { useEffect, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import {
+  CartesianGrid,
+  Line,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import { OrderBookComponent } from "./OrderBook";
+import SecurityDetailsCard from "./SecurityDetailsCard";
+import { RecentActivityComponent } from "./RecentActivity";
+import { InvestorsComponent } from "./Investors";
+import { generateDummyChartDataByTimeframe } from "@/features/secondaryMarket/data/chartData";
+import { InvestorListResponse } from "@/features/investors/lib/investors.types";
+import { GET_INVESTORS } from "@/features/investors/lib/InvestorsApi";
+
+const PrimaryMarketId = () => {
+  const { symbol } = useParams<{ symbol: string }>();
+  const navigate = useNavigate();
+  const [securityDetail, setSecurityDetail] =
+    useState<SecurityDetailResponse | null>(null);
+  const [orderBook, setOrderBook] = useState<OrderBook | null>(null);
+  const [recentActivities, setRecentActivities] = useState<RecentActivity[]>(
+    [],
+  );
+  const [investors, setInvestors] = useState<InvestorListResponse | null>(null);
+  const [investorsPage, setInvestorsPage] = useState(1);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchSecurityDetail = async () => {
+      if (!symbol) {
+        setIsLoading(false);
+        return;
+      }
+
+      setIsLoading(true);
+      let detail: SecurityDetailResponse | null = null;
+
+      try {
+        const marketDataResponse = await PRIMARY_MARKET({
+          page: 1,
+          limit: 20,
+          securities: [],
+          total: 0,
+        });
+
+        const marketData = Array.isArray(marketDataResponse)
+          ? marketDataResponse[0]
+          : marketDataResponse;
+
+        if (!marketData) {
+          setIsLoading(false);
+          return;
+        }
+
+        const targetSecurity = marketData.securities?.find(
+          (sec) => sec.symbol === symbol,
+        );
+
+        if (!targetSecurity) {
+          setIsLoading(false);
+          return;
+        }
+
+        // Fetch the detailed information using the security ID
+        detail = await GET_PRIMARY_SECURITY_DETAIL(targetSecurity.id);
+
+        if (detail) {
+          // Replace chart data with dummy data
+          const dummyChartData = generateDummyChartDataByTimeframe(
+            detail.market_data.last_price,
+          );
+          detail.chart_data = {
+            "1m": dummyChartData["1m"],
+            "5m": dummyChartData["5m"],
+            "10m": dummyChartData["10m"],
+            "15m": dummyChartData["15m"],
+            "30m": dummyChartData["30m"],
+            "1h": dummyChartData["1h"],
+            "4h": dummyChartData["4h"],
+            "1d": dummyChartData["1d"],
+            "1w": dummyChartData["1w"],
+          };
+          setSecurityDetail(detail);
+        } else {
+          console.error("Could not fetch security details");
+        }
+
+        if (detail) {
+          const investorsData = await GET_INVESTORS(detail.security.id, {
+            investors: [],
+            limit: 20,
+            page: investorsPage,
+            total: 0,
+          });
+          if (investorsData) {
+            setInvestors(investorsData);
+          }
+        }
+        
+      } catch (error) {
+        console.error("Error fetching security detail:", error);
+        return;
+      } finally {
+        // Load dummy order book data (not from api)
+        const book = getOrderBookBySymbol(symbol);
+        setOrderBook(book);
+
+        // Load dummy activity data
+        const activities = getDummyRecentActivity(symbol);
+        setRecentActivities(activities);
+
+        setIsLoading(false);
+      }
+    };
+
+    fetchSecurityDetail();
+  }, [symbol, investorsPage]);
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-center space-y-4">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
+          <p className="text-muted-foreground">Loading security details...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!securityDetail) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <Card>
+          <CardContent className="p-8">
+            <p className="text-muted-foreground">Security not found</p>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-background">
+      {/* Fixed Header */}
+      <div className="border-b border-border bg-card/50 backdrop-blur-sm sticky top-0 z-40">
+        <div className="p-6 lg:p-8 max-w-[1600px] mx-auto">
+          {/* Back Button & Title */}
+          <div className="flex items-center gap-4">
+            <button
+              onClick={() => navigate("/markets/primary")}
+              className="p-2 hover:bg-muted rounded-lg transition-colors"
+            >
+              <ArrowLeft size={20} className="text-muted-foreground" />
+            </button>
+            <div>
+              <div className="flex items-center gap-3">
+                <h1 className="text-3xl font-bold text-foreground">
+                  {securityDetail.security.symbol}
+                </h1>
+                <StatusBadge
+                  variant={
+                    securityDetail.security.status === "approved"
+                      ? "success"
+                      : securityDetail.security.status === "halted"
+                        ? "warning"
+                        : "info"
+                  }
+                  dot
+                >
+                  {securityDetail.security.status}
+                </StatusBadge>
+              </div>
+              <p className="text-muted-foreground">
+                {securityDetail.security.issuer?.legal_name ||
+                  securityDetail.security.issuer?.brand_name}
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Content */}
+      <div className="space-y-6 p-8 max-w-[1600px] mx-auto">
+        {/* Price overview */}
+        <Card className="bg-gradient-to-br from-primary/5 to-transparent">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-muted-foreground mb-2">
+                  Current Price
+                </p>
+                <p className="text-4xl font-bold text-foreground">
+                  ₦{securityDetail.market_data.last_price.toLocaleString()}
+                </p>
+              </div>
+              <div className="text-right">
+                <span
+                  className={`text-2xl font-bold flex items-center gap-2 justify-end ${
+                    securityDetail.market_data.price_change_pct > 0
+                      ? "text-success"
+                      : securityDetail.market_data.price_change_pct < 0
+                        ? "text-destructive"
+                        : "text-muted-foreground"
+                  }`}
+                >
+                  {securityDetail.market_data.price_change_pct > 0 ? "+" : ""}
+                  {securityDetail.market_data.price_change_pct.toFixed(2)}%
+                  <TrendingUp size={24} />
+                </span>
+                <p className="text-sm text-muted-foreground">24h Change</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Key Market Data */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <Card className="bg-muted/30">
+            <CardContent className="p-4">
+              <p className="text-xs text-muted-foreground mb-2">24h High</p>
+              <p className="text-xl font-bold text-success">
+                ₦{securityDetail.market_data.high_24h.toLocaleString()}
+              </p>
+            </CardContent>
+          </Card>
+          <Card className="bg-muted/30">
+            <CardContent className="p-4">
+              <p className="text-xs text-muted-foreground mb-2">24h Low</p>
+              <p className="text-xl font-bold text-destructive">
+                ₦{securityDetail.market_data.low_24h.toLocaleString()}
+              </p>
+            </CardContent>
+          </Card>
+          <Card className="bg-muted/30">
+            <CardContent className="p-4">
+              <p className="text-xs text-muted-foreground mb-2">24h Volume</p>
+              <p className="text-xl font-bold text-foreground">
+                ₦
+                {(securityDetail.market_data.volume_24h / 1000000000).toFixed(
+                  2,
+                )}
+                B
+              </p>
+            </CardContent>
+          </Card>
+          <Card className="bg-muted/30">
+            <CardContent className="p-4">
+              <p className="text-xs text-muted-foreground mb-2">24h Trades</p>
+              <p className="text-xl font-bold text-foreground">
+                {securityDetail.market_data.total_trades_24h.toLocaleString()}
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Price Chart */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Price Chart (24h)</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {(securityDetail.chart_data?.["1d"]?.length ?? 0) > 0 ? (
+              <div className="h-[300px]">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={securityDetail.chart_data?.["1d"]}>
+                    <CartesianGrid
+                      strokeDasharray="3 3"
+                      stroke="hsl(var(--border))"
+                    />
+                    <XAxis
+                      dataKey="time"
+                      stroke="hsl(var(--muted-foreground))"
+                      fontSize={12}
+                    />
+                    <YAxis
+                      stroke="hsl(var(--muted-foreground))"
+                      fontSize={12}
+                    />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: "hsl(var(--card))",
+                        border: "1px solid hsl(var(--border))",
+                        borderRadius: "8px",
+                      }}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="price"
+                      stroke="hsl(var(--primary))"
+                      strokeWidth={2}
+                      dot={false}
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            ) : (
+              <div className="h-[300px] flex items-center justify-center">
+                <p className="text-muted-foreground">No chart data available</p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Order Book */}
+        {orderBook && (
+          <div>
+            <h2 className="text-2xl font-bold text-foreground mb-4">
+              Order Book
+            </h2>
+            <OrderBookComponent
+              orderBook={orderBook}
+              sourceType="primary-market"
+            />
+          </div>
+        )}
+
+        {/* Security Details */}
+        <SecurityDetailsCard securityDetail={securityDetail} symbol={symbol} />
+
+        {/* Recent Activity */}
+        {recentActivities.length > 0 && (
+          <RecentActivityComponent activities={recentActivities} />
+        )}
+
+        {/* Investors */}
+        {investors && (
+          <InvestorsComponent
+            investors={investors}
+            symbol={symbol}
+            onPageChange={(page) => setInvestorsPage(page)}
+          />
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default PrimaryMarketId;
