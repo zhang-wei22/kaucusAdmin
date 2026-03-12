@@ -40,7 +40,6 @@ export const GET_SECURITY_DETAIL = async (
 
     return null;
   } catch (error) {
-    console.error("Error fetching security detail:", error);
     return null;
   }
 };
@@ -55,7 +54,6 @@ export const GET_DEPTH = async (securityCode: string): Promise<OrderBookResponse
 
     if (data) return data
   } catch (error) {
-    console.error("Error fetching depth", error)
     return null
   }
 } 

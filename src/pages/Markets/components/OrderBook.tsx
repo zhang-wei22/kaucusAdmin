@@ -5,7 +5,7 @@ import { TrendingUp, TrendingDown } from "lucide-react";
 
 interface OrderBookProps {
   orderBook: OrderBook;
-  sourceType?: "secondary-market" | "private-market";
+  sourceType?: "secondary-market" | "private-market" | "primary-market";
 }
 
 export const OrderBookComponent: React.FC<OrderBookProps> = ({

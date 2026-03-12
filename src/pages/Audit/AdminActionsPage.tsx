@@ -1,116 +1,100 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { User, Search, Filter, Clock, Eye, Download } from "lucide-react";
+import {
+  UserStar,
+  Search,
+  Filter,
+  Eye,
+  Download,
+  Globe,
+  Loader2,
+  ChevronLeft,
+  ChevronRight,
+} from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { SideDrawer } from "@/components/ui/side-drawer";
+import ApiClient from "@/exchange/client";
 
-const mockAdminActions = [
-  {
-    id: "AA001",
-    action: "Updated License Status",
-    actor: "Sarah Okonkwo",
-    actorRole: "Compliance Officer",
-    target: "Meridian Capital Partners",
-    targetType: "Broker",
-    details: "Changed license status from 'under_review' to 'approved'",
-    timestamp: "2025-01-29T14:32:15Z",
-    ipAddress: "192.168.1.100",
-    sessionId: "sess_abc123",
-  },
-  {
-    id: "AA002",
-    action: "Created Admin User",
-    actor: "John Adeyemi",
-    actorRole: "Super Admin",
-    target: "David Osei",
-    targetType: "Admin User",
-    details: "Created new admin account with Finance Admin role",
-    timestamp: "2025-01-29T11:20:00Z",
-    ipAddress: "192.168.1.50",
-    sessionId: "sess_def456",
-  },
-  {
-    id: "AA003",
-    action: "Suspended Entity",
-    actor: "Sarah Okonkwo",
-    actorRole: "Compliance Officer",
-    target: "Gold Coast Trading",
-    targetType: "Dealer",
-    details:
-      "Suspended due to compliance violation - missing quarterly reports",
-    timestamp: "2025-01-28T16:45:30Z",
-    ipAddress: "192.168.1.100",
-    sessionId: "sess_ghi789",
-  },
-  {
-    id: "AA004",
-    action: "Approved Payout",
-    actor: "David Osei",
-    actorRole: "Finance Admin",
-    target: "Payout #PAY-2025-0142",
-    targetType: "Payout Request",
-    details: "Approved payout of $125,000 to Sahara Securities Ltd",
-    timestamp: "2025-01-28T10:15:00Z",
-    ipAddress: "192.168.1.75",
-    sessionId: "sess_jkl012",
-  },
-  {
-    id: "AA005",
-    action: "Modified Trading Pair",
-    actor: "Michael Chen",
-    actorRole: "Market Admin",
-    target: "BTC/USD",
-    targetType: "Trading Pair",
-    details: "Updated trading fees from 0.1% to 0.08%",
-    timestamp: "2025-01-27T14:30:00Z",
-    ipAddress: "192.168.1.60",
-    sessionId: "sess_mno345",
-  },
-  {
-    id: "AA006",
-    action: "Document Verification",
-    actor: "Sarah Okonkwo",
-    actorRole: "Compliance Officer",
-    target: "Atlas Issuing House",
-    targetType: "Issuing House",
-    details: "Verified business registration certificate",
-    timestamp: "2025-01-27T11:00:00Z",
-    ipAddress: "192.168.1.100",
-    sessionId: "sess_pqr678",
-  },
-  {
-    id: "AA007",
-    action: "Reset User Password",
-    actor: "John Adeyemi",
-    actorRole: "Super Admin",
-    target: "Amina Hassan",
-    targetType: "Admin User",
-    details: "Password reset initiated at user request",
-    timestamp: "2025-01-26T09:45:00Z",
-    ipAddress: "192.168.1.50",
-    sessionId: "sess_stu901",
-  },
-  {
-    id: "AA008",
-    action: "System Control Toggle",
-    actor: "Mike Tech",
-    actorRole: "System Admin",
-    target: "API Access",
-    targetType: "System Control",
-    details: "Disabled API access for maintenance",
-    timestamp: "2025-01-25T22:00:00Z",
-    ipAddress: "192.168.1.25",
-    sessionId: "sess_vwx234",
-  },
-];
+interface AdminUser {
+  email: string;
+  uid: string;
+  role: string;
+  level: number;
+  otp: boolean;
+  state: string;
+  referral_uid: string | null;
+  data: unknown | null;
+  username: string | null;
+}
+
+interface Activity {
+  user_ip: string;
+  user_ip_country: string;
+  user_agent: string;
+  topic: string;
+  action: string;
+  result: string;
+  data: string | null;
+  admin: AdminUser;
+  target: unknown | null;
+  created_at: string;
+}
+
+const LIMIT = 25;
+
+const parseActivityData = (data: string | null): Record<string, unknown> | null => {
+  if (!data) return null;
+  try {
+    return JSON.parse(data);
+  } catch {
+    return null;
+  }
+};
 
 export default function AdminActionsPage() {
-  const [selectedAction, setSelectedAction] = useState<
-    (typeof mockAdminActions)[0] | null
-  >(null);
+  const [activities, setActivities] = useState<Activity[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [selectedAction, setSelectedAction] = useState<Activity | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [dateRange, setDateRange] = useState("7days");
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(true);
+
+  const fetchActivities = async (pageNum: number) => {
+    try {
+      setLoading(true);
+      const { data } = await new ApiClient("auth").get(
+        `admin/activities/admin?page=${pageNum}&limit=${LIMIT}`
+      );
+      setActivities(data);
+      setHasMore(data.length >= LIMIT);
+      setError(null);
+    } catch (err: any) {
+      console.error("Failed to fetch admin activities:", err);
+      setError(err?.response?.data?.message || "Failed to fetch activities");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchActivities(page);
+  }, [page]);
+
+  const filteredActivities = activities.filter((activity) => {
+    if (!searchTerm) return true;
+    const term = searchTerm.toLowerCase();
+    return (
+      activity.admin.email?.toLowerCase().includes(term) ||
+      activity.action?.toLowerCase().includes(term) ||
+      activity.topic?.toLowerCase().includes(term) ||
+      activity.user_ip?.toLowerCase().includes(term) ||
+      activity.user_ip_country?.toLowerCase().includes(term) ||
+      activity.result?.toLowerCase().includes(term)
+    );
+  });
 
   return (
     <div className="p-6 lg:p-8 space-y-6 max-w-[1600px] mx-auto">
@@ -129,7 +113,7 @@ export default function AdminActionsPage() {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <h1 className="text-2xl lg:text-3xl font-semibold text-foreground flex items-center gap-3">
-              <User className="text-primary" />
+              <UserStar className="text-primary" />
               Admin Actions
             </h1>
             <p className="text-muted-foreground mt-1">
@@ -180,7 +164,7 @@ export default function AdminActionsPage() {
           />
           <input
             type="text"
-            placeholder="Search actions, actors, targets..."
+            placeholder="Search by email, action, IP, country..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="w-full pl-10 pr-4 py-2.5 bg-background border border-input rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-ring transition-all"
@@ -216,16 +200,22 @@ export default function AdminActionsPage() {
                     Timestamp
                   </th>
                   <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
+                    Admin
+                  </th>
+                  <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
+                    Topic
+                  </th>
+                  <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
                     Action
                   </th>
                   <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
-                    Actor
-                  </th>
-                  <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
-                    Target
+                    Result
                   </th>
                   <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
                     IP Address
+                  </th>
+                  <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
+                    Country
                   </th>
                   <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">
                     Details
@@ -233,52 +223,111 @@ export default function AdminActionsPage() {
                 </tr>
               </thead>
               <tbody>
-                {mockAdminActions.map((action) => (
-                  <tr
-                    key={action.id}
-                    className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors cursor-pointer"
-                    onClick={() => setSelectedAction(action)}
-                  >
-                    <td className="py-4 px-4 text-sm text-muted-foreground whitespace-nowrap">
-                      {new Date(action.timestamp).toLocaleString()}
-                    </td>
-                    <td className="py-4 px-4">
-                      <span className="font-medium text-foreground">
-                        {action.action}
-                      </span>
-                    </td>
-                    <td className="py-4 px-4">
-                      <div>
-                        <p className="text-sm text-foreground">
-                          {action.actor}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          {action.actorRole}
-                        </p>
-                      </div>
-                    </td>
-                    <td className="py-4 px-4">
-                      <div>
-                        <p className="text-sm text-foreground">
-                          {action.target}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          {action.targetType}
-                        </p>
-                      </div>
-                    </td>
-                    <td className="py-4 px-4 text-sm font-mono text-muted-foreground">
-                      {action.ipAddress}
-                    </td>
-                    <td className="py-4 px-4">
-                      <button className="p-2 hover:bg-muted rounded-lg transition-colors">
-                        <Eye size={16} className="text-muted-foreground" />
-                      </button>
+                {loading ? (
+                  <tr>
+                    <td colSpan={8} className="py-12 text-center">
+                      <Loader2
+                        className="animate-spin text-muted-foreground mx-auto"
+                        size={24}
+                      />
                     </td>
                   </tr>
-                ))}
+                ) : filteredActivities.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={8}
+                      className="py-12 text-center text-muted-foreground"
+                    >
+                      No activities found
+                    </td>
+                  </tr>
+                ) : (
+                  filteredActivities.map((activity, index) => (
+                    <tr
+                      key={`${activity.created_at}-${index}`}
+                      className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors cursor-pointer"
+                      onClick={() => setSelectedAction(activity)}
+                    >
+                      <td className="py-4 px-4 text-sm text-muted-foreground whitespace-nowrap">
+                        {new Date(activity.created_at).toLocaleString()}
+                      </td>
+                      <td className="py-4 px-4">
+                        <div>
+                          <p className="text-sm text-foreground">
+                            {activity.admin.email}
+                          </p>
+                          <p className="text-xs text-muted-foreground capitalize">
+                            {activity.admin.role}
+                          </p>
+                        </div>
+                      </td>
+                      <td className="py-4 px-4">
+                        <span className="text-sm text-foreground capitalize">
+                          {activity.topic}
+                        </span>
+                      </td>
+                      <td className="py-4 px-4">
+                        <span className="font-medium text-foreground capitalize">
+                          {activity.action}
+                        </span>
+                      </td>
+                      <td className="py-4 px-4">
+                        <StatusBadge
+                          variant={
+                            activity.result === "succeed"
+                              ? "success"
+                              : activity.result === "failed"
+                                ? "destructive"
+                                : "muted"
+                          }
+                        >
+                          {activity.result}
+                        </StatusBadge>
+                      </td>
+                      <td className="py-4 px-4 text-sm font-mono text-muted-foreground">
+                        {activity.user_ip}
+                      </td>
+                      <td className="py-4 px-4 text-sm text-muted-foreground">
+                        <span className="flex items-center gap-1">
+                          <Globe size={14} />
+                          {activity.user_ip_country}
+                        </span>
+                      </td>
+                      <td className="py-4 px-4">
+                        <button className="p-2 hover:bg-muted rounded-lg transition-colors">
+                          <Eye size={16} className="text-muted-foreground" />
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
+          </div>
+
+          {/* Pagination */}
+          <div className="flex items-center justify-between pt-4 border-t border-border">
+            <p className="text-sm text-muted-foreground">
+              Page {page} {hasMore ? "" : "(last page)"}
+            </p>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                disabled={page === 1 || loading}
+                className="flex items-center gap-1 px-3 py-1.5 border border-input rounded-lg text-sm font-medium hover:bg-muted transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <ChevronLeft size={16} />
+                Previous
+              </button>
+              <button
+                onClick={() => setPage((p) => p + 1)}
+                disabled={!hasMore || loading}
+                className="flex items-center gap-1 px-3 py-1.5 border border-input rounded-lg text-sm font-medium hover:bg-muted transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                Next
+                <ChevronRight size={16} />
+              </button>
+            </div>
           </div>
         </CardContent>
       </Card>
@@ -287,45 +336,62 @@ export default function AdminActionsPage() {
       <SideDrawer
         isOpen={!!selectedAction}
         onClose={() => setSelectedAction(null)}
-        title="Action Details"
-        subtitle={selectedAction?.action}
+        title="Activity Details"
+        subtitle={`${selectedAction?.topic} - ${selectedAction?.action}`}
       >
         {selectedAction && (
           <div className="space-y-6">
             <div className="p-4 bg-primary/5 border border-primary/20 rounded-lg">
               <p className="text-sm text-muted-foreground">Action</p>
-              <p className="text-lg font-semibold text-foreground">
-                {selectedAction.action}
+              <p className="text-lg font-semibold text-foreground capitalize">
+                {selectedAction.topic} / {selectedAction.action}
               </p>
+              <div className="mt-2">
+                <StatusBadge
+                  variant={
+                    selectedAction.result === "succeed"
+                      ? "success"
+                      : selectedAction.result === "failed"
+                        ? "destructive"
+                        : "muted"
+                  }
+                >
+                  {selectedAction.result}
+                </StatusBadge>
+              </div>
             </div>
 
             <div className="grid grid-cols-2 gap-4">
               <div className="p-4 bg-muted/50 rounded-lg">
-                <p className="text-sm text-muted-foreground">Actor</p>
+                <p className="text-sm text-muted-foreground">Admin</p>
                 <p className="font-medium text-foreground">
-                  {selectedAction.actor}
+                  {selectedAction.admin.email}
                 </p>
-                <p className="text-xs text-muted-foreground">
-                  {selectedAction.actorRole}
+                <p className="text-xs text-muted-foreground capitalize">
+                  {selectedAction.admin.role}
                 </p>
               </div>
               <div className="p-4 bg-muted/50 rounded-lg">
-                <p className="text-sm text-muted-foreground">Target</p>
-                <p className="font-medium text-foreground">
-                  {selectedAction.target}
+                <p className="text-sm text-muted-foreground">UID</p>
+                <p className="font-mono font-medium text-foreground text-sm">
+                  {selectedAction.admin.uid}
                 </p>
-                <p className="text-xs text-muted-foreground">
-                  {selectedAction.targetType}
+                <p className="text-xs text-muted-foreground capitalize">
+                  State: {selectedAction.admin.state}
                 </p>
               </div>
             </div>
 
-            <div className="space-y-3">
-              <h4 className="font-medium text-foreground">Details</h4>
-              <p className="text-sm text-muted-foreground p-4 bg-muted/50 rounded-lg">
-                {selectedAction.details}
-              </p>
-            </div>
+            {selectedAction.target && (
+              <div className="space-y-3">
+                <h4 className="font-medium text-foreground">Target</h4>
+                <pre className="text-sm text-muted-foreground p-4 bg-muted/50 rounded-lg overflow-x-auto">
+                  {typeof selectedAction.target === "string"
+                    ? selectedAction.target
+                    : JSON.stringify(selectedAction.target, null, 2)}
+                </pre>
+              </div>
+            )}
 
             <div className="space-y-3">
               <h4 className="font-medium text-foreground">Metadata</h4>
@@ -333,23 +399,57 @@ export default function AdminActionsPage() {
                 <div className="flex justify-between py-2 border-b border-border">
                   <span className="text-muted-foreground">Timestamp</span>
                   <span className="font-medium text-foreground">
-                    {new Date(selectedAction.timestamp).toLocaleString()}
+                    {new Date(selectedAction.created_at).toLocaleString()}
                   </span>
                 </div>
                 <div className="flex justify-between py-2 border-b border-border">
                   <span className="text-muted-foreground">IP Address</span>
                   <span className="font-mono text-foreground">
-                    {selectedAction.ipAddress}
+                    {selectedAction.user_ip}
                   </span>
                 </div>
                 <div className="flex justify-between py-2 border-b border-border">
-                  <span className="text-muted-foreground">Session ID</span>
-                  <span className="font-mono text-foreground text-sm">
-                    {selectedAction.sessionId}
+                  <span className="text-muted-foreground">Country</span>
+                  <span className="text-foreground">
+                    {selectedAction.user_ip_country}
+                  </span>
+                </div>
+                <div className="flex justify-between py-2 border-b border-border">
+                  <span className="text-muted-foreground">Level</span>
+                  <span className="text-foreground">
+                    {selectedAction.admin.level}
+                  </span>
+                </div>
+                <div className="flex justify-between py-2 border-b border-border">
+                  <span className="text-muted-foreground">OTP</span>
+                  <span className="text-foreground">
+                    {selectedAction.admin.otp ? "Enabled" : "Disabled"}
                   </span>
                 </div>
               </div>
             </div>
+
+            <div className="space-y-3">
+              <h4 className="font-medium text-foreground">User Agent</h4>
+              <p className="text-sm text-muted-foreground p-4 bg-muted/50 rounded-lg break-all">
+                {selectedAction.user_agent}
+              </p>
+            </div>
+
+            {selectedAction.data && (
+              <div className="space-y-3">
+                <h4 className="font-medium text-foreground">
+                  Additional Data
+                </h4>
+                <pre className="text-sm text-muted-foreground p-4 bg-muted/50 rounded-lg overflow-x-auto">
+                  {JSON.stringify(
+                    parseActivityData(selectedAction.data),
+                    null,
+                    2
+                  ) || selectedAction.data}
+                </pre>
+              </div>
+            )}
           </div>
         )}
       </SideDrawer>
