@@ -111,11 +111,10 @@ export const usePrimaryMarketData = (
         const data = await PRIMARY_MARKET(apiParams);
 
         const responseData = Array.isArray(data) ? data[0] : data;
-        console.log("Primary Market Data:", responseData);
         setMarketData(responseData);
         setIsLoading(false);
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
       } catch (error) {
-        console.error("Error fetching primary market:", error);
         setMarketData(null);
         setIsLoading(false);
       }
