@@ -79,14 +79,6 @@ export const DUMMY_INVESTOR: InvestorData = {
     sanctionsListCheck: "clean",
     kycDocuments: [
       {
-        id: "DOC001",
-        name: "Government ID",
-        type: "national_id",
-        uploadDate: "2024-01-15",
-        status: "verified",
-        expiryDate: "2026-05-10",
-      },
-      {
         id: "DOC002",
         name: "Company Registration",
         type: "pdf",
@@ -94,22 +86,7 @@ export const DUMMY_INVESTOR: InvestorData = {
         status: "verified",
         expiryDate: "2025-12-31",
       },
-      {
-        id: "DOC003",
-        name: "Proof of Address",
-        type: "pdf",
-        uploadDate: "2024-01-15",
-        status: "verified",
-        expiryDate: "2024-09-15",
-      },
-      {
-        id: "DOC004",
-        name: "Bank Statement",
-        type: "pdf",
-        uploadDate: "2024-02-01",
-        status: "verified",
-        expiryDate: "2025-01-15",
-      },
+      
     ],
     complianceNotes:
       "Verified institutional investor. All documents in order. No compliance issues.",

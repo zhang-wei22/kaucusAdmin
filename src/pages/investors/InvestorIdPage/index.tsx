@@ -1,5 +1,5 @@
 import React from "react";
-import { Link } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import {
   ChevronRight,
   Download,
@@ -32,7 +32,12 @@ import {
 import { DUMMY_INVESTOR } from "./data/investorData";
 
 export const InvestorIdPage: React.FC = () => {
-  const investor = DUMMY_INVESTOR; // In a real app, fetch based on investorId
+  const { id } = useParams<{ id: string }>();
+  const investor = DUMMY_INVESTOR;
+  const memberId = id ? parseInt(id, 10) : undefined;
+
+  console.log("id from params: ", id);
+  console.log("Member Id (parsed): ", memberId);
 
   return (
     <div className="min-h-screen bg-background">
@@ -108,13 +113,13 @@ export const InvestorIdPage: React.FC = () => {
         <InvestorProfileSection profile={investor.profile} />
 
         {/* Section 2: Contact & Communication */}
-        <ContactCommunicationSection contact={investor.contact} />
+        <ContactCommunicationSection contact={investor.contact} memberId={memberId}/>
 
         {/* Section 3: Account & Authentication */}
         <AccountAuthenticationSection account={investor.account} />
 
         {/* Section 4: KYC & Compliance */}
-        <KycComplianceSection kyc={investor.kyc} />
+        <KycComplianceSection kyc={investor.kyc} memberId={memberId} />
 
         {/* Section 5: Investment Profile & Preferences */}
         <InvestmentProfileSection investment={investor.investment} />
