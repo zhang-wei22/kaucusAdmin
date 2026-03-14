@@ -24,3 +24,27 @@ export interface InvestorListResponse {
   page: number;
   total: number;
 }
+
+// Preference Categories - API Response Types
+export interface PreferenceOption {
+  id: number;
+  name: string;
+}
+
+export interface PreferenceCategory {
+  id: number;
+  name: string;
+  options: PreferenceOption[];
+}
+
+export type PreferencesResponse = PreferenceCategory[];
+
+// Preference Option CRUD Types
+export interface CreateOptionPayload {
+  category_id: number;
+  name: string;
+}
+
+export interface UpdateOptionPayload {
+  name: string;
+}

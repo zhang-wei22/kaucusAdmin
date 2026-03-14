@@ -5,7 +5,7 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";import { InvestmentProfile } from "../types";
+} from "@/components/ui/card";
 import { useInvestmentProfile } from "./InvestmentProfile/hooks/useInvestmentProfile";
 import { useExpandedSection } from "./InvestmentProfile/hooks/useExpandedSection";
 import { InvestmentProfileLoading } from "./InvestmentProfile/components/InvestmentProfileLoading";
@@ -15,20 +15,9 @@ import { EmptyState } from "./InvestmentProfile/components/EmptyState";
 import { NoInvestorIdPlaceholder } from "./InvestmentProfile/components/NoInvestorIdPlaceholder";
 
 interface InvestmentProfileSectionProps {
-  investment: InvestmentProfile;
   memberId?: number;
 }
 
-/**
- * Main Investment Profile Section Component
- *
- * Features:
- * - Lazy loads investment profile data when section is visible
- * - Shows skeleton loading state while fetching
- * - Displays error state if API call fails
- * - Shows API data if available, otherwise shows empty state
- * - Expandable sections for different investment categories
- */
 export const InvestmentProfileSection: React.FC<
   InvestmentProfileSectionProps
 > = ({ memberId }) => {
@@ -45,7 +34,6 @@ export const InvestmentProfileSection: React.FC<
       </CardHeader>
 
       <CardContent className="space-y-6">
-        {/* Render API data if memberId is provided */}
         {memberId ? (
           loading ? (
             <InvestmentProfileLoading />
