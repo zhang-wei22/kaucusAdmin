@@ -122,7 +122,7 @@ export const InvestorIdPage: React.FC = () => {
         <KycComplianceSection kyc={investor.kyc} memberId={memberId} />
 
         {/* Section 5: Investment Profile & Preferences */}
-        <InvestmentProfileSection investment={investor.investment} />
+        <InvestmentProfileSection investment={investor.investment} memberId={memberId}/>
 
         {/* Section 6: Portfolio & Holdings */}
         <PortfolioHoldingsSection portfolio={investor.portfolio} />
