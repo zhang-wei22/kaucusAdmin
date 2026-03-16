@@ -50,20 +50,6 @@ export const InvestorIdPage: React.FC = () => {
               Dashboard
             </Link>
             <ChevronRight className="w-4 h-4" />
-            <Link
-              to="/markets"
-              className="hover:text-foreground transition-colors"
-            >
-              Markets
-            </Link>
-            <ChevronRight className="w-4 h-4" />
-            <Link
-              to="/markets/secondary"
-              className="hover:text-foreground transition-colors"
-            >
-              Secondary Market
-            </Link>
-            <ChevronRight className="w-4 h-4" />
             <span className="text-foreground">Investor Details</span>
           </div>
 
@@ -113,7 +99,7 @@ export const InvestorIdPage: React.FC = () => {
         <InvestorProfileSection profile={investor.profile} />
 
         {/* Section 2: Contact & Communication */}
-        <ContactCommunicationSection contact={investor.contact} memberId={memberId}/>
+        <ContactCommunicationSection memberId={memberId}/>
 
         {/* Section 3: Account & Authentication */}
         <AccountAuthenticationSection account={investor.account} />
@@ -122,7 +108,7 @@ export const InvestorIdPage: React.FC = () => {
         <KycComplianceSection kyc={investor.kyc} memberId={memberId} />
 
         {/* Section 5: Investment Profile & Preferences */}
-        <InvestmentProfileSection investment={investor.investment} memberId={memberId}/>
+        <InvestmentProfileSection memberId={memberId}/>
 
         {/* Section 6: Portfolio & Holdings */}
         <PortfolioHoldingsSection portfolio={investor.portfolio} />
