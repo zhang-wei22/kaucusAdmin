@@ -13,14 +13,7 @@ import { MaximumExposure } from "./MaximumExposure";
 import { PreferenceCategorySection } from "./PreferenceCategorySection";
 import { Shimmer } from "@/components/ui/shimmer";
 import { ConfirmationModal } from "@/components/ui/confirmation-modal";
-import {
-  Target,
-  PieChart,
-  Layers,
-  TrendingUp,
-  Globe,
-  Tag,
-} from "lucide-react";
+import { Target, PieChart, Layers, TrendingUp, Globe, Tag } from "lucide-react";
 
 interface InvestmentProfileAPIDataProps {
   data: InvestmentProfileResponse;
@@ -28,7 +21,10 @@ interface InvestmentProfileAPIDataProps {
   onToggleSection: (section: string) => void;
 }
 
-const categoryIconMap: Record<string, { icon: React.ReactNode; colorClass: string }> = {
+const categoryIconMap: Record<
+  string,
+  { icon: React.ReactNode; colorClass: string }
+> = {
   "Investment Objectives": {
     icon: <Target className="w-5 h-5" />,
     colorClass: "text-primary",
@@ -54,17 +50,26 @@ const categoryIconMap: Record<string, { icon: React.ReactNode; colorClass: strin
 export const InvestmentProfileAPIData: React.FC<
   InvestmentProfileAPIDataProps
 > = ({ data, expandedSection, onToggleSection }) => {
-  const [preferences, setPreferences] = useState<PreferencesResponse | null>(null);
+  const [preferences, setPreferences] = useState<PreferencesResponse | null>(
+    null,
+  );
   const [prefsLoading, setPrefsLoading] = useState(true);
   const [prefsError, setPrefsError] = useState<string | null>(null);
 
   // Badge management state
   const [addingTo, setAddingTo] = useState<string | null>(null);
   const [newOptionValue, setNewOptionValue] = useState("");
-  const [editingOption, setEditingOption] = useState<{ categoryName: string; optionId: number } | null>(null);
+  const [editingOption, setEditingOption] = useState<{
+    categoryName: string;
+    optionId: number;
+  } | null>(null);
   const [editValue, setEditValue] = useState("");
   const [actionLoading, setActionLoading] = useState(false);
-  const [deleteConfirm, setDeleteConfirm] = useState<{ categoryName: string; optionId: number; optionName: string } | null>(null);
+  const [deleteConfirm, setDeleteConfirm] = useState<{
+    categoryName: string;
+    optionId: number;
+    optionName: string;
+  } | null>(null);
 
   const fetchPreferences = async (showLoader = true) => {
     if (showLoader) setPrefsLoading(true);
@@ -79,7 +84,9 @@ export const InvestmentProfileAPIData: React.FC<
   };
 
   useEffect(() => {
-    fetchPreferences();
+    (async () => {
+      await fetchPreferences();
+    })();
   }, []);
 
   const handleAddOption = async (categoryId: number) => {
@@ -122,7 +129,9 @@ export const InvestmentProfileAPIData: React.FC<
   const handleDeleteOption = async () => {
     if (!deleteConfirm) return;
     setActionLoading(true);
-    const success = await DELETE_PREFERENCE_OPTION(String(deleteConfirm.optionId));
+    const success = await DELETE_PREFERENCE_OPTION(
+      String(deleteConfirm.optionId),
+    );
     if (success) {
       await fetchPreferences(false);
       setDeleteConfirm(null);
@@ -179,7 +188,11 @@ export const InvestmentProfileAPIData: React.FC<
                 setNewOptionValue("");
               }}
               onSubmitAdd={() => handleAddOption(category.id)}
-              editingOption={editingOption?.categoryName === category.name ? editingOption : null}
+              editingOption={
+                editingOption?.categoryName === category.name
+                  ? editingOption
+                  : null
+              }
               editValue={editValue}
               onEditValueChange={setEditValue}
               onStartEditing={(optionId: number, optionName: string) => {
@@ -189,7 +202,11 @@ export const InvestmentProfileAPIData: React.FC<
               onCancelEditing={() => setEditingOption(null)}
               onSubmitEdit={handleUpdateOption}
               onDeleteOption={(optionId: number, optionName: string) =>
-                setDeleteConfirm({ categoryName: category.name, optionId, optionName })
+                setDeleteConfirm({
+                  categoryName: category.name,
+                  optionId,
+                  optionName,
+                })
               }
               actionLoading={actionLoading}
             />
