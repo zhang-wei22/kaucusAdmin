@@ -114,7 +114,7 @@ export const InvestorIdPage: React.FC = () => {
         <PortfolioHoldingsSection portfolio={investor.portfolio} />
 
         {/* Section 7: Transaction History */}
-        <TransactionHistorySection transactions={investor.transactions} />
+        <TransactionHistorySection userId={memberId} />
 
         {/* Section 8: Financial Information */}
         <FinancialInformationSection financial={investor.financial} />

@@ -13,3 +13,26 @@ export interface InvestmentProfileResponse {
   created_at: string;
   updated_at: string;
 }
+
+export interface TransactionHistoryItem {
+  id: number;
+  security_name: string;
+  symbol: string;
+  quantity: number;
+  price: number;
+  executed_quantity: number;
+  total_value: number;
+  fees: number;
+  type: "buy" | "sell";
+  state: string;
+  market: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TransactionHistoryResponse {
+  data: TransactionHistoryItem[];
+  limit: number;
+  page: number;
+  total: number;
+}
