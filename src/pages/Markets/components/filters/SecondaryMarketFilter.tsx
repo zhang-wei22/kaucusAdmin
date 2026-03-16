@@ -143,7 +143,7 @@ export default function SecondaryMarketFilter({
                 <label className="block text-sm font-medium text-foreground mb-2">
                   Price Range
                 </label>
-                <div className="flex gap-2">
+                <div className="flex flex-col gap-2">
                   <input
                     type="number"
                     placeholder="Min Price"
