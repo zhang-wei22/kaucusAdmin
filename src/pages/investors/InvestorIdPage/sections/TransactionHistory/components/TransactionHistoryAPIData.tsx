@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { TransactionHistoryItem } from "@/features/investorId/investmentProfile/lib/investmentProfile.types";
+import { TransactionHistoryItem } from "@/features/investorId/investmentProfile/lib/InvestmentProfile.types";
 import { ArrowUpRight, ArrowDownLeft, History, Loader } from "lucide-react";
 
 interface TransactionHistoryAPIDataProps {
@@ -12,7 +12,13 @@ interface TransactionHistoryAPIDataProps {
 
 export const TransactionHistoryAPIData: React.FC<
   TransactionHistoryAPIDataProps
-> = ({ transactions, totalTransactions, scrollContainerRef, loadingMore, hasMore }) => {
+> = ({
+  transactions,
+  totalTransactions,
+  scrollContainerRef,
+  loadingMore,
+  hasMore,
+}) => {
   const [activeTab, setActiveTab] = useState<"all" | "buy" | "sell">("all");
 
   const filteredTransactions =
@@ -25,7 +31,7 @@ export const TransactionHistoryAPIData: React.FC<
         });
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-w-full">
       {/* Summary Stats */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="p-4 rounded-lg bg-muted/50 border border-border">
@@ -52,6 +58,10 @@ export const TransactionHistoryAPIData: React.FC<
             {transactions.filter(t => t.type === "sell").length}
           </p>
         </div>
+      </div>
+
+      {/* Market selector */}
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
       </div>
 
       {/* Tabs */}

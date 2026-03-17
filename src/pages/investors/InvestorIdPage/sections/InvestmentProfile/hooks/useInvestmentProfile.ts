@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { InvestmentProfileResponse } from "@/features/investorId/investmentProfile/lib/investmentProfile.types";
+import { InvestmentProfileResponse } from "@/features/investorId/investmentProfile/lib/InvestmentProfile.types";
 import { INVESTOR_PROFILE } from "@/features/investorId/investmentProfile/lib/InvestmentProfileApi";
 
 export interface UseInvestmentProfileReturn {

@@ -1,5 +1,5 @@
 import { TrendingUp } from "lucide-react";
-import { InvestmentProfileResponse } from "@/features/investorId/investmentProfile/lib/investmentProfile.types";
+import { InvestmentProfileResponse } from "@/features/investorId/investmentProfile/lib/InvestmentProfile.types";
 
 interface RiskToleranceProps {
   data: InvestmentProfileResponse;

@@ -1,5 +1,5 @@
 import { Globe, ChevronDown, ChevronUp } from "lucide-react";
-import { InvestmentProfileResponse } from "@/features/investorId/investmentProfile/lib/investmentProfile.types";
+import { InvestmentProfileResponse } from "@/features/investorId/investmentProfile/lib/InvestmentProfile.types";
 import { TagBadge } from "./TagBadge";
 
 interface GeographicPreferencesProps {

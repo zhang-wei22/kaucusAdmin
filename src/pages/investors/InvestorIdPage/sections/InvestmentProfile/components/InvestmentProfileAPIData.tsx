@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { InvestmentProfileResponse } from "@/features/investorId/investmentProfile/lib/investmentProfile.types";
+import { InvestmentProfileResponse } from "@/features/investorId/investmentProfile/lib/InvestmentProfile.types";
 import { PreferencesResponse } from "@/features/investors/lib/investors.types";
 import {
   GET_ADMIN_PREFERENCES,
