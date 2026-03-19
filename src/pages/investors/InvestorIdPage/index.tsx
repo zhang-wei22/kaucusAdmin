@@ -42,7 +42,7 @@ export const InvestorIdPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-background">
       {/* Header with Breadcrumb */}
-      <div className="border-b border-border bg-card/50 backdrop-blur-sm sticky top-0 z-40">
+      <div className="border-b border-border bg-card/80 backdrop-blur-sm sticky top-0 z-40">
         <div className="p-6 lg:p-8 max-w-[1600px] mx-auto">
           {/* Breadcrumb */}
           <div className="flex items-center gap-2 text-sm text-muted-foreground mb-4">
