@@ -87,8 +87,8 @@ export interface Portfolio {
   numberOfInvestments: number;
   holdings: Holding[];
   assetAllocation: AssetAllocation[];
-  diversificationRatio: number;
-  performanceYTD: number;
+  diversificationRatio: number | null;
+  performanceYTD: number | null;
 }
 
 export interface Holding {

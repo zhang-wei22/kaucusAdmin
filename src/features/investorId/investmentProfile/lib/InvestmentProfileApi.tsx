@@ -50,3 +50,38 @@ export const TRANSACTION_HISTORY = async (
     return null;
   }
 };
+
+export interface PortfolioHoldingsApiResponse {
+  limit: number;
+  page: number;
+  securities: Array<{
+    security_id: number;
+    security_name: string;
+    symbol: string;
+    ieo_price: number;
+  }>;
+  stats: {
+    totalValue: number;
+    activeInvestments: number;
+  };
+  total: number;
+}
+
+export const PORTFOLIO = async (
+  userId: number,
+  page: number = 1,
+  limit: number = 10,
+): Promise<PortfolioHoldingsApiResponse | null> => {
+  try {
+    const response = await new ApiClient("broker").get(
+      `/admin/portfolio/${userId}?page=${page}&limit=${limit}`,
+    );
+
+    const data = response?.data || response;
+    if (data) return data;
+    return null;
+  } catch (error) {
+    console.error("An error occurred fetching portfolio:", error);
+    return null;
+  }
+};
