@@ -121,7 +121,11 @@ function App() {
 
         {/* Primary Market */}
         <Route path="/markets/primary" element={<PrimaryMarketPage />} />
-        <Route path="/markets/primary/:symbol" element={<PrimaryMarketId />}/>
+        <Route path="/markets/primary/:symbol" element={<PrimaryMarketId />} />
+        <Route
+          path="/markets/primary/:symbol/investor/:id"
+          element={<InvestorId />}
+        />
 
         {/* Secondary Market */}
         <Route path="/markets/secondary" element={<SecondaryMarketPage />} />
@@ -129,11 +133,18 @@ function App() {
           path="/markets/secondary/:symbol"
           element={<SecondaryMarketId />}
         />
-        <Route path="/investors/:id" element={<InvestorId />} />
+        <Route
+          path="/markets/secondary/:symbol/investor/:id"
+          element={<InvestorId />}
+        />
 
         {/* Private Market */}
         <Route path="/markets/private" element={<PrivateMarketPage />} />
         <Route path="/markets/private/:symbol" element={<PrivateMarketId />} />
+        <Route
+          path="/markets/private/:symbol/investor/:id"
+          element={<InvestorId />}
+        />
 
         {/* Assets & Listings */}
         <Route path="/assets" element={<AssetRegistryPage />} />
