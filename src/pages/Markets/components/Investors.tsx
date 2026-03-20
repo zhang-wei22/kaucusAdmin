@@ -15,11 +15,14 @@ import { InvestorListResponse } from "@/features/investors/lib/investors.types";
 interface InvestorsComponentProps {
   investors: InvestorListResponse;
   symbol: string;
+  marketType?: "primary" | "secondary" | "private";
   onPageChange?: (page: number) => void;
 }
 
 export const InvestorsComponent: React.FC<InvestorsComponentProps> = ({
   investors,
+  symbol,
+  marketType = "primary",
   onPageChange,
 }) => {
   const navigate = useNavigate();
@@ -99,7 +102,7 @@ export const InvestorsComponent: React.FC<InvestorsComponentProps> = ({
                     className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors cursor-pointer"
                     onClick={() =>
                       navigate(
-                        `/investors/${investor.id}`,
+                        `/markets/${marketType}/${symbol}/investor/${investor.id}`,
                       )
                     }
                   >

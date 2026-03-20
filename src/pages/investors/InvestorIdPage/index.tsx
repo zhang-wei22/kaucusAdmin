@@ -32,12 +32,22 @@ import {
 import { DUMMY_INVESTOR } from "./data/investorData";
 
 export const InvestorIdPage: React.FC = () => {
-  const { id } = useParams<{ id: string }>();
+  const { id, symbol } = useParams<{ id: string; symbol?: string }>();
+  const pathname = window.location.pathname;
+  const marketType = pathname.includes("/primary/")
+    ? "primary"
+    : pathname.includes("/secondary/")
+      ? "secondary"
+      : pathname.includes("/private/")
+        ? "private"
+        : null;
   const investor = DUMMY_INVESTOR;
   const memberId = id ? parseInt(id, 10) : undefined;
 
   console.log("id from params: ", id);
   console.log("Member Id (parsed): ", memberId);
+  console.log("Market Type: ", marketType);
+  console.log("Symbol: ", symbol);
 
   return (
     <div className="min-h-screen bg-background">
@@ -50,6 +60,25 @@ export const InvestorIdPage: React.FC = () => {
               Dashboard
             </Link>
             <ChevronRight className="w-4 h-4" />
+            {marketType && symbol && (
+              <>
+                <Link
+                  to={`/markets/${marketType}`}
+                  className="hover:text-foreground transition-colors"
+                >
+                  {marketType.charAt(0).toUpperCase() + marketType.slice(1)}{" "}
+                  Market
+                </Link>
+                <ChevronRight className="w-4 h-4" />
+                <Link
+                  to={`/markets/${marketType}/${symbol}`}
+                  className="hover:text-foreground transition-colors"
+                >
+                  {symbol}
+                </Link>
+                <ChevronRight className="w-4 h-4" />
+              </>
+            )}
             <span className="text-foreground">Investor Details</span>
           </div>
 
@@ -99,7 +128,7 @@ export const InvestorIdPage: React.FC = () => {
         <InvestorProfileSection profile={investor.profile} />
 
         {/* Section 2: Contact & Communication */}
-        <ContactCommunicationSection memberId={memberId}/>
+        <ContactCommunicationSection memberId={memberId} />
 
         {/* Section 3: Account & Authentication */}
         <AccountAuthenticationSection account={investor.account} />
@@ -108,7 +137,7 @@ export const InvestorIdPage: React.FC = () => {
         <KycComplianceSection kyc={investor.kyc} memberId={memberId} />
 
         {/* Section 5: Investment Profile & Preferences */}
-        <InvestmentProfileSection memberId={memberId}/>
+        <InvestmentProfileSection memberId={memberId} />
 
         {/* Section 6: Portfolio & Holdings */}
         <PortfolioHoldingsSection userId={memberId} />
