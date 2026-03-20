@@ -117,7 +117,10 @@ export const InvestorIdPage: React.FC = () => {
         <TransactionHistorySection userId={memberId} />
 
         {/* Section 8: Financial Information */}
-        <FinancialInformationSection financial={investor.financial} />
+        <FinancialInformationSection
+          financial={investor.financial}
+          memberId={memberId}
+        />
 
         {/* Section 9: Wallet & Payment Methods */}
         <WalletPaymentSection walletPayment={investor.walletPayment} />
