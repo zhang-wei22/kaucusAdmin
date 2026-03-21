@@ -14,6 +14,7 @@ import { TrendingUp, DollarSign, BarChart3 } from "lucide-react";
 interface FinancialInformationSectionProps {
   financial: FinancialInfo;
   memberId?: number;
+  marketType?: string;
 }
 
 const formatCurrency = (value: number | null | undefined): string => {
@@ -32,8 +33,20 @@ const formatPercentage = (value: number | null | undefined): string => {
 
 export const FinancialInformationSection: React.FC<
   FinancialInformationSectionProps
-> = ({ financial, memberId }) => {
-  const { data, loading, error, sectionRef } = useFinancialInformation(memberId);
+> = ({ financial, memberId, marketType }) => {
+  const resolvedMarketType =
+    marketType ||
+    (typeof window !== "undefined"
+      ? window.location.pathname.includes("/primary/")
+        ? "primary"
+        : window.location.pathname.includes("/secondary/")
+        ? "secondary"
+        : window.location.pathname.includes("/private/")
+        ? "private"
+        : undefined
+      : undefined);
+
+  const { data, monthlyInvestmentTrend: apiMonthlyInvestmentTrend, loading, error, sectionRef } = useFinancialInformation(memberId, resolvedMarketType);
 
   const apiData = data;
 
@@ -194,30 +207,46 @@ export const FinancialInformationSection: React.FC<
             Monthly Investment Trend
           </h3>
           <div className="space-y-3">
-            {financial.monthlyInvestmentTrend.map((trend, idx) => {
-              const maxAmount = Math.max(
-                ...financial.monthlyInvestmentTrend.map((t) => t.amount),
-              );
+            {(() => {
+              const trendData =
+                apiMonthlyInvestmentTrend && apiMonthlyInvestmentTrend.length > 0
+                  ? apiMonthlyInvestmentTrend
+                  : financial.monthlyInvestmentTrend;
 
-              return (
+              if (!trendData || trendData.length === 0) {
+                return (
+                  <p className="text-sm text-muted-foreground">
+                    No monthly trend data available.
+                  </p>
+                );
+              }
+
+              const maxAmount = Math.max(...trendData.map((t) => t.amount), 0);
+
+              return trendData.map((trend, idx) => (
                 <div key={idx}>
                   <div className="flex justify-between items-center mb-1">
                     <span className="text-sm font-medium text-foreground">
                       {trend.month}
                     </span>
                     <span className="text-sm font-semibold text-foreground">
-                      ₦{(trend.amount / 1000000).toFixed(1)}M
+                      ₦{trend.amount.toLocaleString()}
                     </span>
                   </div>
                   <div className="w-full h-2 bg-muted rounded-full overflow-hidden">
                     <div
                       className="h-full bg-gradient-to-r from-emerald-400 to-emerald-600 rounded-full"
-                      style={{ width: `${(trend.amount / maxAmount) * 100}%` }}
+                      style={{
+                        width:
+                          maxAmount > 0
+                            ? `${(trend.amount / maxAmount) * 100}%`
+                            : "0%",
+                      }}
                     />
                   </div>
                 </div>
-              );
-            })}
+              ));
+            })()}
           </div>
         </div>
       </CardContent>

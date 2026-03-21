@@ -149,6 +149,7 @@ export const InvestorIdPage: React.FC = () => {
         <FinancialInformationSection
           financial={investor.financial}
           memberId={memberId}
+          marketType={marketType ?? undefined}
         />
 
         {/* Section 9: Wallet & Payment Methods */}

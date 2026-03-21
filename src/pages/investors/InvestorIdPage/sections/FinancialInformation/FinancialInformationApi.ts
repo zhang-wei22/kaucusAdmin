@@ -9,6 +9,12 @@ export interface FinancialSummaryApiResponse {
   user_id: number;
 }
 
+export interface IssuerMonthlyTrendApiResponse {
+  market: string;
+  monthly_trade_totals: Record<string, string>;
+  user_id: number;
+}
+
 export const getIssuerSummary = async (
   userId: number,
 ): Promise<FinancialSummaryApiResponse | null> => {
@@ -18,5 +24,22 @@ export const getIssuerSummary = async (
   if (response?.data) {
     return response.data as FinancialSummaryApiResponse;
   }
+  return null;
+};
+
+export const getIssuerSummaryMonthlyTrends = async (
+  userId: number,
+  market: string,
+): Promise<IssuerMonthlyTrendApiResponse | null> => {
+  const response = await new ApiClient("broker").get(
+    `/admin/portfolio/${userId}/issuer-summary-monthly-trends?market=${encodeURIComponent(
+      market,
+    )}`,
+  );
+
+  if (response?.data) {
+    return response.data as IssuerMonthlyTrendApiResponse;
+  }
+
   return null;
 };
