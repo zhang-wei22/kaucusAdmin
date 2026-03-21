@@ -102,7 +102,7 @@ const PrivateMarketId = () => {
           setSecurityDetail(detail);
         } else {
           console.error("Could not fetch security details");
-          return null
+          return null;
         }
 
         if (detail) {
@@ -110,10 +110,10 @@ const PrivateMarketId = () => {
             investors: [],
             limit: 20,
             page: investorsPage,
-            total: 0
-          })
+            total: 0,
+          });
           if (investorsData) {
-            setInvestors(investorsData)
+            setInvestors(investorsData);
           }
         }
       } catch (error) {
@@ -343,7 +343,8 @@ const PrivateMarketId = () => {
         {investors && (
           <InvestorsComponent
             investors={investors}
-            symbol={symbol}
+            symbol={symbol || ""}
+            marketType="private"
             onPageChange={(page) => setInvestorsPage(page)}
           />
         )}

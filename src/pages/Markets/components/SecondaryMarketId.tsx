@@ -120,10 +120,10 @@ const SecondaryMarketId = () => {
             );
             setOrderBook(book);
           }
-        } 
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        }
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
       } catch (error) {
-        return null
+        return null;
       } finally {
         // Load dummy recent activity data
         const activities = getDummyRecentActivity(symbol);
@@ -359,7 +359,8 @@ const SecondaryMarketId = () => {
         {investors && (
           <InvestorsComponent
             investors={investors}
-            symbol={symbol}
+            symbol={symbol || ""}
+            marketType="secondary"
             onPageChange={(page) => setInvestorsPage(page)}
           />
         )}
