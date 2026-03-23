@@ -131,7 +131,10 @@ export const InvestorIdPage: React.FC = () => {
         <ContactCommunicationSection memberId={memberId} />
 
         {/* Section 3: Account & Authentication */}
-        <AccountAuthenticationSection account={investor.account} />
+        <AccountAuthenticationSection
+          memberId={memberId}
+          account={investor.account}
+        />
 
         {/* Section 4: KYC & Compliance */}
         <KycComplianceSection kyc={investor.kyc} memberId={memberId} />
