@@ -257,7 +257,7 @@ export default function ParticipantsPage() {
                       <tr
                         key={participant.id}
                         onClick={() =>
-                          navigate(`/participants/${type}/${participant.id}`)
+                          navigate(`/participants/${type}/${participant.kyc.id}`)
                         }
                         className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors cursor-pointer"
                       >
