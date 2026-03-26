@@ -8,6 +8,9 @@ import { Building2, CheckCircle, AlertCircle, Clock } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useParams } from "react-router-dom";
+import { useEffect, useState } from "react";
+import ApiClient from "@/exchange/client";
 import type {
   DealerIdentification,
   CompanyInformation,
@@ -22,11 +25,53 @@ interface DealerInformationProps {
   financial: FinancialInformation;
 }
 
+interface KycData {
+  kyc_status: string;
+  completed_date: string;
+  compliance_officer: {
+    email: string;
+    id: string;
+    name: string | null;
+  };
+  documents: {
+    name: string;
+    verification_status: string;
+  }[];
+}
+
 export const DealerInformation: React.FC<DealerInformationProps> = ({
   company,
   kycCompliance,
   financial,
 }) => {
+  const { id } = useParams<{ id?: string }>();
+  const [kycData, setKycData] = useState<KycData | null>(null);
+  const [kycLoading, setKycLoading] = useState(true);
+  const [kycError, setKycError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const fetchKycData = async () => {
+      if (!id) return;
+      setKycLoading(true);
+      setKycError(null);
+      try {
+        const response = await new ApiClient("broker").get(
+          `/admin/company/dealers/${id}/info/kyc`
+        );
+        if (response?.data?.data) {
+          setKycData(response.data.data);
+        } else {
+          setKycError("KYC data not found");
+        }
+      } catch (error) {
+        console.error("Failed to load KYC data", error);
+        setKycError("Failed to load KYC data");
+      } finally {
+        setKycLoading(false);
+      }
+    };
+    fetchKycData();
+  }, [id]);
   const formatCurrency = (value: number): string => {
     return new Intl.NumberFormat("en-US", {
       style: "currency",
@@ -38,7 +83,7 @@ export const DealerInformation: React.FC<DealerInformationProps> = ({
 
   const getKycStatusIcon = (status: string) => {
     switch (status) {
-      case "complete":
+      case "approved":
         return <CheckCircle className="w-5 h-5 text-green-600" />;
       case "pending":
         return <Clock className="w-5 h-5 text-yellow-600" />;
@@ -49,6 +94,18 @@ export const DealerInformation: React.FC<DealerInformationProps> = ({
         return null;
     }
   };
+
+  const KycSkeleton = () => (
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      {Array.from({ length: 6 }).map((_, idx) => (
+        <div key={idx} className="space-y-2">
+          <div className="h-4 bg-gray-200 rounded animate-pulse"></div>
+          <div className="h-6 bg-gray-200 rounded animate-pulse"></div>
+          <div className="h-4 bg-gray-200 rounded animate-pulse w-3/4"></div>
+        </div>
+      ))}
+    </div>
+  );
 
   return (
     <Card>
@@ -68,173 +125,71 @@ export const DealerInformation: React.FC<DealerInformationProps> = ({
 
           {/* KYC & Compliance Tab */}
           <TabsContent value="kyc" className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {/* KYC Status */}
-              <div className="space-y-2">
-                <h4 className="font-semibold text-gray-700">KYC Status</h4>
-                <div className="flex items-center gap-2">
-                  {getKycStatusIcon(kycCompliance.kycStatus)}
-                  <span className="text-sm font-medium capitalize">
-                    {kycCompliance.kycStatus}
-                  </span>
-                </div>
-                {kycCompliance.kycCompletionDate && (
-                  <p className="text-xs text-gray-500">
-                    Completed:{" "}
-                    {new Date(
-                      kycCompliance.kycCompletionDate,
-                    ).toLocaleDateString()}
-                  </p>
-                )}
-                {kycCompliance.kycExpirationDate && (
-                  <p className="text-xs text-gray-500">
-                    Expires:{" "}
-                    {new Date(
-                      kycCompliance.kycExpirationDate,
-                    ).toLocaleDateString()}
-                  </p>
-                )}
-              </div>
-
-              {/* AML Status */}
-              <div className="space-y-2">
-                <h4 className="font-semibold text-gray-700">AML & Sanctions</h4>
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-gray-600">AML Status:</span>
-                    <StatusBadge
-                      variant={
-                        kycCompliance.amlStatus === "cleared"
-                          ? "success"
-                          : "warning"
-                      }
-                    >
-                      {kycCompliance.amlStatus.toUpperCase()}
-                    </StatusBadge>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-gray-600">Risk Level:</span>
-                    <StatusBadge
-                      variant={
-                        kycCompliance.amlRiskLevel === "low"
-                          ? "success"
-                          : "warning"
-                      }
-                    >
-                      {kycCompliance.amlRiskLevel.toUpperCase()}
-                    </StatusBadge>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-gray-600">
-                      Sanctions Check:
+            {kycLoading ? (
+              <KycSkeleton />
+            ) : kycError ? (
+              <div className="text-center text-red-600">{kycError}</div>
+            ) : kycData ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {/* KYC Status */}
+                <div className="space-y-2">
+                  <h4 className="font-semibold text-gray-700">KYC Status</h4>
+                  <div className="flex items-center gap-2">
+                    {getKycStatusIcon(kycData.kyc_status)}
+                    <span className="text-sm font-medium capitalize">
+                      {kycData.kyc_status}
                     </span>
-                    <StatusBadge
-                      variant={
-                        kycCompliance.sanctionsCheckStatus === "passed"
-                          ? "success"
-                          : "destructive"
-                      }
-                    >
-                      {kycCompliance.sanctionsCheckStatus.toUpperCase()}
-                    </StatusBadge>
                   </div>
+                  {kycData.completed_date && (
+                    <p className="text-xs text-gray-500">
+                      Completed:{" "}
+                      {new Date(kycData.completed_date).toLocaleDateString()}
+                    </p>
+                  )}
                 </div>
-              </div>
 
-              {/* Compliance Officer */}
-              <div className="space-y-2">
-                <h4 className="font-semibold text-gray-700">
-                  Compliance Officer
-                </h4>
-                <p className="text-sm font-medium">
-                  {kycCompliance.complianceOfficer}
-                </p>
-                {kycCompliance.complianceOfficerEmail && (
+                {/* Compliance Officer */}
+                <div className="space-y-2">
+                  <h4 className="font-semibold text-gray-700">
+                    Compliance Officer
+                  </h4>
+                  <p className="text-sm font-medium">
+                    {kycData.compliance_officer.name || "N/A"}
+                  </p>
                   <a
-                    href={`mailto:${kycCompliance.complianceOfficerEmail}`}
+                    href={`mailto:${kycData.compliance_officer.email}`}
                     className="text-sm text-blue-600 hover:underline"
                   >
-                    {kycCompliance.complianceOfficerEmail}
+                    {kycData.compliance_officer.email}
                   </a>
-                )}
-              </div>
+                </div>
 
-              {/* Last Audit */}
-              <div className="space-y-2">
-                <h4 className="font-semibold text-gray-700">
-                  Compliance Audit
-                </h4>
-                {kycCompliance.lastAuditDate && (
-                  <p className="text-sm text-gray-600">
-                    Date:{" "}
-                    {new Date(kycCompliance.lastAuditDate).toLocaleDateString()}
-                  </p>
-                )}
-                {kycCompliance.auditResult && (
-                  <StatusBadge
-                    variant={
-                      kycCompliance.auditResult === "pass"
-                        ? "success"
-                        : "destructive"
-                    }
-                  >
-                    {kycCompliance.auditResult.toUpperCase()}
-                  </StatusBadge>
-                )}
+                {/* Documents */}
+                <div className="space-y-2 md:col-span-2">
+                  <h4 className="font-semibold text-gray-700">Documents</h4>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {kycData.documents.map((doc, idx) => (
+                      <div key={idx} className="bg-gray-50 p-3 rounded">
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm font-medium">{doc.name}</span>
+                          <StatusBadge
+                            variant={
+                              doc.verification_status === "verified"
+                                ? "success"
+                                : doc.verification_status === "pending"
+                                ? "warning"
+                                : "destructive"
+                            }
+                          >
+                            {doc.verification_status.toUpperCase()}
+                          </StatusBadge>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
               </div>
-
-              {/* Document Verification */}
-              <div className="space-y-2">
-                <h4 className="font-semibold text-gray-700">
-                  Document Verification
-                </h4>
-                <StatusBadge
-                  variant={
-                    kycCompliance.documentVerificationStatus === "verified"
-                      ? "success"
-                      : "warning"
-                  }
-                >
-                  {kycCompliance.documentVerificationStatus.toUpperCase()}
-                </StatusBadge>
-              </div>
-
-              {/* Beneficial Ownership */}
-              <div className="space-y-2">
-                <h4 className="font-semibold text-gray-700">
-                  Beneficial Ownership
-                </h4>
-                <StatusBadge
-                  variant={
-                    kycCompliance.beneficialOwnershipDisclosed
-                      ? "success"
-                      : "warning"
-                  }
-                >
-                  {kycCompliance.beneficialOwnershipDisclosed
-                    ? "DISCLOSED"
-                    : "NOT DISCLOSED"}
-                </StatusBadge>
-              </div>
-
-              {/* Regulatory Approvals */}
-              <div className="space-y-2">
-                <h4 className="font-semibold text-gray-700">
-                  Regulatory Approvals
-                </h4>
-                <ul className="space-y-1">
-                  {kycCompliance.regulatoryApprovals.map((approval, idx) => (
-                    <li
-                      key={idx}
-                      className="text-sm text-gray-600 flex items-center gap-2"
-                    >
-                      <CheckCircle className="w-4 h-4 text-green-600" />
-                      {approval}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
+            ) : null}
           </TabsContent>
 
           {/* Company Details Tab */}
