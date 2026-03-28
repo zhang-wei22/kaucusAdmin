@@ -249,8 +249,8 @@ export const DealerInformation: React.FC<DealerInformationProps> = ({
                               doc.verification_status === "verified"
                                 ? "success"
                                 : doc.verification_status === "pending"
-                                ? "warning"
-                                : "destructive"
+                                  ? "warning"
+                                  : "destructive"
                             }
                           >
                             {doc.verification_status.toUpperCase()}
@@ -324,7 +324,10 @@ export const DealerInformation: React.FC<DealerInformationProps> = ({
                   <h4 className="font-semibold text-gray-700">Structure</h4>
                   <div className="space-y-1 text-sm">
                     {companyData.parent_company && (
-                      <p>
+                      <p>node config/db.js
+[dotenv@17.3.1] injecting env (6) from .env -- tip: 🔐 prevent committing .env to code: https://dotenvx.com/precommit
+[]
+
                         <span className="text-gray-600">Parent Company:</span>{" "}
                         {companyData.parent_company}
                       </p>
@@ -433,7 +436,7 @@ export const DealerInformation: React.FC<DealerInformationProps> = ({
                     Utilized: {formatCurrency(financial.creditUtilization)} (
                     {Math.round(
                       (financial.creditUtilization / financial.creditLimit) *
-                        100,
+                      100,
                     )}
                     %)
                   </p>
