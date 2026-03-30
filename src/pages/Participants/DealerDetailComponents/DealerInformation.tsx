@@ -11,6 +11,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useParams } from "react-router-dom";
 import { useEffect, useState, useCallback } from "react";
 import ApiClient from "@/exchange/client";
+import {
+  useDealerFinancialStore,
+  type DealerFinancialApiResponse,
+} from "@/features/dealers/stores/dealerFinancialStore";
 import type {
   DealerIdentification,
   CompanyInformation,
@@ -22,7 +26,30 @@ interface DealerInformationProps {
   identification: DealerIdentification;
   company: CompanyInformation;
   kycCompliance: KycCompliance;
-  financial: FinancialInformation;
+  financial?: FinancialInformation;
+}
+
+interface DealerFinancialDisplayData {
+  creditRating?: string;
+  creditLimit?: number;
+  creditUtilization?: number;
+  netWorth?: number;
+  annualRevenue?: number;
+  profitability?: string;
+  defaultHistory?: number;
+  accountBalance: Array<{
+    currency: string;
+    total?: number;
+    available?: number;
+    locked?: number;
+    interestEarned?: number;
+  }>;
+  settlementStatus: Array<{
+    date?: string;
+    amount?: number;
+    currency?: string;
+    status?: string;
+  }>;
 }
 
 interface KycData {
@@ -132,7 +159,98 @@ export const DealerInformation: React.FC<DealerInformationProps> = ({
       fetchCompanyData();
     }
   }, [activeTab, companyData, companyLoading, fetchCompanyData]);
-  const formatCurrency = (value: number): string => {
+
+  const dealerFinancialPayload = useDealerFinancialStore((state) =>
+    id ? state.financialByDealerId[id] ?? null : null,
+  );
+  const dealerFinancialLoading = useDealerFinancialStore((state) =>
+    id ? state.loadingByDealerId[id] ?? false : false,
+  );
+  const dealerFinancialError = useDealerFinancialStore((state) =>
+    id ? state.errorByDealerId[id] ?? null : null,
+  );
+  const setDealerFinancialData = useDealerFinancialStore(
+    (state) => state.setFinancialData,
+  );
+  const setDealerFinancialLoading = useDealerFinancialStore(
+    (state) => state.setFinancialLoading,
+  );
+  const setDealerFinancialError = useDealerFinancialStore(
+    (state) => state.setFinancialError,
+  );
+
+  const mapFinancialApiResponse = (
+    payload: DealerFinancialApiResponse,
+  ): DealerFinancialDisplayData => ({
+    creditRating: payload.credit_rating || undefined,
+    creditLimit: payload.credit_limit ? Number(payload.credit_limit) : undefined,
+    creditUtilization: payload.credit_utilized
+      ? Number(payload.credit_utilized)
+      : undefined,
+    netWorth: payload.net_worth ? Number(payload.net_worth) : undefined,
+    annualRevenue: payload.annual_revenue
+      ? Number(payload.annual_revenue)
+      : undefined,
+    profitability: payload.profitability || undefined,
+    defaultHistory: payload.default_history
+      ? Number(payload.default_history)
+      : undefined,
+    accountBalance: payload.account_balances.map((balance) => ({
+      currency:
+        balance.currency_name || balance.currency_type || "-",
+      total: balance.total_balance ? Number(balance.total_balance) : undefined,
+      available: balance.available_balance
+        ? Number(balance.available_balance)
+        : undefined,
+      locked: balance.locked_balance ? Number(balance.locked_balance) : undefined,
+      interestEarned: balance.interest ? Number(balance.interest) : undefined,
+    })),
+    settlementStatus: payload.recent_settlements.map((settlement) => ({
+      date: settlement.date || undefined,
+      amount: settlement.amount ? Number(settlement.amount) : undefined,
+      currency: settlement.currency || undefined,
+      status:
+        settlement.status === "settled" ||
+        settlement.status === "pending" ||
+        settlement.status === "failed"
+          ? settlement.status
+          : undefined,
+    })),
+  });
+
+  const fetchFinancialData = useCallback(async () => {
+    if (!id) return;
+    setDealerFinancialLoading(id, true);
+    setDealerFinancialError(id, null);
+
+    try {
+      const response = await new ApiClient("broker").get(
+        `/admin/company/dealers/${id}/info/financial`,
+      );
+      if (response?.data?.data) {
+        setDealerFinancialData(id, response.data.data);
+      } else {
+        setDealerFinancialError(id, "Financial data not found");
+      }
+    } catch (error) {
+      console.error("Failed to load financial data", error);
+      setDealerFinancialError(id, "Failed to load financial data");
+    } finally {
+      setDealerFinancialLoading(id, false);
+    }
+  }, [id, setDealerFinancialData, setDealerFinancialError, setDealerFinancialLoading]);
+
+  useEffect(() => {
+    if (activeTab === "financial" && !dealerFinancialPayload && !dealerFinancialLoading) {
+      fetchFinancialData();
+    }
+  }, [activeTab, dealerFinancialPayload, dealerFinancialLoading, fetchFinancialData]);
+
+  const formatCurrency = (value?: number | null): string => {
+    if (value === undefined || value === null || Number.isNaN(value)) {
+      return "-";
+    }
+
     return new Intl.NumberFormat("en-US", {
       style: "currency",
       currency: "USD",
@@ -140,6 +258,29 @@ export const DealerInformation: React.FC<DealerInformationProps> = ({
       maximumFractionDigits: 1,
     }).format(value);
   };
+
+  const displayField = (value: unknown) =>
+    value === undefined || value === null || value === "" ? "-" : value;
+
+  const formatNumber = (value?: number | null) =>
+    value === undefined || value === null || Number.isNaN(value)
+      ? "-"
+      : value.toLocaleString();
+
+  const financialData = dealerFinancialPayload
+    ? mapFinancialApiResponse(dealerFinancialPayload)
+    : financial;
+
+  const utilizationPercent =
+    financialData &&
+    financialData.creditLimit !== undefined &&
+    financialData.creditLimit > 0 &&
+    financialData.creditUtilization !== undefined &&
+    Number.isFinite(financialData.creditUtilization)
+      ? Math.round(
+          (financialData.creditUtilization / financialData.creditLimit) * 100,
+        )
+      : null;
 
   const getKycStatusIcon = (status: string) => {
     switch (status) {
@@ -408,136 +549,158 @@ export const DealerInformation: React.FC<DealerInformationProps> = ({
 
           {/* Financial Tab */}
           <TabsContent value="financial" className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-2">
-                <h4 className="font-semibold text-gray-700">
-                  Credit Information
-                </h4>
-                <div className="space-y-2 text-sm">
-                  {financial.creditRating && (
-                    <p>
-                      <span className="text-gray-600">Credit Rating:</span>{" "}
-                      {financial.creditRating}
-                    </p>
-                  )}
-                  <p>
-                    <span className="text-gray-600">Credit Limit:</span>{" "}
-                    {formatCurrency(financial.creditLimit)}
-                  </p>
-                  <div className="w-full bg-gray-200 rounded h-2">
-                    <div
-                      className="bg-blue-600 h-2 rounded"
-                      style={{
-                        width: `${(financial.creditUtilization / financial.creditLimit) * 100}%`,
-                      }}
-                    />
-                  </div>
-                  <p className="text-sm text-gray-500">
-                    Utilized: {formatCurrency(financial.creditUtilization)} (
-                    {Math.round(
-                      (financial.creditUtilization / financial.creditLimit) *
-                      100,
-                    )}
-                    %)
-                  </p>
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <h4 className="font-semibold text-gray-700">
-                  Financial Position
-                </h4>
-                <div className="space-y-1 text-sm">
-                  <p>
-                    <span className="text-gray-600">Net Worth:</span>{" "}
-                    {formatCurrency(financial.netWorth)}
-                  </p>
-                  <p>
-                    <span className="text-gray-600">Annual Revenue:</span>{" "}
-                    {formatCurrency(financial.annualRevenue)}
-                  </p>
-                  <p className="flex items-center gap-2">
-                    <span className="text-gray-600">Profitability:</span>
-                    <StatusBadge
-                      variant={
-                        financial.profitability === "profitable"
-                          ? "success"
-                          : "warning"
-                      }
-                    >
-                      {financial.profitability.toUpperCase()}
-                    </StatusBadge>
-                  </p>
-                  <p>
-                    <span className="text-gray-600">Default History:</span>{" "}
-                    {financial.defaultHistory} incidents
-                  </p>
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <h4 className="font-semibold text-gray-700">
-                  Account Balances
-                </h4>
+            {dealerFinancialLoading ? (
+              <CompanySkeleton />
+            ) : dealerFinancialError ? (
+              <div className="text-center text-red-600">{dealerFinancialError}</div>
+            ) : financialData ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
-                  {financial.accountBalance.map((balance, idx) => (
-                    <div key={idx} className="text-sm bg-gray-50 p-2 rounded">
-                      <p className="font-medium">{balance.currency}</p>
-                      <div className="grid grid-cols-2 gap-2 mt-1 text-sm text-gray-600">
-                        <p>Total: {formatCurrency(balance.total)}</p>
-                        <p>Available: {formatCurrency(balance.available)}</p>
-                        <p>Locked: {formatCurrency(balance.locked)}</p>
-                        {balance.interestEarned && (
-                          <p>
-                            Interest: {formatCurrency(balance.interestEarned)}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <h4 className="font-semibold text-gray-700">
-                  Recent Settlements
-                </h4>
-                <div className="space-y-1">
-                  {financial.settlementStatus
-                    .slice(0, 3)
-                    .map((settlement, idx) => (
+                  <h4 className="font-semibold text-gray-700">
+                    Credit Information
+                  </h4>
+                  <div className="space-y-2 text-sm">
+                    {financialData.creditRating ? (
+                      <p>
+                        <span className="text-gray-600">Credit Rating:</span>{" "}
+                        {displayField(financialData.creditRating)}
+                      </p>
+                    ) : null}
+                    <p>
+                      <span className="text-gray-600">Credit Limit:</span>{" "}
+                      {formatCurrency(financialData.creditLimit)}
+                    </p>
+                    <div className="w-full bg-gray-200 rounded h-2">
                       <div
-                        key={idx}
-                        className="flex items-center justify-between text-sm bg-gray-50 p-2 rounded"
+                        className="bg-blue-600 h-2 rounded"
+                        style={{
+                          width: `${Math.min(
+                            Math.max(utilizationPercent ?? 0, 0),
+                            100,
+                          )}%`,
+                        }}
+                      />
+                    </div>
+                    <p className="text-sm text-gray-500">
+                      Utilized: {formatCurrency(financialData.creditUtilization)} ({
+                      utilizationPercent !== null ? `${utilizationPercent}%` : "-"
+                      })
+                    </p>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <h4 className="font-semibold text-gray-700">
+                    Financial Position
+                  </h4>
+                  <div className="space-y-1 text-sm">
+                    <p>
+                      <span className="text-gray-600">Net Worth:</span>{" "}
+                      {formatCurrency(financialData.netWorth)}
+                    </p>
+                    <p>
+                      <span className="text-gray-600">Annual Revenue:</span>{" "}
+                      {formatCurrency(financialData.annualRevenue)}
+                    </p>
+                    <p className="flex items-center gap-2">
+                      <span className="text-gray-600">Profitability:</span>
+                      <StatusBadge
+                        variant={
+                          financialData.profitability === "profitable"
+                            ? "success"
+                            : financialData.profitability === "loss_making"
+                              ? "destructive"
+                              : "warning"
+                        }
                       >
-                        <div>
-                          <p className="font-medium">
-                            {new Date(settlement.date).toLocaleDateString()}
-                          </p>
-                          <p className="text-sm text-gray-600">
-                            {settlement.currency}
-                          </p>
+                        {displayField(
+                          financialData.profitability
+                            ? financialData.profitability.replace(/_/g, " ").toUpperCase()
+                            : "-",
+                        )}
+                      </StatusBadge>
+                    </p>
+                    <p>
+                      <span className="text-gray-600">Default History:</span>{" "}
+                      {formatNumber(financialData.defaultHistory)} incidents
+                    </p>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <h4 className="font-semibold text-gray-700">
+                    Account Balances
+                  </h4>
+                  <div className="space-y-2">
+                    {financialData.accountBalance && financialData.accountBalance.length > 0 ? (
+                      financialData.accountBalance.map((balance, idx) => (
+                        <div key={idx} className="text-sm bg-gray-50 p-2 rounded">
+                          <p className="font-medium">{displayField(balance.currency)}</p>
+                          <div className="grid grid-cols-2 gap-2 mt-1 text-sm text-gray-600">
+                            <p>Total: {formatCurrency(balance.total)}</p>
+                            <p>Available: {formatCurrency(balance.available)}</p>
+                            <p>Locked: {formatCurrency(balance.locked)}</p>
+                            <p>
+                              Interest: {formatCurrency(balance.interestEarned ?? null)}
+                            </p>
+                          </div>
                         </div>
-                        <div className="text-right">
-                          <p className="font-medium">
-                            {formatCurrency(settlement.amount)}
-                          </p>
-                          <StatusBadge
-                            variant={
-                              settlement.status === "settled"
-                                ? "success"
-                                : "warning"
-                            }
-                            className="text-sm"
-                          >
-                            {settlement.status.toUpperCase()}
-                          </StatusBadge>
+                      ))
+                    ) : (
+                      <p className="text-sm text-gray-600">-</p>
+                    )}
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <h4 className="font-semibold text-gray-700">
+                    Recent Settlements
+                  </h4>
+                  <div className="space-y-1">
+                    {financialData.settlementStatus && financialData.settlementStatus.length > 0 ? (
+                      financialData.settlementStatus.slice(0, 3).map((settlement, idx) => (
+                        <div
+                          key={idx}
+                          className="flex items-center justify-between text-sm bg-gray-50 p-2 rounded"
+                        >
+                          <div>
+                            <p className="font-medium">
+                              {settlement.date
+                                ? new Date(settlement.date).toLocaleDateString()
+                                : "-"}
+                            </p>
+                            <p className="text-sm text-gray-600">
+                              {displayField(settlement.currency)}
+                            </p>
+                          </div>
+                          <div className="text-right">
+                            <p className="font-medium">
+                              {formatCurrency(settlement.amount)}
+                            </p>
+                            <StatusBadge
+                              variant={
+                                settlement.status === "settled"
+                                  ? "success"
+                                  : settlement.status === "failed"
+                                    ? "destructive"
+                                    : "warning"
+                              }
+                              className="text-sm"
+                            >
+                              {displayField(settlement.status)?.toString().toUpperCase()}
+                            </StatusBadge>
+                          </div>
                         </div>
-                      </div>
-                    ))}
+                      ))
+                    ) : (
+                      <p className="text-sm text-gray-600">-</p>
+                    )}
+                  </div>
                 </div>
               </div>
-            </div>
+            ) : (
+              <div className="text-center text-gray-600">No financial information available.</div>
+            )}
           </TabsContent>
         </Tabs>
       </CardContent>
