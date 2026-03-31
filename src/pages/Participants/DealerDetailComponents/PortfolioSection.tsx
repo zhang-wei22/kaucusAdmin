@@ -76,10 +76,22 @@ export const PortfolioSection: React.FC<PortfolioSectionProps> = ({
       return portfolio;
     }
 
+    const parsedAssetValue = Number(overviewData.overview.asset_value);
+    const assetValue = Number.isFinite(parsedAssetValue)
+      ? parsedAssetValue
+      : portfolio.assets.reduce((sum, asset) => sum + asset.currentValue, 0);
+
+    const parsedFiatBalance = Number(overviewData.overview.fiat_balance);
+    const fiatBalance = Number.isFinite(parsedFiatBalance)
+      ? parsedFiatBalance
+      : portfolio.fiatBalances.reduce((sum, balance) => sum + balance.balance, 0);
+
     return {
       ...portfolio,
       totalValue: Number(overviewData.overview.total_portfolio_value) || portfolio.totalValue,
       fiatBalances: overviewData.fiat_balances_by_currency.map(createBalanceFromApi),
+      assetValue,
+      fiatBalance,
     };
   }, [overviewData, portfolio]);
 
@@ -166,6 +178,10 @@ export const PortfolioSection: React.FC<PortfolioSectionProps> = ({
   };
 
   const getTotalFiatBalance = (): number => {
+    if (typeof displayPortfolio.fiatBalance === "number") {
+      return displayPortfolio.fiatBalance;
+    }
+
     return displayPortfolio.fiatBalances.reduce(
       (sum, balance) => sum + balance.balance,
       0,
@@ -232,35 +248,16 @@ export const PortfolioSection: React.FC<PortfolioSectionProps> = ({
                 <p className="text-2xl font-bold text-green-900">
                   {formatCurrency(getTotalFiatBalance())}
                 </p>
-                <p className="text-xs text-green-700 mt-2">
-                    {displayPortfolio.totalValue > 0
-                      ? formatPercentage(
-                          (getTotalFiatBalance() / displayPortfolio.totalValue) * 100,
-                        )
-                      : "0.00%"}{" "}
-                    of total
-                </p>
+
               </div>
 
               {/* Asset Value */}
               <div className="bg-gradient-to-br from-purple-50 to-purple-100 p-4 rounded-lg border border-purple-200">
                 <p className="text-sm text-gray-600 mb-1">Asset Value</p>
                 <p className="text-2xl font-bold text-purple-900">
-                  {formatCurrency(getTotalAssetValue())}
+                  {formatCurrency(displayPortfolio.assetValue ?? getTotalAssetValue())}
                 </p>
-                <p className="text-xs text-purple-700 mt-2">
-                  Unrealized P&L:{" "}
-                  <span
-                    className={
-                      getTotalUnrealizedPnl() >= 0
-                        ? "text-green-600"
-                        : "text-red-600"
-                    }
-                  >
-                    {getTotalUnrealizedPnl() >= 0 ? "+" : ""}
-                    {formatCurrency(getTotalUnrealizedPnl())}
-                  </span>
-                </p>
+             
               </div>
             </div>
 

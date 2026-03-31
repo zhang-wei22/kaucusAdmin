@@ -134,6 +134,8 @@ export interface Portfolio {
   fiatBalances: FiatBalance[];
   assets: PortfolioAsset[];
   collateral: CollateralInfo[];
+  assetValue?: number;
+  fiatBalance?: number;
 }
 
 export interface FiatBalance {
