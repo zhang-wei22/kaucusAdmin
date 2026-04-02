@@ -8,17 +8,99 @@ import { ShoppingCart } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useState } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
+import { useParams } from "react-router-dom";
+import ApiClient from "@/exchange/client";
 import type { OffersSection as OffersSectionType } from "@/features/dealers/types/dealer-detail.types";
 
 interface OffersSectionComponentProps {
   offers: OffersSectionType;
 }
 
+interface OffersOverviewApiResponse {
+  data: {
+    active_offers: number;
+    average_value: string;
+    cancelled_offers: number;
+    completed_trades: number;
+    disputed_offers: number;
+    inactive_offers: number;
+    success_rate: string;
+    total_offers: number;
+    total_value: string;
+  };
+}
+
 export const OffersSection: React.FC<OffersSectionComponentProps> = ({
   offers,
 }) => {
+  const { id } = useParams<{ id?: string }>();
   const [selectedStatus] = useState<string>("all");
+  const [activeTab, setActiveTab] = useState("overview");
+  const [overviewData, setOverviewData] = useState<OffersOverviewApiResponse | null>(null);
+  const [overviewLoading, setOverviewLoading] = useState(false);
+  const [overviewError, setOverviewError] = useState<string | null>(null);
+  const [isVisible, setIsVisible] = useState(false);
+  const observerRef = useRef<HTMLDivElement | null>(null);
+
+  const fetchOverviewData = useCallback(async () => {
+    if (!id || overviewLoading || overviewData) return;
+
+    setOverviewLoading(true);
+    setOverviewError(null);
+
+    try {
+      const response = await new ApiClient("broker").get(
+        `/admin/company/dealers/${id}/offers/overview`
+      );
+      setOverviewData(response.data);
+    } catch (error) {
+      console.error("Failed to fetch offers overview:", error);
+      setOverviewError("Failed to load overview data");
+    } finally {
+      setOverviewLoading(false);
+    }
+  }, [id, overviewLoading, overviewData]);
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setIsVisible(entry.isIntersecting);
+      },
+      { threshold: 0.1 }
+    );
+
+    if (observerRef.current) {
+      observer.observe(observerRef.current);
+    }
+
+    return () => {
+      if (observerRef.current) {
+        observer.unobserve(observerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (isVisible && activeTab === "overview") {
+      fetchOverviewData();
+    }
+  }, [isVisible, activeTab, fetchOverviewData]);
+
+  const displayOffers = {
+    ...offers,
+    ...(overviewData && {
+      total: overviewData.data.total_offers,
+      active: overviewData.data.active_offers,
+      pending: overviewData.data.inactive_offers,
+      completed: overviewData.data.completed_trades,
+      disputed: overviewData.data.disputed_offers,
+      cancelled: overviewData.data.cancelled_offers,
+      successRate: parseFloat(overviewData.data.success_rate),
+      averageValue: parseFloat(overviewData.data.average_value),
+      totalValue: parseFloat(overviewData.data.total_value),
+    }),
+  };
 
   const formatCurrency = (value: number): string => {
     return new Intl.NumberFormat("en-US", {
@@ -56,7 +138,7 @@ export const OffersSection: React.FC<OffersSectionComponentProps> = ({
       : offers.offers.filter((o) => o.status === selectedStatus);
 
   return (
-    <Card>
+    <Card ref={observerRef}>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <ShoppingCart className="w-5 h-5" />
@@ -64,7 +146,7 @@ export const OffersSection: React.FC<OffersSectionComponentProps> = ({
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <Tabs defaultValue="overview" className="w-full">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <TabsList className="grid w-full grid-cols-5 mb-4">
             <TabsTrigger value="overview">Overview</TabsTrigger>
             <TabsTrigger value="statistics">Statistics</TabsTrigger>
@@ -77,78 +159,105 @@ export const OffersSection: React.FC<OffersSectionComponentProps> = ({
 
           {/* Overview Tab */}
           <TabsContent value="overview" className="space-y-4">
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-6">
-              <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
-                <p className="text-xs text-gray-600 mb-1">Total Offers</p>
-                <p className="text-2xl font-bold text-blue-900">
-                  {offers.total}
-                </p>
-              </div>
-
-              <div className="bg-green-50 p-4 rounded-lg border border-green-200">
-                <p className="text-xs text-gray-600 mb-1">Active</p>
-                <p className="text-2xl font-bold text-green-900">
-                  {offers.active}
-                </p>
-              </div>
-
-              <div className="bg-yellow-50 p-4 rounded-lg border border-yellow-200">
-                <p className="text-xs text-gray-600 mb-1">Pending</p>
-                <p className="text-2xl font-bold text-yellow-900">
-                  {offers.pending}
-                </p>
-              </div>
-
-              <div className="bg-purple-50 p-4 rounded-lg border border-purple-200">
-                <p className="text-xs text-gray-600 mb-1">Completed</p>
-                <p className="text-2xl font-bold text-purple-900">
-                  {offers.completed}
-                </p>
-              </div>
-
-              <div className="bg-red-50 p-4 rounded-lg border border-red-200">
-                <p className="text-xs text-gray-600 mb-1">Disputed</p>
-                <p className="text-2xl font-bold text-red-900">
-                  {offers.disputed}
-                </p>
-              </div>
-
-              <div className="bg-orange-50 p-4 rounded-lg border border-orange-200">
-                <p className="text-xs text-gray-600 mb-1">Cancelled</p>
-                <p className="text-2xl font-bold text-orange-900">
-                  {offers.cancelled}
-                </p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="bg-gradient-to-br from-indigo-50 to-indigo-100 p-4 rounded-lg border border-indigo-200">
-                <p className="text-sm text-gray-600 mb-2">Success Rate</p>
-                <p className="text-3xl font-bold text-indigo-900">
-                  {offers.successRate.toFixed(1)}%
-                </p>
-                <div className="w-full bg-indigo-200 rounded h-2 mt-2">
-                  <div
-                    className="bg-indigo-600 h-2 rounded"
-                    style={{ width: `${offers.successRate}%` }}
-                  />
+            {overviewLoading ? (
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-6">
+                  {Array.from({ length: 6 }).map((_, idx) => (
+                    <div
+                      key={idx}
+                      className="h-20 bg-gray-100 animate-pulse rounded-lg"
+                    />
+                  ))}
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  {Array.from({ length: 3 }).map((_, idx) => (
+                    <div
+                      key={idx}
+                      className="h-24 bg-gray-100 animate-pulse rounded-lg"
+                    />
+                  ))}
                 </div>
               </div>
-
-              <div className="bg-gradient-to-br from-emerald-50 to-emerald-100 p-4 rounded-lg border border-emerald-200">
-                <p className="text-sm text-gray-600 mb-2">Average Value</p>
-                <p className="text-2xl font-bold text-emerald-900">
-                  {formatCurrency(offers.averageValue)}
-                </p>
+            ) : overviewError ? (
+              <div className="text-center py-8 text-red-600">
+                {overviewError}
               </div>
+            ) : (
+              <>
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-6">
+                  <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
+                    <p className="text-xs text-gray-600 mb-1">Total Offers</p>
+                    <p className="text-2xl font-bold text-blue-900">
+                      {displayOffers.total}
+                    </p>
+                  </div>
 
-              <div className="bg-gradient-to-br from-sky-50 to-sky-100 p-4 rounded-lg border border-sky-200">
-                <p className="text-sm text-gray-600 mb-2">Total Value</p>
-                <p className="text-2xl font-bold text-sky-900">
-                  {formatCurrency(offers.totalValue)}
-                </p>
-              </div>
-            </div>
+                  <div className="bg-green-50 p-4 rounded-lg border border-green-200">
+                    <p className="text-xs text-gray-600 mb-1">Active</p>
+                    <p className="text-2xl font-bold text-green-900">
+                      {displayOffers.active}
+                    </p>
+                  </div>
+
+                  <div className="bg-yellow-50 p-4 rounded-lg border border-yellow-200">
+                    <p className="text-xs text-gray-600 mb-1">Inactive</p>
+                    <p className="text-2xl font-bold text-yellow-900">
+                      {displayOffers.pending}
+                    </p>
+                  </div>
+
+                  <div className="bg-purple-50 p-4 rounded-lg border border-purple-200">
+                    <p className="text-xs text-gray-600 mb-1">Completed</p>
+                    <p className="text-2xl font-bold text-purple-900">
+                      {displayOffers.completed}
+                    </p>
+                  </div>
+
+                  <div className="bg-red-50 p-4 rounded-lg border border-red-200">
+                    <p className="text-xs text-gray-600 mb-1">Disputed</p>
+                    <p className="text-2xl font-bold text-red-900">
+                      {displayOffers.disputed}
+                    </p>
+                  </div>
+
+                  <div className="bg-orange-50 p-4 rounded-lg border border-orange-200">
+                    <p className="text-xs text-gray-600 mb-1">Cancelled</p>
+                    <p className="text-2xl font-bold text-orange-900">
+                      {displayOffers.cancelled}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="bg-gradient-to-br from-indigo-50 to-indigo-100 p-4 rounded-lg border border-indigo-200">
+                    <p className="text-sm text-gray-600 mb-2">Success Rate</p>
+                    <p className="text-3xl font-bold text-indigo-900">
+                      {displayOffers.successRate.toFixed(1)}%
+                    </p>
+                    <div className="w-full bg-indigo-200 rounded h-2 mt-2">
+                      <div
+                        className="bg-indigo-600 h-2 rounded"
+                        style={{ width: `${displayOffers.successRate}%` }}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="bg-gradient-to-br from-emerald-50 to-emerald-100 p-4 rounded-lg border border-emerald-200">
+                    <p className="text-sm text-gray-600 mb-2">Average Value</p>
+                    <p className="text-2xl font-bold text-emerald-900">
+                      ₦{displayOffers.averageValue.toLocaleString()}
+                    </p>
+                  </div>
+
+                  <div className="bg-gradient-to-br from-sky-50 to-sky-100 p-4 rounded-lg border border-sky-200">
+                    <p className="text-sm text-gray-600 mb-2">Total Value</p>
+                    <p className="text-2xl font-bold text-sky-900">
+                      ₦{displayOffers.totalValue.toLocaleString()}
+                    </p>
+                  </div>
+                </div>
+              </>
+            )}
           </TabsContent>
 
           {/* Statistics Tab */}
