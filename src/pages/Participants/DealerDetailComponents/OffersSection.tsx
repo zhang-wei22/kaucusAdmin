@@ -266,13 +266,13 @@ export const OffersSection: React.FC<OffersSectionComponentProps> = ({
     activeTab === "all"
       ? allOffers
       : activeTab === "active"
-      ? offers.offers.filter((o) => o.status === "active")
-      : activeTab === "disputes"
-      ? offers.offers.filter((o) => o.status === "disputed")
-      : offers.offers;
+        ? offers.offers.filter((o) => o.status === "active")
+        : activeTab === "disputes"
+          ? offers.offers.filter((o) => o.status === "disputed")
+          : offers.offers;
 
   return (
-    <Card ref={observerRef}>
+    <Card ref={observerRef} className="max-h-[60vh] overflow-y-auto">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <ShoppingCart className="w-5 h-5" />
@@ -540,10 +540,10 @@ export const OffersSection: React.FC<OffersSectionComponentProps> = ({
                         <thead>
                           <tr className="border-b border-gray-200 bg-gray-50">
                             <th className="text-left py-2 px-4 font-semibold">
-                              Offer ID
+                              Name
                             </th>
                             <th className="text-left py-2 px-4 font-semibold">
-                              Asset
+                              Symbol
                             </th>
                             <th className="text-right py-2 px-4 font-semibold">
                               Quantity
@@ -573,14 +573,11 @@ export const OffersSection: React.FC<OffersSectionComponentProps> = ({
                                 className="border-b border-gray-200 hover:bg-gray-50"
                               >
                                 <td className="py-3 px-4 font-medium">
-                                  {offer.offerId}
+                                  {offer.assetName}
                                 </td>
                                 <td className="py-3 px-4">
                                   <div>
                                     <p className="font-medium">{offer.assetId}</p>
-                                    <p className="text-xs text-gray-500">
-                                      {offer.assetName}
-                                    </p>
                                   </div>
                                 </td>
                                 <td className="text-right py-3 px-4">
@@ -629,8 +626,8 @@ export const OffersSection: React.FC<OffersSectionComponentProps> = ({
                         {allOffersLoadingMore
                           ? "Fetching more offers..."
                           : allOffersHasMore
-                          ? "Scroll to load more offers..."
-                          : "All offers fetched."
+                            ? "Scroll to load more offers..."
+                            : "All offers fetched."
                         }
                       </div>
                     )}
