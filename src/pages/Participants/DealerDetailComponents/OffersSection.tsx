@@ -62,14 +62,54 @@ export const OffersSection: React.FC<OffersSectionComponentProps> = ({
   const [overviewLoading, setOverviewLoading] = useState(false);
   const [overviewError, setOverviewError] = useState<string | null>(null);
 
-  const [allOffers, setAllOffers] = useState<Offer[]>([]);
-  const [allOffersPage, setAllOffersPage] = useState(1);
-  const [allOffersTotal, setAllOffersTotal] = useState<number | null>(null);
-  const [allOffersLoading, setAllOffersLoading] = useState(false);
-  const [allOffersLoadingMore, setAllOffersLoadingMore] = useState(false);
-  const [allOffersHasMore, setAllOffersHasMore] = useState(true);
-  const [allOffersError, setAllOffersError] = useState<string | null>(null);
-  const [allOffersInitialized, setAllOffersInitialized] = useState(false);
+  type OfferTabKey = "all-offers" | "active" | "inactive";
+  const tabKeyFromValue = (tabValue: string): OfferTabKey | null => {
+    if (tabValue === "all") return "all-offers";
+    if (tabValue === "active") return "active";
+    if (tabValue === "inactive") return "inactive";
+    return null;
+  };
+
+  const [offersByTab, setOffersByTab] = useState<Record<OfferTabKey, Offer[]>>({
+    "all-offers": [],
+    active: [],
+    inactive: [],
+  });
+  const [pageByTab, setPageByTab] = useState<Record<OfferTabKey, number>>({
+    "all-offers": 1,
+    active: 1,
+    inactive: 1,
+  });
+  const [totalByTab, setTotalByTab] = useState<Record<OfferTabKey, number | null>>({
+    "all-offers": null,
+    active: null,
+    inactive: null,
+  });
+  const [hasMoreByTab, setHasMoreByTab] = useState<Record<OfferTabKey, boolean>>({
+    "all-offers": true,
+    active: true,
+    inactive: true,
+  });
+  const [loadingByTab, setLoadingByTab] = useState<Record<OfferTabKey, boolean>>({
+    "all-offers": false,
+    active: false,
+    inactive: false,
+  });
+  const [loadingMoreByTab, setLoadingMoreByTab] = useState<Record<OfferTabKey, boolean>>({
+    "all-offers": false,
+    active: false,
+    inactive: false,
+  });
+  const [errorByTab, setErrorByTab] = useState<Record<OfferTabKey, string | null>>({
+    "all-offers": null,
+    active: null,
+    inactive: null,
+  });
+  const [initializedByTab, setInitializedByTab] = useState<Record<OfferTabKey, boolean>>({
+    "all-offers": false,
+    active: false,
+    inactive: false,
+  });
 
   const [isVisible, setIsVisible] = useState(false);
   const observerRef = useRef<HTMLDivElement | null>(null);
@@ -180,74 +220,87 @@ export const OffersSection: React.FC<OffersSectionComponentProps> = ({
     createdDate: apiItem.expiration_date,
   });
 
-  const fetchAllOffers = useCallback(
-    async (page = 1): Promise<void> => {
-      if (!id || (!allOffersHasMore && page !== 1)) return;
-      if (allOffersLoading || allOffersLoadingMore) return;
+  const fetchOffersByTab = useCallback(
+    async (tabKey: OfferTabKey, page = 1): Promise<void> => {
+      if (!id) return;
 
-      const limit = 15;
       const isFirstFetch = page === 1;
 
+      if (isFirstFetch && loadingByTab[tabKey]) return;
+      if (!isFirstFetch && loadingMoreByTab[tabKey]) return;
+      if (!isFirstFetch && !hasMoreByTab[tabKey]) return;
+
+      const limit = 15;
+      const queryStatus = tabKey;
+
       if (isFirstFetch) {
-        setAllOffersLoading(true);
-        setAllOffersError(null);
+        setLoadingByTab((prev) => ({ ...prev, [tabKey]: true }));
+        setErrorByTab((prev) => ({ ...prev, [tabKey]: null }));
       } else {
-        setAllOffersLoadingMore(true);
+        setLoadingMoreByTab((prev) => ({ ...prev, [tabKey]: true }));
       }
 
       try {
         const response = await new ApiClient("broker").get<AllOffersApiResponse>(
-          `/admin/company/dealers/${id}/offers/all-offers?page=${page}&limit=${limit}`
+          `/admin/company/dealers/${id}/offers?status=${queryStatus}&page=${page}&limit=${limit}`
         );
 
         const receivedData = response.data.data.map(convertApiOfferToInternal);
-        setAllOffers((prev) => (isFirstFetch ? receivedData : [...prev, ...receivedData]));
-        setAllOffersPage(page);
-        setAllOffersTotal(response.data.meta.total);
+        setOffersByTab((prev) => ({
+          ...prev,
+          [tabKey]: isFirstFetch ? receivedData : [...prev[tabKey], ...receivedData],
+        }));
+
+        setPageByTab((prev) => ({ ...prev, [tabKey]: page }));
+        setTotalByTab((prev) => ({ ...prev, [tabKey]: response.data.meta.total }));
 
         const totalPages = response.data.meta.total_pages;
-        setAllOffersHasMore(page < totalPages);
-        setAllOffersInitialized(true);
+        setHasMoreByTab((prev) => ({ ...prev, [tabKey]: page < totalPages }));
+        setInitializedByTab((prev) => ({ ...prev, [tabKey]: true }));
       } catch (error) {
-        console.error("Failed to fetch all offers:", error);
-        setAllOffersError("Failed to load all offers");
+        console.error("Failed to fetch offers for tab", tabKey, error);
+        setErrorByTab((prev) => ({ ...prev, [tabKey]: "Unable to fetch offers at this moment"}));
       } finally {
         if (isFirstFetch) {
-          setAllOffersLoading(false);
+          setLoadingByTab((prev) => ({ ...prev, [tabKey]: false }));
         } else {
-          setAllOffersLoadingMore(false);
+          setLoadingMoreByTab((prev) => ({ ...prev, [tabKey]: false }));
         }
       }
     },
-    [id, allOffersHasMore, allOffersLoading, allOffersLoadingMore]
+    [id, hasMoreByTab, loadingByTab, loadingMoreByTab]
   );
 
   useEffect(() => {
     if (!id) return;
-
-    setAllOffers([]);
-    setAllOffersPage(1);
-    setAllOffersTotal(null);
-    setAllOffersHasMore(true);
-    setAllOffersError(null);
-    setAllOffersInitialized(false);
+    setOffersByTab({ "all-offers": [], active: [], inactive: [] });
+    setPageByTab({ "all-offers": 1, active: 1, inactive: 1 });
+    setTotalByTab({ "all-offers": null, active: null, inactive: null });
+    setHasMoreByTab({ "all-offers": true, active: true, inactive: true });
+    setErrorByTab({ "all-offers": null, active: null, inactive: null });
+    setInitializedByTab({ "all-offers": false, active: false, inactive: false });
   }, [id]);
 
   useEffect(() => {
-    if (activeTab === "all" && !allOffersInitialized) {
-      fetchAllOffers(1);
+    const tabKey = tabKeyFromValue(activeTab);
+    if (!tabKey) return;
+
+    if (!initializedByTab[tabKey] && !errorByTab[tabKey]) {
+      fetchOffersByTab(tabKey, 1);
     }
-  }, [activeTab, allOffersInitialized, fetchAllOffers]);
+  }, [activeTab, initializedByTab, fetchOffersByTab, errorByTab]);
 
   useEffect(() => {
-    if (!loadMoreRef.current || activeTab !== "all" || allOffersLoading || allOffersLoadingMore || !allOffersHasMore) {
+    const tabKey = tabKeyFromValue(activeTab);
+    if (!tabKey || activeTab === "overview" || activeTab === "statistics") return;
+    if (!loadMoreRef.current || loadingByTab[tabKey] || loadingMoreByTab[tabKey] || !hasMoreByTab[tabKey]) {
       return;
     }
 
     const loadMoreObserver = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting && allOffersHasMore && !allOffersLoadingMore && !allOffersLoading) {
-          fetchAllOffers(allOffersPage + 1);
+        if (entry.isIntersecting && hasMoreByTab[tabKey] && !loadingByTab[tabKey] && !loadingMoreByTab[tabKey]) {
+          fetchOffersByTab(tabKey, pageByTab[tabKey] + 1);
         }
       },
       { rootMargin: "200px", threshold: 0.1 }
@@ -260,36 +313,32 @@ export const OffersSection: React.FC<OffersSectionComponentProps> = ({
         loadMoreObserver.unobserve(loadMoreRef.current);
       }
     };
-  }, [activeTab, allOffersPage, allOffersHasMore, allOffersLoading, allOffersLoadingMore, fetchAllOffers]);
+  }, [activeTab, pageByTab, hasMoreByTab, loadingByTab, loadingMoreByTab, fetchOffersByTab]);
 
   const filteredOffers =
-    activeTab === "all"
-      ? allOffers
-      : activeTab === "active"
-        ? offers.offers.filter((o) => o.status === "active")
-        : activeTab === "disputes"
-          ? offers.offers.filter((o) => o.status === "disputed")
-          : offers.offers;
+    activeTab === "all" || activeTab === "active" || activeTab === "inactive"
+      ? offersByTab[tabKeyFromValue(activeTab)!]
+      : offers.offers;
 
   return (
-    <Card ref={observerRef} className="max-h-[60vh] overflow-y-auto">
-      <CardHeader>
+    <Card ref={observerRef}>
+      <CardHeader className="sticky top-0 bg-white z-10 border-b">
         <CardTitle className="flex items-center gap-2">
           <ShoppingCart className="w-5 h-5" />
           Offers Management
         </CardTitle>
       </CardHeader>
-      <CardContent>
+      <CardContent className="max-h-[60vh] overflow-y-auto">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="grid w-full grid-cols-5 mb-4">
+          <TabsList className="grid w-full grid-cols-5 mb-4 sticky top-0 bg-white z-10">
             <TabsTrigger value="overview">Overview</TabsTrigger>
             <TabsTrigger value="statistics">Statistics</TabsTrigger>
             <TabsTrigger value="all">
-              All Offers ({allOffersTotal !== null ? allOffersTotal : offers.total})
+              All Offers
             </TabsTrigger>
-            <TabsTrigger value="active">Active ({offers.active})</TabsTrigger>
-            <TabsTrigger value="disputes">
-              Disputes ({offers.disputed})
+            <TabsTrigger value="active">Active</TabsTrigger>
+            <TabsTrigger value="inactive">
+              Inactive
             </TabsTrigger>
           </TabsList>
 
@@ -515,12 +564,14 @@ export const OffersSection: React.FC<OffersSectionComponentProps> = ({
           </TabsContent>
 
           {/* Offers List Tabs */}
-          {["all", "active", "disputes"].map((tabValue) => {
+          {["all", "active", "inactive"].map((tabValue) => {
             const isAllTab = tabValue === "all";
+            const emptyLabel = tabValue === "all" ? "" : tabValue === "active" ? "active" : "inactive";
+            const currentTabKey = tabKeyFromValue(tabValue)!;
 
             return (
               <TabsContent key={tabValue} value={tabValue} className="space-y-4">
-                {isAllTab && allOffersLoading ? (
+                {loadingByTab[currentTabKey] ? (
                   <div className="space-y-2">
                     {Array.from({ length: 8 }).map((_, idx) => (
                       <div
@@ -529,9 +580,9 @@ export const OffersSection: React.FC<OffersSectionComponentProps> = ({
                       />
                     ))}
                   </div>
-                ) : isAllTab && allOffersError ? (
+                ) : errorByTab[currentTabKey] ? (
                   <div className="text-center py-8 text-red-600">
-                    {allOffersError}
+                    {errorByTab[currentTabKey]}
                   </div>
                 ) : (
                   <>
@@ -613,7 +664,7 @@ export const OffersSection: React.FC<OffersSectionComponentProps> = ({
                                 colSpan={8}
                                 className="py-8 text-center text-gray-500"
                               >
-                                No {isAllTab ? "" : tabValue} offers found
+                                There are currently no offers with this status
                               </td>
                             </tr>
                           )}
@@ -621,18 +672,17 @@ export const OffersSection: React.FC<OffersSectionComponentProps> = ({
                       </table>
                     </div>
 
-                    {isAllTab && (
-                      <div className="text-center py-3 text-sm text-gray-600">
-                        {allOffersLoadingMore
-                          ? "Fetching more offers..."
-                          : allOffersHasMore
-                            ? "Scroll to load more offers..."
-                            : "All offers fetched."
-                        }
-                      </div>
-                    )}
+                    <div className="text-center py-3 text-sm text-gray-600">
+                      {loadingMoreByTab[currentTabKey] ? (
+                        "Fetching more offers..."
+                      ) : hasMoreByTab[currentTabKey] ? (
+                        "Scroll to load more offers..."
+                      ) : (
+                        "All offers fetched for this filter."
+                      )}
+                    </div>
 
-                    {isAllTab && <div ref={loadMoreRef} className="h-1" />}
+                    <div ref={loadMoreRef} className="h-1" />
                   </>
                 )}
               </TabsContent>
