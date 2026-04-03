@@ -31,17 +31,49 @@ interface OffersOverviewApiResponse {
   };
 }
 
+interface AllOffersApiItem {
+  offer_id: string;
+  asset_symbol: string;
+  asset_name: string;
+  quantity: string | number;
+  price: string | number;
+  market_price: string | number;
+  difference_percent: string | number;
+  status: string;
+  expiration_date: string;
+}
+
+interface AllOffersApiResponse {
+  data: AllOffersApiItem[];
+  meta: {
+    limit: number;
+    page: number;
+    total: number;
+    total_pages: number;
+  };
+}
+
 export const OffersSection: React.FC<OffersSectionComponentProps> = ({
   offers,
 }) => {
   const { id } = useParams<{ id?: string }>();
-  const [selectedStatus] = useState<string>("all");
   const [activeTab, setActiveTab] = useState("overview");
   const [overviewData, setOverviewData] = useState<OffersOverviewApiResponse | null>(null);
   const [overviewLoading, setOverviewLoading] = useState(false);
   const [overviewError, setOverviewError] = useState<string | null>(null);
+
+  const [allOffers, setAllOffers] = useState<Offer[]>([]);
+  const [allOffersPage, setAllOffersPage] = useState(1);
+  const [allOffersTotal, setAllOffersTotal] = useState<number | null>(null);
+  const [allOffersLoading, setAllOffersLoading] = useState(false);
+  const [allOffersLoadingMore, setAllOffersLoadingMore] = useState(false);
+  const [allOffersHasMore, setAllOffersHasMore] = useState(true);
+  const [allOffersError, setAllOffersError] = useState<string | null>(null);
+  const [allOffersInitialized, setAllOffersInitialized] = useState(false);
+
   const [isVisible, setIsVisible] = useState(false);
   const observerRef = useRef<HTMLDivElement | null>(null);
+  const loadMoreRef = useRef<HTMLDivElement | null>(null);
 
   const fetchOverviewData = useCallback(async () => {
     if (!id || overviewLoading || overviewData) return;
@@ -132,10 +164,112 @@ export const OffersSection: React.FC<OffersSectionComponentProps> = ({
     }
   };
 
+  const convertApiOfferToInternal = (apiItem: AllOffersApiItem): Offer => ({
+    offerId: apiItem.offer_id,
+    assetId: apiItem.asset_symbol,
+    assetName: apiItem.asset_name,
+    assetType: apiItem.asset_symbol,
+    quantity: Number(apiItem.quantity),
+    offeredPrice: Number(apiItem.price),
+    currentMarketPrice: Number(apiItem.market_price),
+    priceDifference: Number(apiItem.difference_percent),
+    expirationDate: apiItem.expiration_date,
+    datePosted: "",
+    counterparty: "",
+    status: apiItem.status as any,
+    createdDate: apiItem.expiration_date,
+  });
+
+  const fetchAllOffers = useCallback(
+    async (page = 1): Promise<void> => {
+      if (!id || (!allOffersHasMore && page !== 1)) return;
+      if (allOffersLoading || allOffersLoadingMore) return;
+
+      const limit = 15;
+      const isFirstFetch = page === 1;
+
+      if (isFirstFetch) {
+        setAllOffersLoading(true);
+        setAllOffersError(null);
+      } else {
+        setAllOffersLoadingMore(true);
+      }
+
+      try {
+        const response = await new ApiClient("broker").get<AllOffersApiResponse>(
+          `/admin/company/dealers/${id}/offers/all-offers?page=${page}&limit=${limit}`
+        );
+
+        const receivedData = response.data.data.map(convertApiOfferToInternal);
+        setAllOffers((prev) => (isFirstFetch ? receivedData : [...prev, ...receivedData]));
+        setAllOffersPage(page);
+        setAllOffersTotal(response.data.meta.total);
+
+        const totalPages = response.data.meta.total_pages;
+        setAllOffersHasMore(page < totalPages);
+        setAllOffersInitialized(true);
+      } catch (error) {
+        console.error("Failed to fetch all offers:", error);
+        setAllOffersError("Failed to load all offers");
+      } finally {
+        if (isFirstFetch) {
+          setAllOffersLoading(false);
+        } else {
+          setAllOffersLoadingMore(false);
+        }
+      }
+    },
+    [id, allOffersHasMore, allOffersLoading, allOffersLoadingMore]
+  );
+
+  useEffect(() => {
+    if (!id) return;
+
+    setAllOffers([]);
+    setAllOffersPage(1);
+    setAllOffersTotal(null);
+    setAllOffersHasMore(true);
+    setAllOffersError(null);
+    setAllOffersInitialized(false);
+  }, [id]);
+
+  useEffect(() => {
+    if (activeTab === "all" && !allOffersInitialized) {
+      fetchAllOffers(1);
+    }
+  }, [activeTab, allOffersInitialized, fetchAllOffers]);
+
+  useEffect(() => {
+    if (!loadMoreRef.current || activeTab !== "all" || allOffersLoading || allOffersLoadingMore || !allOffersHasMore) {
+      return;
+    }
+
+    const loadMoreObserver = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting && allOffersHasMore && !allOffersLoadingMore && !allOffersLoading) {
+          fetchAllOffers(allOffersPage + 1);
+        }
+      },
+      { rootMargin: "200px", threshold: 0.1 }
+    );
+
+    loadMoreObserver.observe(loadMoreRef.current);
+
+    return () => {
+      if (loadMoreRef.current) {
+        loadMoreObserver.unobserve(loadMoreRef.current);
+      }
+    };
+  }, [activeTab, allOffersPage, allOffersHasMore, allOffersLoading, allOffersLoadingMore, fetchAllOffers]);
+
   const filteredOffers =
-    selectedStatus === "all"
-      ? offers.offers
-      : offers.offers.filter((o) => o.status === selectedStatus);
+    activeTab === "all"
+      ? allOffers
+      : activeTab === "active"
+      ? offers.offers.filter((o) => o.status === "active")
+      : activeTab === "disputes"
+      ? offers.offers.filter((o) => o.status === "disputed")
+      : offers.offers;
 
   return (
     <Card ref={observerRef}>
@@ -150,7 +284,9 @@ export const OffersSection: React.FC<OffersSectionComponentProps> = ({
           <TabsList className="grid w-full grid-cols-5 mb-4">
             <TabsTrigger value="overview">Overview</TabsTrigger>
             <TabsTrigger value="statistics">Statistics</TabsTrigger>
-            <TabsTrigger value="all">All Offers ({offers.total})</TabsTrigger>
+            <TabsTrigger value="all">
+              All Offers ({allOffersTotal !== null ? allOffersTotal : offers.total})
+            </TabsTrigger>
             <TabsTrigger value="active">Active ({offers.active})</TabsTrigger>
             <TabsTrigger value="disputes">
               Disputes ({offers.disputed})
@@ -379,100 +515,132 @@ export const OffersSection: React.FC<OffersSectionComponentProps> = ({
           </TabsContent>
 
           {/* Offers List Tabs */}
-          {["all", "active", "disputes"].map((tabValue) => (
-            <TabsContent key={tabValue} value={tabValue} className="space-y-4">
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b border-gray-200 bg-gray-50">
-                      <th className="text-left py-2 px-4 font-semibold">
-                        Offer ID
-                      </th>
-                      <th className="text-left py-2 px-4 font-semibold">
-                        Asset
-                      </th>
-                      <th className="text-right py-2 px-4 font-semibold">
-                        Quantity
-                      </th>
-                      <th className="text-right py-2 px-4 font-semibold">
-                        Price
-                      </th>
-                      <th className="text-right py-2 px-4 font-semibold">
-                        Market Price
-                      </th>
-                      <th className="text-right py-2 px-4 font-semibold">
-                        Difference
-                      </th>
-                      <th className="text-left py-2 px-4 font-semibold">
-                        Status
-                      </th>
-                      <th className="text-left py-2 px-4 font-semibold">
-                        Expiration
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredOffers.length > 0 ? (
-                      filteredOffers.map((offer) => (
-                        <tr
-                          key={offer.offerId}
-                          className="border-b border-gray-200 hover:bg-gray-50"
-                        >
-                          <td className="py-3 px-4 font-medium">
-                            {offer.offerId}
-                          </td>
-                          <td className="py-3 px-4">
-                            <div>
-                              <p className="font-medium">{offer.assetId}</p>
-                              <p className="text-xs text-gray-500">
-                                {offer.assetName}
-                              </p>
-                            </div>
-                          </td>
-                          <td className="text-right py-3 px-4">
-                            {offer.quantity.toLocaleString()}
-                          </td>
-                          <td className="text-right py-3 px-4 font-medium">
-                            {formatCurrency(offer.offeredPrice)}
-                          </td>
-                          <td className="text-right py-3 px-4 font-medium">
-                            {formatCurrency(offer.currentMarketPrice)}
-                          </td>
-                          <td
-                            className={`text-right py-3 px-4 font-medium ${offer.priceDifference >= 0 ? "text-green-600" : "text-red-600"}`}
-                          >
-                            {offer.priceDifference >= 0 ? "+" : ""}
-                            {offer.priceDifference.toFixed(2)}%
-                          </td>
-                          <td className="py-3 px-4">
-                            <StatusBadge
-                              variant={getOfferStatusColor(offer.status)}
-                            >
-                              {offer.status.replace(/_/g, " ").toUpperCase()}
-                            </StatusBadge>
-                          </td>
-                          <td className="py-3 px-4 text-gray-600 text-xs">
-                            {new Date(
-                              offer.expirationDate,
-                            ).toLocaleDateString()}
-                          </td>
-                        </tr>
-                      ))
-                    ) : (
-                      <tr>
-                        <td
-                          colSpan={8}
-                          className="py-8 text-center text-gray-500"
-                        >
-                          No {tabValue === "all" ? "" : tabValue} offers found
-                        </td>
-                      </tr>
+          {["all", "active", "disputes"].map((tabValue) => {
+            const isAllTab = tabValue === "all";
+
+            return (
+              <TabsContent key={tabValue} value={tabValue} className="space-y-4">
+                {isAllTab && allOffersLoading ? (
+                  <div className="space-y-2">
+                    {Array.from({ length: 8 }).map((_, idx) => (
+                      <div
+                        key={idx}
+                        className="h-10 bg-gray-100 animate-pulse rounded"
+                      />
+                    ))}
+                  </div>
+                ) : isAllTab && allOffersError ? (
+                  <div className="text-center py-8 text-red-600">
+                    {allOffersError}
+                  </div>
+                ) : (
+                  <>
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-sm">
+                        <thead>
+                          <tr className="border-b border-gray-200 bg-gray-50">
+                            <th className="text-left py-2 px-4 font-semibold">
+                              Offer ID
+                            </th>
+                            <th className="text-left py-2 px-4 font-semibold">
+                              Asset
+                            </th>
+                            <th className="text-right py-2 px-4 font-semibold">
+                              Quantity
+                            </th>
+                            <th className="text-right py-2 px-4 font-semibold">
+                              Price
+                            </th>
+                            <th className="text-right py-2 px-4 font-semibold">
+                              Market Price
+                            </th>
+                            <th className="text-right py-2 px-4 font-semibold">
+                              Difference
+                            </th>
+                            <th className="text-left py-2 px-4 font-semibold">
+                              Status
+                            </th>
+                            <th className="text-left py-2 px-4 font-semibold">
+                              Expiration
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {filteredOffers.length > 0 ? (
+                            filteredOffers.map((offer) => (
+                              <tr
+                                key={offer.offerId}
+                                className="border-b border-gray-200 hover:bg-gray-50"
+                              >
+                                <td className="py-3 px-4 font-medium">
+                                  {offer.offerId}
+                                </td>
+                                <td className="py-3 px-4">
+                                  <div>
+                                    <p className="font-medium">{offer.assetId}</p>
+                                    <p className="text-xs text-gray-500">
+                                      {offer.assetName}
+                                    </p>
+                                  </div>
+                                </td>
+                                <td className="text-right py-3 px-4">
+                                  {offer.quantity.toLocaleString()}
+                                </td>
+                                <td className="text-right py-3 px-4 font-medium">
+                                  {formatCurrency(offer.offeredPrice)}
+                                </td>
+                                <td className="text-right py-3 px-4 font-medium">
+                                  {formatCurrency(offer.currentMarketPrice)}
+                                </td>
+                                <td
+                                  className={`text-right py-3 px-4 font-medium ${offer.priceDifference >= 0 ? "text-green-600" : "text-red-600"}`}
+                                >
+                                  {offer.priceDifference >= 0 ? "+" : ""}
+                                  {offer.priceDifference.toFixed(2)}%
+                                </td>
+                                <td className="py-3 px-4">
+                                  <StatusBadge
+                                    variant={getOfferStatusColor(offer.status)}
+                                  >
+                                    {offer.status.replace(/_/g, " ").toUpperCase()}
+                                  </StatusBadge>
+                                </td>
+                                <td className="py-3 px-4 text-gray-600 text-xs">
+                                  {new Date(offer.expirationDate).toLocaleDateString()}
+                                </td>
+                              </tr>
+                            ))
+                          ) : (
+                            <tr>
+                              <td
+                                colSpan={8}
+                                className="py-8 text-center text-gray-500"
+                              >
+                                No {isAllTab ? "" : tabValue} offers found
+                              </td>
+                            </tr>
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+
+                    {isAllTab && (
+                      <div className="text-center py-3 text-sm text-gray-600">
+                        {allOffersLoadingMore
+                          ? "Fetching more offers..."
+                          : allOffersHasMore
+                          ? "Scroll to load more offers..."
+                          : "All offers fetched."
+                        }
+                      </div>
                     )}
-                  </tbody>
-                </table>
-              </div>
-            </TabsContent>
-          ))}
+
+                    {isAllTab && <div ref={loadMoreRef} className="h-1" />}
+                  </>
+                )}
+              </TabsContent>
+            );
+          })}
         </Tabs>
       </CardContent>
     </Card>
