@@ -650,10 +650,10 @@ export const OrdersSection: React.FC<OrdersSectionComponentProps> = ({
                               Order ID
                             </th> */}
                             <th className="text-left py-2 px-4 font-semibold">
-                              Type
+                              Asset
                             </th>
                             <th className="text-left py-2 px-4 font-semibold">
-                              Asset
+                              Type
                             </th>
                             <th className="text-right py-2 px-4 font-semibold">
                               Quantity
@@ -685,11 +685,6 @@ export const OrdersSection: React.FC<OrdersSectionComponentProps> = ({
                                 {/* <td className="py-3 px-4 font-medium">
                                   {order.order_id}
                                 </td> */}
-                                <td
-                                  className={`py-3 px-4 font-semibold ${getOrderTypeColor(order.type)}`}
-                                >
-                                  {order.type.toUpperCase()}
-                                </td>
                                 <td className="py-3 px-4">
                                   <div>
                                     <p className="font-medium">{order.asset_symbol}</p>
@@ -697,6 +692,11 @@ export const OrdersSection: React.FC<OrdersSectionComponentProps> = ({
                                       {order.asset_name}
                                     </p>
                                   </div>
+                                </td>
+                                <td
+                                  className={`py-3 px-4 font-semibold ${getOrderTypeColor(order.type)}`}
+                                >
+                                  {order.type.toUpperCase()}
                                 </td>
                                 <td className="text-right py-3 px-4">
                                   {order.quantity}
