@@ -115,7 +115,6 @@ const PrimaryMarketId = () => {
             setInvestors(investorsData);
           }
         }
-        
       } catch (error) {
         console.error("Error fetching security detail:", error);
         return;
@@ -345,7 +344,8 @@ const PrimaryMarketId = () => {
         {investors && (
           <InvestorsComponent
             investors={investors}
-            symbol={symbol}
+            symbol={symbol || ""}
+            marketType="primary"
             onPageChange={(page) => setInvestorsPage(page)}
           />
         )}

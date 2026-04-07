@@ -26,6 +26,7 @@ import Notification from "@/components/ui/Notification";
 import {
   LIST_COMPANY_KYC,
   APPROVE_COMPANY_KYC,
+  UPDATE_COMPANY_KYC_DOCUMENT_STATUS,
 } from "@/features/companyKyc/lib/companyKycApi";
 
 interface Kycs {
@@ -47,12 +48,12 @@ interface Kycs {
 }
 
 interface KycDocument {
-  id: string;
+  id: string | number;
   name: string;
-  type: "image" | "pdf";
-  url: string;
-  status: "pending" | "approved" | "rejected";
-  uploadedAt: string;
+  fileUrls: string[];
+  url?: string;
+  status: "pending" | "approved" | "rejected" | "declined";
+  type?: "image" | "pdf";
 }
 
 interface License {
@@ -61,10 +62,7 @@ interface License {
   status: "approved" | "rejected" | "pending";
   submittedDate: string;
   reviewedDate?: string;
-  documents: {
-    name: string;
-    fileUrls: string[];
-  }[];
+  documents: KycDocument[];
 }
 
 const getLicenseTypeLabel = (type: string) => {
@@ -100,7 +98,20 @@ const getLicenseIcon = (license: string) => {
       return <Clock size={14} className="text-destructive" />;
     case "issuing_house":
       return <CheckCircle2 size={14} className="text-warning" />;
+    default:
+      return <Clock size={14} className="text-muted-foreground" />;
   }
+};
+
+const isLicenseReadyForApprove = (license: License) => {
+  return (
+    license.documents.length > 0 &&
+    license.documents.every((doc) => doc.status === "approved")
+  );
+};
+
+const hasPendingDocument = (license: License) => {
+  return license.documents.some((doc) => doc.status === "pending");
 };
 
 export default function LicensingPage() {
@@ -125,6 +136,10 @@ export default function LicensingPage() {
     null,
   );
 
+  const [processingDocuments, setProcessingDocuments] = useState<
+    Record<string, boolean>
+  >({});
+
   // Notification state
   const [notification, setNotification] = useState<{
     message: string;
@@ -144,7 +159,7 @@ export default function LicensingPage() {
           const licenses = item.kycs.map((k: any) => ({
             id: k.id,
             type: k.document_kyc_type,
-            status: k.verification_status,
+            status: k.verification_status as "approved" | "rejected" | "pending",
             submittedDate: formatDate(item.date_submitted),
             reviewedDate: formatDate(k.verified_at),
             documents: JSON.parse(k.document_url || "[]"),
@@ -238,14 +253,32 @@ export default function LicensingPage() {
       await APPROVE_COMPANY_KYC(payload);
 
       // Update local state - update the specific license by its ID
-      setKycData((prev) =>
-        prev.map((company) => ({
+      const updatedKycData: Kycs[] = kycData.map((company) => {
+        const updatedLicenses: License[] = company.licenses.map((license) =>
+          license.id === kycId
+            ? { ...license, status: "approved" as "approved" }
+            : license,
+        );
+
+        return {
           ...company,
-          licenses: company.licenses.map((license) =>
-            license.id === kycId ? { ...license, status: "approved" } : license,
+          licenses: updatedLicenses,
+        };
+      });
+
+      setKycData(updatedKycData);
+
+      if (selectedKyc) {
+        const updatedSelected: Kycs = {
+          ...selectedKyc,
+          licenses: selectedKyc.licenses.map((license) =>
+            license.id === kycId
+              ? { ...license, status: "approved" as "approved" }
+              : license,
           ),
-        })),
-      );
+        };
+        setSelectedKyc(updatedSelected);
+      }
 
       // Show success notification
       const licenseType = selectedKyc?.licenses.find(
@@ -290,9 +323,88 @@ export default function LicensingPage() {
     }
   };
 
+  const updateLocalDocumentStatus = (
+    licenseType: string,
+    documentId: string | number,
+    newStatus: "approved" | "rejected" | "declined" | "pending",
+  ) => {
+    if (!selectedKyc) return;
+
+    const updatedLicense = selectedKyc.licenses.map((license) => {
+      if (license.type !== licenseType) return license;
+
+      const updatedDocuments = license.documents.map((doc) =>
+        doc.id === documentId ? { ...doc, status: newStatus } : doc,
+      );
+
+      const computedLicenseStatus: "approved" | "rejected" | "pending" =
+        updatedDocuments.every((d) => d.status === "approved")
+          ? "approved"
+          : updatedDocuments.every((d) => d.status === "declined" || d.status === "rejected")
+          ? "rejected"
+          : "pending";
+
+      return {
+        ...license,
+        documents: updatedDocuments,
+        status: computedLicenseStatus,
+      };
+    });
+
+    const updatedKyc = { ...selectedKyc, licenses: updatedLicense };
+    setSelectedKyc(updatedKyc);
+    setKycData((prev) =>
+      prev.map((company) =>
+        company.id === selectedKyc.id ? updatedKyc : company,
+      ),
+    );
+  };
+
+  const handleDocumentStatus = async (
+    licenseId: string,
+    licenseType: string,
+    documentId: string | number,
+    newStatus: "approved" | "rejected",
+  ) => {
+    if (!selectedKyc) return;
+
+    const docKey = `${licenseId}-${documentId}`;
+    setProcessingDocuments((prev) => ({ ...prev, [docKey]: true }));
+
+    try {
+      await UPDATE_COMPANY_KYC_DOCUMENT_STATUS({
+        kyc_id: licenseId,
+        document_id: documentId,
+        status: newStatus,
+      });
+
+      updateLocalDocumentStatus(
+        licenseType,
+        documentId,
+        newStatus === "approved" ? "approved" : "declined",
+      );
+
+      setNotification({
+        message: `Document ${documentId} has been ${newStatus} successfully.`,
+        type: "success",
+      });
+    } catch (err: any) {
+      const errorMessage =
+        err?.response?.data?.message || err?.message ||
+        "Failed to update document status. Please try again.";
+
+      setNotification({ message: errorMessage, type: "error" });
+    } finally {
+      setProcessingDocuments((prev) => {
+        const next = { ...prev };
+        delete next[docKey];
+        return next;
+      });
+    }
+  };
+
   const getDocsForLicense = (licenseType: string) => {
     const license = selectedKyc?.licenses.find((l) => l.type === licenseType);
-    console.log(license);
     return license?.documents || [];
   };
 
@@ -576,8 +688,6 @@ export default function LicensingPage() {
                 {selectedKyc.licenses.map((license) => {
                   const licenseDocs = getDocsForLicense(license.type);
 
-                  console.log(licenseDocs, "LIcense docs!!!!");
-
                   return (
                     <TabsContent key={license.type} value={license.type}>
                       <div className="space-y-4 pt-4">
@@ -590,7 +700,7 @@ export default function LicensingPage() {
                             variant={getStatusVariant(license.status)}
                             dot
                           >
-                            {license.status}
+                            {license.status.charAt(0).toUpperCase() + license.status.slice(1).toLowerCase()}
                           </StatusBadge>
                         </div>
 
@@ -622,18 +732,19 @@ export default function LicensingPage() {
                             {getLicenseTypeLabel(license.type)} KYC Documents
                           </h4>
 
-                          {licenseDocs?.length === 0 ? (
+                          {licenseDocs.length === 0 ? (
                             <p className="text-sm text-muted-foreground">
                               No documents uploaded for this license
                             </p>
                           ) : (
-                            licenseDocs?.map((doc: any) =>
-                              doc.fileUrls.map((url: string) => (
+                            licenseDocs.map((doc) => {
+                              const firstUrl = doc.fileUrls?.[0] || "";
+                              return (
                                 <div
-                                  key={url}
+                                  key={`${doc.id}-${doc.name}`}
                                   className="flex items-center justify-between p-3 bg-muted/50 rounded-lg"
                                 >
-                                  <div className="flex items-center gap-2">
+                                  <div className="flex items-start gap-2">
                                     {doc.type === "image" ? (
                                       <ImageIcon
                                         size={16}
@@ -645,35 +756,109 @@ export default function LicensingPage() {
                                         className="text-primary"
                                       />
                                     )}
-                                    <p className="text-sm font-medium">
-                                      {doc.name}
-                                    </p>
+                                    <div>
+                                      <p className="text-sm font-medium">
+                                        {doc.name}
+                                      </p>
+                                      <p className="text-xs text-muted-foreground">
+                                        {doc.fileUrls.length} file(s)
+                                      </p>
+                                    </div>
                                   </div>
 
-                                  <button
-                                    onClick={() => handleDocumentClick(url)}
-                                    className="p-1.5 hover:bg-muted rounded-lg"
-                                    title="View document"
-                                  >
-                                    <ExternalLink size={14} />
-                                  </button>
+                                  <div className="flex items-center gap-2">
+                                    <button
+                                      onClick={() => {
+                                        if (!firstUrl) return;
+                                        if (doc.type === "image") {
+                                          setSelectedDoc({ ...doc, url: firstUrl });
+                                          setShowImagePreview(true);
+                                        } else {
+                                          handleDocumentClick(firstUrl);
+                                        }
+                                      }}
+                                      className="p-1.5 hover:bg-muted rounded-lg"
+                                      title="View document"
+                                      disabled={!firstUrl}
+                                    >
+                                      <ExternalLink size={14} />
+                                    </button>
+
+                                    {doc.status === "pending" ? (
+                                      <>
+                                        <button
+                                          onClick={() =>
+                                            handleDocumentStatus(
+                                              license.id,
+                                              license.type,
+                                              doc.id,
+                                              "approved",
+                                            )
+                                          }
+                                          disabled={
+                                            !!processingDocuments[`${license.id}-${doc.id}`]
+                                          }
+                                          className={`px-2 py-1 text-xs rounded-md ${
+                                            processingDocuments[`${license.id}-${doc.id}`]
+                                              ? "bg-green-300 text-white cursor-not-allowed"
+                                              : "bg-green-500 text-white hover:bg-green-600"
+                                          }`}
+                                        >
+                                          Approve
+                                        </button>
+                                        <button
+                                          onClick={() =>
+                                            handleDocumentStatus(
+                                              license.id,
+                                              license.type,
+                                              doc.id,
+                                              "rejected",
+                                            )
+                                          }
+                                          disabled={
+                                            !!processingDocuments[`${license.id}-${doc.id}`]
+                                          }
+                                          className={`px-2 py-1 text-xs rounded-md ${
+                                            processingDocuments[`${license.id}-${doc.id}`]
+                                              ? "bg-red-300 text-white cursor-not-allowed"
+                                              : "bg-red-500 text-white hover:bg-red-600"
+                                          }`}
+                                        >
+                                          Decline
+                                        </button>
+                                      </>
+                                    ) : (
+                                      <StatusBadge
+                                        variant={getStatusVariant(doc.status)}
+                                        dot
+                                      >
+                                        {doc.status.charAt(0).toUpperCase() + doc.status.slice(1).toLowerCase()}
+                                      </StatusBadge>
+                                    )}
+                                  </div>
                                 </div>
-                              )),
-                            )
+                              );
+                            })
                           )}
                         </div>
 
-                        {/* Approve Button */}
+                        {/* Approve License Button */}
+                        {/** Button is visible always. Enabled if all docs are approved. */}
                         <button
                           onClick={() => {
                             setApprovalLicenseType(license.id);
                             setShowApproveModal(true);
                           }}
-                          disabled={license.status !== "pending"}
+                          disabled={
+                            !isLicenseReadyForApprove(license) ||
+                            license.status !== "pending" ||
+                            isProcessing
+                          }
                           className={`w-full px-4 py-2 rounded-lg font-medium transition-colors mt-4 ${
+                            isLicenseReadyForApprove(license) &&
                             license.status === "pending"
                               ? "bg-success text-success-foreground hover:bg-success/90 cursor-pointer"
-                              : "bg-muted text-muted-foreground cursor-not-allowed opacity-50"
+                              : "bg-success/80 text-white cursor-not-allowed opacity-50"
                           }`}
                         >
                           Approve {getLicenseTypeLabel(license.type)}
@@ -702,7 +887,7 @@ export default function LicensingPage() {
               <X size={24} />
             </button>
             <img
-              src={selectedDoc.url}
+              src={selectedDoc.url || selectedDoc.fileUrls?.[0] || ""}
               alt={selectedDoc.name}
               className="w-full h-auto rounded-xl"
             />
@@ -724,9 +909,8 @@ export default function LicensingPage() {
           handleApproveKyc(approvalLicenseType || "");
         }}
         title="Approve License"
-        message={`Are you sure you want to approve the ${
-          selectedLicense ? getLicenseTypeLabel(selectedLicense.type) : ""
-        } License for "${selectedKyc?.legal_name}"? This action cannot be undone.`}
+        message={`Are you sure you want to approve the ${selectedLicense ? getLicenseTypeLabel(selectedLicense.type) : ""
+          } License for "${selectedKyc?.legal_name}"? This action cannot be undone.`}
         confirmText="Approve License"
         isLoading={isProcessing}
         type="approve"

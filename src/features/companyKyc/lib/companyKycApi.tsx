@@ -41,3 +41,26 @@ export const APPROVE_COMPANY_KYC = async (
     throw error;
   }
 };
+
+export const UPDATE_COMPANY_KYC_DOCUMENT_STATUS = async (
+  payload: {
+    kyc_id: string;
+    document_id: string | number;
+    status: "approved" | "rejected";
+  }
+): Promise<any> => {
+  try {
+    const { data } = await new ApiClient("broker").put(
+      "/admin/company-kyc/document-status",
+      payload,
+    );
+
+    return data;
+  } catch (error: any) {
+    console.error(
+      "Failed to update company KYC document status:",
+      error.response?.data || error.message,
+    );
+    throw error;
+  }
+};
