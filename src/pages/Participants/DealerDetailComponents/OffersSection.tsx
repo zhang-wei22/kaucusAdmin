@@ -11,7 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useParams } from "react-router-dom";
 import ApiClient from "@/exchange/client";
-import type { OffersSection as OffersSectionType } from "@/features/dealers/types/dealer-detail.types";
+import type { OffersSection as OffersSectionType, Offer } from "@/features/dealers/types/dealer-detail.types";
 
 interface OffersSectionComponentProps {
   offers: OffersSectionType;
@@ -241,22 +241,27 @@ export const OffersSection: React.FC<OffersSectionComponentProps> = ({
       }
 
       try {
-        const response = await new ApiClient("broker").get<AllOffersApiResponse>(
+        const response = await new ApiClient("broker").get(
           `/admin/company/dealers/${id}/offers?status=${queryStatus}&page=${page}&limit=${limit}`
         );
 
-        const receivedData = response.data.data.map(convertApiOfferToInternal);
-        setOffersByTab((prev) => ({
-          ...prev,
-          [tabKey]: isFirstFetch ? receivedData : [...prev[tabKey], ...receivedData],
-        }));
+        if (response.data.data === null) {
+          setErrorByTab((prev) => ({ ...prev, [tabKey]: "There are currently no offers" }));
+          setInitializedByTab((prev) => ({ ...prev, [tabKey]: true }));
+        } else {
+          const receivedData = response.data.data.map(convertApiOfferToInternal);
+          setOffersByTab((prev) => ({
+            ...prev,
+            [tabKey]: isFirstFetch ? receivedData : [...prev[tabKey], ...receivedData],
+          }));
 
-        setPageByTab((prev) => ({ ...prev, [tabKey]: page }));
-        setTotalByTab((prev) => ({ ...prev, [tabKey]: response.data.meta.total }));
+          setPageByTab((prev) => ({ ...prev, [tabKey]: page }));
+          setTotalByTab((prev) => ({ ...prev, [tabKey]: response.data.meta.total }));
 
-        const totalPages = response.data.meta.total_pages;
-        setHasMoreByTab((prev) => ({ ...prev, [tabKey]: page < totalPages }));
-        setInitializedByTab((prev) => ({ ...prev, [tabKey]: true }));
+          const totalPages = response.data.meta.total_pages;
+          setHasMoreByTab((prev) => ({ ...prev, [tabKey]: page < totalPages }));
+          setInitializedByTab((prev) => ({ ...prev, [tabKey]: true }));
+        }
       } catch (error) {
         console.error("Failed to fetch offers for tab", tabKey, error);
         setErrorByTab((prev) => ({ ...prev, [tabKey]: "Unable to fetch offers at this moment"}));
@@ -329,7 +334,7 @@ export const OffersSection: React.FC<OffersSectionComponentProps> = ({
         </CardTitle>
       </CardHeader>
       <CardContent className="max-h-[60vh] overflow-y-auto">
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+        <Tabs value={activeTab} onValueChange={setActiveTab} defaultValue="overview" className="w-full">
           <TabsList className="grid w-full grid-cols-5 mb-4 sticky top-0 bg-white z-10">
             <TabsTrigger value="overview">Overview</TabsTrigger>
             <TabsTrigger value="statistics">Statistics</TabsTrigger>
@@ -364,7 +369,7 @@ export const OffersSection: React.FC<OffersSectionComponentProps> = ({
                 </div>
               </div>
             ) : overviewError ? (
-              <div className="text-center py-8 text-red-600">
+              <div className="text-center py-8 text-gray-500">
                 {overviewError}
               </div>
             ) : (
@@ -581,7 +586,7 @@ export const OffersSection: React.FC<OffersSectionComponentProps> = ({
                     ))}
                   </div>
                 ) : errorByTab[currentTabKey] ? (
-                  <div className="text-center py-8 text-red-600">
+                  <div className="text-center py-8 text-gray-500">
                     {errorByTab[currentTabKey]}
                   </div>
                 ) : (

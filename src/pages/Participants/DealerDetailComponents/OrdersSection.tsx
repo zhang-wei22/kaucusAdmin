@@ -17,21 +17,110 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from "recharts";
+import { useState, useEffect, useRef, useCallback } from "react";
+import { useParams } from "react-router-dom";
+import ApiClient from "@/exchange/client";
 import type { OrdersSection as OrdersSectionType } from "@/features/dealers/types/dealer-detail.types";
 
 interface OrdersSectionComponentProps {
   orders: OrdersSectionType;
 }
 
+interface OrdersOverviewApiResponse {
+  data: {
+    active_orders: number;
+    average_value: string;
+    buy_orders: number;
+    buy_sell_ratio: string;
+    completed_bargains: number;
+    failed_bargains: number;
+    pending_bargains: number;
+    sell_orders: number;
+    success_rate: string;
+    total_orders: number;
+    total_value: string;
+  };
+}
+
 export const OrdersSection: React.FC<OrdersSectionComponentProps> = ({
   orders,
 }) => {
+  const { id } = useParams<{ id?: string }>();
+  const [activeTab, setActiveTab] = useState("overview");
+  const [ordersData, setOrdersData] = useState<OrdersOverviewApiResponse | null>(null);
+  const [ordersLoading, setOrdersLoading] = useState(false);
+  const [ordersError, setOrdersError] = useState<string | null>(null);
+  const [isVisible, setIsVisible] = useState(false);
+  const observerRef = useRef<HTMLDivElement | null>(null);
+
+  const fetchOrdersData = useCallback(async () => {
+    if (!id || ordersLoading || ordersData) return;
+
+    setOrdersLoading(true);
+    setOrdersError(null);
+
+    try {
+      const response = await new ApiClient("broker").get(
+        `/admin/company/dealers/${id}/orders/bargains`
+      );
+      setOrdersData(response.data);
+    } catch (error) {
+      console.error("Failed to fetch orders overview:", error);
+      setOrdersError("Failed to load orders data");
+    } finally {
+      setOrdersLoading(false);
+    }
+  }, [id, ordersLoading, ordersData]);
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setIsVisible(entry.isIntersecting);
+      },
+      { threshold: 0.1 }
+    );
+
+    if (observerRef.current) {
+      observer.observe(observerRef.current);
+    }
+
+    return () => {
+      if (observerRef.current) {
+        observer.unobserve(observerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (isVisible && activeTab === "overview") {
+      fetchOrdersData();
+    }
+  }, [isVisible, activeTab, fetchOrdersData]);
+
+  const displayOrders = {
+    ...orders,
+    ...(ordersData && {
+      total: ordersData.data.total_orders,
+      active: ordersData.data.active_orders,
+      buyOrders: ordersData.data.buy_orders,
+      sellOrders: ordersData.data.sell_orders,
+      completed: ordersData.data.completed_bargains,
+      pending: ordersData.data.pending_bargains,
+      disputed: ordersData.data.failed_bargains,
+      successRate: parseFloat(ordersData.data.success_rate),
+      averageValue: parseFloat(ordersData.data.average_value),
+      totalValue: parseFloat(ordersData.data.total_value),
+      statistics: {
+        ...orders.statistics,
+        buyVsSellRatio: parseFloat(ordersData.data.buy_sell_ratio),
+      },
+    }),
+  };
   const formatCurrency = (value: number): string => {
-    return new Intl.NumberFormat("en-US", {
+    return new Intl.NumberFormat("en-NG", {
       style: "currency",
-      currency: "USD",
-      notation: "compact",
-      maximumFractionDigits: 1,
+      currency: "NGN",
+      maximumFractionDigits: 2,
     }).format(value);
   };
 
@@ -69,7 +158,7 @@ export const OrdersSection: React.FC<OrdersSectionComponentProps> = ({
   };
 
   return (
-    <Card>
+    <Card ref={observerRef}>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <BarChart3 className="w-5 h-5" />
@@ -77,7 +166,7 @@ export const OrdersSection: React.FC<OrdersSectionComponentProps> = ({
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <Tabs defaultValue="overview" className="w-full">
+        <Tabs value={activeTab} onValueChange={setActiveTab} defaultValue="overview" className="w-full">
           <TabsList className="grid w-full grid-cols-5 mb-4">
             <TabsTrigger value="overview">Overview</TabsTrigger>
             <TabsTrigger value="statistics">Statistics</TabsTrigger>
@@ -90,92 +179,113 @@ export const OrdersSection: React.FC<OrdersSectionComponentProps> = ({
 
           {/* Overview Tab */}
           <TabsContent value="overview" className="space-y-4">
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-              <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
-                <p className="text-xs text-gray-600 mb-1">Total Orders</p>
-                <p className="text-2xl font-bold text-blue-900">
-                  {orders.total}
-                </p>
-              </div>
-
-              <div className="bg-green-50 p-4 rounded-lg border border-green-200">
-                <p className="text-xs text-gray-600 mb-1">Buy Orders</p>
-                <p className="text-2xl font-bold text-green-900">
-                  {orders.buyOrders}
-                </p>
-              </div>
-
-              <div className="bg-red-50 p-4 rounded-lg border border-red-200">
-                <p className="text-xs text-gray-600 mb-1">Sell Orders</p>
-                <p className="text-2xl font-bold text-red-900">
-                  {orders.sellOrders}
-                </p>
-              </div>
-
-              <div className="bg-purple-50 p-4 rounded-lg border border-purple-200">
-                <p className="text-xs text-gray-600 mb-1">Ratio (Buy/Sell)</p>
-                <p className="text-2xl font-bold text-purple-900">
-                  {orders.statistics.buyVsSellRatio.toFixed(2)}
-                </p>
-              </div>
-
-              <div className="bg-yellow-50 p-4 rounded-lg border border-yellow-200">
-                <p className="text-xs text-gray-600 mb-1">Active</p>
-                <p className="text-2xl font-bold text-yellow-900">
-                  {orders.active}
-                </p>
-              </div>
-
-              <div className="bg-orange-50 p-4 rounded-lg border border-orange-200">
-                <p className="text-xs text-gray-600 mb-1">Pending</p>
-                <p className="text-2xl font-bold text-orange-900">
-                  {orders.pending}
-                </p>
-              </div>
-
-              <div className="bg-indigo-50 p-4 rounded-lg border border-indigo-200">
-                <p className="text-xs text-gray-600 mb-1">Completed</p>
-                <p className="text-2xl font-bold text-indigo-900">
-                  {orders.completed}
-                </p>
-              </div>
-
-              <div className="bg-pink-50 p-4 rounded-lg border border-pink-200">
-                <p className="text-xs text-gray-600 mb-1">Disputed</p>
-                <p className="text-2xl font-bold text-pink-900">
-                  {orders.disputed}
-                </p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="bg-gradient-to-br from-emerald-50 to-emerald-100 p-4 rounded-lg border border-emerald-200">
-                <p className="text-sm text-gray-600 mb-2">Success Rate</p>
-                <p className="text-3xl font-bold text-emerald-900">
-                  {orders.successRate.toFixed(1)}%
-                </p>
-                <div className="w-full bg-emerald-200 rounded h-2 mt-2">
-                  <div
-                    className="bg-emerald-600 h-2 rounded"
-                    style={{ width: `${orders.successRate}%` }}
-                  />
+            {ordersLoading ? (
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                  {Array.from({ length: 8 }).map((_, idx) => (
+                    <div
+                      key={idx}
+                      className="h-20 bg-gray-100 animate-pulse rounded-lg"
+                    />
+                  ))}
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  {Array.from({ length: 3 }).map((_, idx) => (
+                    <div
+                      key={idx}
+                      className="h-24 bg-gray-100 animate-pulse rounded-lg"
+                    />
+                  ))}
                 </div>
               </div>
-
-              <div className="bg-gradient-to-br from-cyan-50 to-cyan-100 p-4 rounded-lg border border-cyan-200">
-                <p className="text-sm text-gray-600 mb-2">Average Value</p>
-                <p className="text-2xl font-bold text-cyan-900">
-                  {formatCurrency(orders.averageValue)}
-                </p>
+            ) : ordersError ? (
+              <div className="text-center py-8 text-gray-500">
+                {ordersError}
               </div>
+            ) : (
+              <>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                  <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
+                    <p className="text-xs text-gray-600 mb-1">Total Orders</p>
+                    <p className="text-2xl font-bold text-blue-900">
+                      {displayOrders.total}
+                    </p>
+                  </div>
 
-              <div className="bg-gradient-to-br from-violet-50 to-violet-100 p-4 rounded-lg border border-violet-200">
-                <p className="text-sm text-gray-600 mb-2">Total Value</p>
-                <p className="text-2xl font-bold text-violet-900">
-                  {formatCurrency(orders.totalValue)}
-                </p>
-              </div>
-            </div>
+                  <div className="bg-green-50 p-4 rounded-lg border border-green-200">
+                    <p className="text-xs text-gray-600 mb-1">Buy Orders</p>
+                    <p className="text-2xl font-bold text-green-900">
+                      {displayOrders.buyOrders}
+                    </p>
+                  </div>
+
+                  <div className="bg-red-50 p-4 rounded-lg border border-red-200">
+                    <p className="text-xs text-gray-600 mb-1">Sell Orders</p>
+                    <p className="text-2xl font-bold text-red-900">
+                      {displayOrders.sellOrders}
+                    </p>
+                  </div>
+
+                  <div className="bg-purple-50 p-4 rounded-lg border border-purple-200">
+                    <p className="text-xs text-gray-600 mb-1">Ratio (Buy/Sell)</p>
+                    <p className="text-2xl font-bold text-purple-900">
+                      {displayOrders.statistics.buyVsSellRatio.toFixed(2)}
+                    </p>
+                  </div>
+
+                  <div className="bg-yellow-50 p-4 rounded-lg border border-yellow-200">
+                    <p className="text-xs text-gray-600 mb-1">Active</p>
+                    <p className="text-2xl font-bold text-yellow-900">
+                      {displayOrders.active}
+                    </p>
+                  </div>
+
+                  <div className="bg-orange-50 p-4 rounded-lg border border-orange-200">
+                    <p className="text-xs text-gray-600 mb-1">Pending</p>
+                    <p className="text-2xl font-bold text-orange-900">
+                      {displayOrders.pending}
+                    </p>
+                  </div>
+
+                  <div className="bg-indigo-50 p-4 rounded-lg border border-indigo-200">
+                    <p className="text-xs text-gray-600 mb-1">Completed</p>
+                    <p className="text-2xl font-bold text-indigo-900">
+                      {displayOrders.completed}
+                    </p>
+                  </div>
+
+                  <div className="bg-pink-50 p-4 rounded-lg border border-pink-200">
+                    <p className="text-xs text-gray-600 mb-1">Disputed</p>
+                    <p className="text-2xl font-bold text-pink-900">
+                      {displayOrders.disputed}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="bg-gradient-to-br from-emerald-50 to-emerald-100 p-4 rounded-lg border border-emerald-200">
+                    <p className="text-sm text-gray-600 mb-2">Success Rate</p>
+                    <p className="text-3xl font-bold text-emerald-900">
+                      {displayOrders.successRate.toFixed(1)}%
+                    </p>
+                  </div>
+
+                  <div className="bg-gradient-to-br from-cyan-50 to-cyan-100 p-4 rounded-lg border border-cyan-200">
+                    <p className="text-sm text-gray-600 mb-2">Average Value</p>
+                    <p className="text-2xl font-bold text-cyan-900">
+                      {formatCurrency(displayOrders.averageValue)}
+                    </p>
+                  </div>
+
+                  <div className="bg-gradient-to-br from-violet-50 to-violet-100 p-4 rounded-lg border border-violet-200">
+                    <p className="text-sm text-gray-600 mb-2">Total Value</p>
+                    <p className="text-2xl font-bold text-violet-900">
+                      {formatCurrency(displayOrders.totalValue)}
+                    </p>
+                  </div>
+                </div>
+              </>
+            )}
           </TabsContent>
 
           {/* Statistics Tab */}
