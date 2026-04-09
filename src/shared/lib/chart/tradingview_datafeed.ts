@@ -45,7 +45,7 @@ class TradingViewDataFeed {
     userInput: string,
     exchange: string,
     symbolType: string,
-    onResult: (results: any[]) => void
+    onResult: (results: any[]) => void,
   ) {
     onResult([]);
   }
@@ -53,7 +53,7 @@ class TradingViewDataFeed {
   resolveSymbol(
     symbolName: string,
     onSymbolResolvedCallback: (symbolInfo: any) => void,
-    onResolveErrorCallback: (error: string) => void
+    onResolveErrorCallback: (error: string) => void,
   ) {
     const symbolInfo = {
       name: symbolName,
@@ -77,7 +77,7 @@ class TradingViewDataFeed {
     resolution: string,
     periodParams: any,
     onHistoryCallback: (bars: any[], meta: { noData: boolean }) => void,
-    onErrorCallback: (error: string) => void
+    onErrorCallback: (error: string) => void,
   ) {
     // Placeholder implementation
     onHistoryCallback([], { noData: true });
@@ -88,7 +88,7 @@ class TradingViewDataFeed {
     resolution: string,
     onRealtimeCallback: (bar: any) => void,
     subscriberUID: string,
-    onResetCacheNeededCallback: () => void
+    onResetCacheNeededCallback: () => void,
   ) {
     this.subscribers.set(subscriberUID, {
       symbolInfo,
