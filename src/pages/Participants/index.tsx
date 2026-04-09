@@ -92,6 +92,52 @@ export default function ParticipantsPage() {
             }),
           );
           setParticipants(transformedDealers);
+        } else if (type === "market-makers") {
+          const response = await mockApi.getParticipants(participantType);
+          // Transform mock market maker data to ApiParticipant[] with kyc
+          const marketMakers = Array.isArray(response)
+            ? response
+            : (response as any)?.data || [];
+          const transformedMarketMakers: ApiParticipant[] = marketMakers.map(
+            (mm: any) => ({
+              id: mm.id,
+              name: mm.name,
+              jurisdiction: mm.jurisdiction,
+              status: mm.status as
+                | "pending"
+                | "approved"
+                | "rejected"
+                | "suspended"
+                | "active",
+              type: mm.type,
+              updated_at:
+                mm.updated_at ||
+                mm.registrationDate ||
+                new Date().toISOString(),
+              created_at:
+                mm.created_at ||
+                mm.registrationDate ||
+                new Date().toISOString(),
+              kyc: {
+                id: mm.id,
+                legal_name: mm.name,
+                license_id: null,
+                regulatory_body: "",
+                verification_status:
+                  mm.licenseStatus === "approved" ? "approved" : "pending",
+                document_url: "",
+                verified_at:
+                  mm.licenseStatus === "approved"
+                    ? new Date().toISOString()
+                    : null,
+              },
+              address: mm.address,
+              contact_email: mm.contactEmail,
+              contact_phone: mm.contactPhone,
+              country: mm.jurisdiction,
+            }),
+          );
+          setParticipants(transformedMarketMakers);
         } else {
           const data = await mockApi.getParticipants(participantType);
           // Cast or map to ApiParticipant[] for type safety
@@ -257,7 +303,9 @@ export default function ParticipantsPage() {
                       <tr
                         key={participant.id}
                         onClick={() =>
-                          navigate(`/participants/${type}/${participant.kyc.id}`)
+                          navigate(
+                            `/participants/${type}/${type === "brokers" ? participant.id : participant.kyc.id}`,
+                          )
                         }
                         className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors cursor-pointer"
                       >
