@@ -151,7 +151,7 @@ export default function CreatePermissionModal({
               <option value="admin">Admin</option>
               <option value="broker">Broker</option>
               <option value="dealer">Dealer</option>
-              <option value="market-maker">Market Maker</option>
+              <option value="market_maker">Market Maker</option>
               <option value="accountant">Accountant</option>
               <option value="compliance">Compliance</option>
               <option value="technical">Technical</option>
