@@ -338,9 +338,7 @@ export default function LicensingPage() {
       );
 
       const computedLicenseStatus: "approved" | "rejected" | "pending" =
-        updatedDocuments.every((d) => d.status === "approved")
-          ? "approved"
-          : updatedDocuments.every((d) => d.status === "declined" || d.status === "rejected")
+        updatedDocuments.every((d) => d.status === "declined" || d.status === "rejected")
           ? "rejected"
           : "pending";
 
@@ -677,9 +675,9 @@ export default function LicensingPage() {
                     <TabsTrigger
                       key={license.type}
                       value={license.type}
-                      className="text-xs"
+                      className="text-xs capitalize"
                     >
-                      {getLicenseTypeLabel(license.type)}
+                      {getLicenseTypeLabel(license.type).replace('_', ' ')}
                     </TabsTrigger>
                   ))}
                 </TabsList>
@@ -728,8 +726,8 @@ export default function LicensingPage() {
 
                         {/* Documents */}
                         <div className="space-y-2">
-                          <h4 className="text-sm font-medium text-foreground">
-                            {getLicenseTypeLabel(license.type)} KYC Documents
+                          <h4 className="text-sm font-medium text-foreground capitalize">
+                            {getLicenseTypeLabel(license.type).replace('_', ' ')} KYC Documents
                           </h4>
 
                           {licenseDocs.length === 0 ? (
@@ -909,7 +907,7 @@ export default function LicensingPage() {
           handleApproveKyc(approvalLicenseType || "");
         }}
         title="Approve License"
-        message={`Are you sure you want to approve the ${selectedLicense ? getLicenseTypeLabel(selectedLicense.type) : ""
+        message={`Are you sure you want to approve the ${selectedLicense ? getLicenseTypeLabel(selectedLicense.type).replace('_', ' ') : ""
           } License for "${selectedKyc?.legal_name}"? This action cannot be undone.`}
         confirmText="Approve License"
         isLoading={isProcessing}
