@@ -17,21 +17,276 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from "recharts";
+import { useState, useEffect, useRef, useCallback } from "react";
+import { useParams } from "react-router-dom";
+import ApiClient from "@/exchange/client";
 import type { OrdersSection as OrdersSectionType } from "@/features/dealers/types/dealer-detail.types";
 
 interface OrdersSectionComponentProps {
   orders: OrdersSectionType;
 }
 
+interface OrdersOverviewApiResponse {
+  data: {
+    active_orders: number;
+    average_value: string;
+    buy_orders: number;
+    buy_sell_ratio: string;
+    completed_bargains: number;
+    failed_bargains: number;
+    pending_bargains: number;
+    sell_orders: number;
+    success_rate: string;
+    total_orders: number;
+    total_value: string;
+  };
+}
+
+interface OrdersApiItem {
+  order_id: string;
+  type: string;
+  asset_symbol: string;
+  asset_name: string;
+  quantity: string;
+  price: string;
+  value: string;
+  status: string;
+  total_offer_quantity: string;
+  placed: string;
+}
+
+interface OrdersApiResponse {
+  data: OrdersApiItem[];
+  meta: {
+    limit: number;
+    page: number;
+    total: number;
+    total_pages: number;
+  };
+}
+
 export const OrdersSection: React.FC<OrdersSectionComponentProps> = ({
   orders,
 }) => {
+  const { id } = useParams<{ id?: string }>();
+  const [activeTab, setActiveTab] = useState("overview");
+  const [ordersData, setOrdersData] = useState<OrdersOverviewApiResponse | null>(null);
+  const [ordersLoading, setOrdersLoading] = useState(false);
+  const [ordersError, setOrdersError] = useState<string | null>(null);
+  const [isVisible, setIsVisible] = useState(false);
+  const observerRef = useRef<HTMLDivElement | null>(null);
+  const loadMoreRef = useRef<HTMLDivElement | null>(null);
+
+  type OrderTabKey = "all" | "complete" | "incomplete";
+  const [ordersByTab, setOrdersByTab] = useState<Record<OrderTabKey, OrdersApiItem[]>>({
+    all: [],
+    complete: [],
+    incomplete: [],
+  });
+  const [pageByTab, setPageByTab] = useState<Record<OrderTabKey, number>>({
+    all: 1,
+    complete: 1,
+    incomplete: 1,
+  });
+  const [totalByTab, setTotalByTab] = useState<Record<OrderTabKey, number | null>>({
+    all: null,
+    complete: null,
+    incomplete: null,
+  });
+  const [hasMoreByTab, setHasMoreByTab] = useState<Record<OrderTabKey, boolean>>({
+    all: true,
+    complete: true,
+    incomplete: true,
+  });
+  const [loadingByTab, setLoadingByTab] = useState<Record<OrderTabKey, boolean>>({
+    all: false,
+    complete: false,
+    incomplete: false,
+  });
+  const [loadingMoreByTab, setLoadingMoreByTab] = useState<Record<OrderTabKey, boolean>>({
+    all: false,
+    complete: false,
+    incomplete: false,
+  });
+  const [errorByTab, setErrorByTab] = useState<Record<OrderTabKey, string | null>>({
+    all: null,
+    complete: null,
+    incomplete: null,
+  });
+  const [initializedByTab, setInitializedByTab] = useState<Record<OrderTabKey, boolean>>({
+    all: false,
+    complete: false,
+    incomplete: false,
+  });
+
+  const fetchOrdersByTab = useCallback(
+    async (tabKey: OrderTabKey, page = 1): Promise<void> => {
+      if (!id) return;
+
+      const isFirstFetch = page === 1;
+
+      if (isFirstFetch && loadingByTab[tabKey]) return;
+      if (!isFirstFetch && loadingMoreByTab[tabKey]) return;
+      if (!isFirstFetch && !hasMoreByTab[tabKey]) return;
+
+      const limit = 20;
+      let endpoint = `/admin/company/dealers/${id}/orders?page=${page}&limit=${limit}`;
+
+      if (tabKey === "complete") {
+        endpoint = `/admin/company/dealers/${id}/orders?is_completed=true&page=${page}&limit=${limit}`;
+      } else if (tabKey === "incomplete") {
+        endpoint = `/admin/company/dealers/${id}/orders?is_completed=false&page=${page}&limit=${limit}`;
+      } else if (tabKey === "all") {
+        endpoint = `/admin/company/dealers/${id}/orders?page=${page}&limit=${limit}`;
+      }
+
+      if (isFirstFetch) {
+        setLoadingByTab((prev) => ({ ...prev, [tabKey]: true }));
+        setErrorByTab((prev) => ({ ...prev, [tabKey]: null }));
+      } else {
+        setLoadingMoreByTab((prev) => ({ ...prev, [tabKey]: true }));
+      }
+
+      try {
+        const response = await new ApiClient(tabKey === "all" ? "broker" : "broker").get(endpoint);
+
+        setOrdersByTab((prev) => ({
+          ...prev,
+          [tabKey]: isFirstFetch ? response.data.data : [...prev[tabKey], ...response.data.data],
+        }));
+
+        setPageByTab((prev) => ({ ...prev, [tabKey]: page }));
+        setTotalByTab((prev) => ({ ...prev, [tabKey]: response.data.meta.total }));
+
+        const totalPages = response.data.meta.total_pages;
+        setHasMoreByTab((prev) => ({ ...prev, [tabKey]: page < totalPages }));
+        setInitializedByTab((prev) => ({ ...prev, [tabKey]: true }));
+      } catch (error) {
+        console.error("Failed to fetch orders for tab", tabKey, error);
+        setErrorByTab((prev) => ({ ...prev, [tabKey]: "Unable to fetch orders at this moment" }));
+      } finally {
+        if (isFirstFetch) {
+          setLoadingByTab((prev) => ({ ...prev, [tabKey]: false }));
+        } else {
+          setLoadingMoreByTab((prev) => ({ ...prev, [tabKey]: false }));
+        }
+      }
+    },
+    [id, hasMoreByTab, loadingByTab, loadingMoreByTab]
+  );
+
+  useEffect(() => {
+    if (!id) return;
+    setOrdersByTab({ all: [], complete: [], incomplete: [] });
+    setPageByTab({ all: 1, complete: 1, incomplete: 1 });
+    setTotalByTab({ all: null, complete: null, incomplete: null });
+    setHasMoreByTab({ all: true, complete: true, incomplete: true });
+    setErrorByTab({ all: null, complete: null, incomplete: null });
+    setInitializedByTab({ all: false, complete: false, incomplete: false });
+  }, [id]);
+
+  useEffect(() => {
+    const tabKey = activeTab as OrderTabKey;
+    if (!["all", "complete", "incomplete"].includes(activeTab)) return;
+
+    if (!initializedByTab[tabKey] && !errorByTab[tabKey]) {
+      fetchOrdersByTab(tabKey, 1);
+    }
+  }, [activeTab, initializedByTab, fetchOrdersByTab, errorByTab]);
+
+  useEffect(() => {
+    const tabKey = activeTab as OrderTabKey;
+    if (!["all", "complete", "incomplete"].includes(activeTab) || activeTab === "overview" || activeTab === "statistics") return;
+    if (!loadMoreRef.current || loadingByTab[tabKey] || loadingMoreByTab[tabKey] || !hasMoreByTab[tabKey]) {
+      return;
+    }
+
+    const loadMoreObserver = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting && hasMoreByTab[tabKey] && !loadingByTab[tabKey] && !loadingMoreByTab[tabKey]) {
+          fetchOrdersByTab(tabKey, pageByTab[tabKey] + 1);
+        }
+      },
+      { rootMargin: "200px", threshold: 0.1 }
+    );
+
+    loadMoreObserver.observe(loadMoreRef.current);
+
+    return () => {
+      if (loadMoreRef.current) {
+        loadMoreObserver.unobserve(loadMoreRef.current);
+      }
+    };
+  }, [activeTab, pageByTab, hasMoreByTab, loadingByTab, loadingMoreByTab, fetchOrdersByTab]);
+
+  const fetchOrdersData = useCallback(async () => {
+    if (!id || ordersLoading || ordersData) return;
+
+    setOrdersLoading(true);
+    setOrdersError(null);
+
+    try {
+      const response = await new ApiClient("broker").get(
+        `/admin/company/dealers/${id}/orders/bargains`
+      );
+      setOrdersData(response.data);
+    } catch (error) {
+      console.error("Failed to fetch orders overview:", error);
+      setOrdersError("Failed to load orders data");
+    } finally {
+      setOrdersLoading(false);
+    }
+  }, [id, ordersLoading, ordersData]);
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setIsVisible(entry.isIntersecting);
+      },
+      { threshold: 0.1 }
+    );
+
+    if (observerRef.current) {
+      observer.observe(observerRef.current);
+    }
+
+    return () => {
+      if (observerRef.current) {
+        observer.unobserve(observerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (isVisible && activeTab === "overview") {
+      fetchOrdersData();
+    }
+  }, [isVisible, activeTab, fetchOrdersData]);
+
+  const displayOrders = {
+    ...orders,
+    ...(ordersData && {
+      total: ordersData.data.total_orders,
+      active: ordersData.data.active_orders,
+      buyOrders: ordersData.data.buy_orders,
+      sellOrders: ordersData.data.sell_orders,
+      completed: ordersData.data.completed_bargains,
+      pending: ordersData.data.pending_bargains,
+      disputed: ordersData.data.failed_bargains,
+      successRate: parseFloat(ordersData.data.success_rate),
+      averageValue: parseFloat(ordersData.data.average_value),
+      totalValue: parseFloat(ordersData.data.total_value),
+      statistics: {
+        ...orders.statistics,
+        buyVsSellRatio: parseFloat(ordersData.data.buy_sell_ratio),
+      },
+    }),
+  };
   const formatCurrency = (value: number): string => {
-    return new Intl.NumberFormat("en-US", {
+    return new Intl.NumberFormat("en-NG", {
       style: "currency",
-      currency: "USD",
-      notation: "compact",
-      maximumFractionDigits: 1,
+      currency: "NGN",
+      maximumFractionDigits: 2,
     }).format(value);
   };
 
@@ -69,7 +324,7 @@ export const OrdersSection: React.FC<OrdersSectionComponentProps> = ({
   };
 
   return (
-    <Card>
+    <Card ref={observerRef}>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <BarChart3 className="w-5 h-5" />
@@ -77,105 +332,124 @@ export const OrdersSection: React.FC<OrdersSectionComponentProps> = ({
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <Tabs defaultValue="overview" className="w-full">
+        <Tabs value={activeTab} onValueChange={setActiveTab} defaultValue="overview" className="w-full">
           <TabsList className="grid w-full grid-cols-5 mb-4">
             <TabsTrigger value="overview">Overview</TabsTrigger>
             <TabsTrigger value="statistics">Statistics</TabsTrigger>
-            <TabsTrigger value="all">All Orders ({orders.total})</TabsTrigger>
-            <TabsTrigger value="active">Active ({orders.active})</TabsTrigger>
-            <TabsTrigger value="disputes">
-              Disputes ({orders.disputed})
-            </TabsTrigger>
+            <TabsTrigger value="all">All Orders</TabsTrigger>
+            <TabsTrigger value="complete">Complete</TabsTrigger>
+            <TabsTrigger value="incomplete">Incomplete</TabsTrigger>
           </TabsList>
 
           {/* Overview Tab */}
           <TabsContent value="overview" className="space-y-4">
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-              <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
-                <p className="text-xs text-gray-600 mb-1">Total Orders</p>
-                <p className="text-2xl font-bold text-blue-900">
-                  {orders.total}
-                </p>
-              </div>
-
-              <div className="bg-green-50 p-4 rounded-lg border border-green-200">
-                <p className="text-xs text-gray-600 mb-1">Buy Orders</p>
-                <p className="text-2xl font-bold text-green-900">
-                  {orders.buyOrders}
-                </p>
-              </div>
-
-              <div className="bg-red-50 p-4 rounded-lg border border-red-200">
-                <p className="text-xs text-gray-600 mb-1">Sell Orders</p>
-                <p className="text-2xl font-bold text-red-900">
-                  {orders.sellOrders}
-                </p>
-              </div>
-
-              <div className="bg-purple-50 p-4 rounded-lg border border-purple-200">
-                <p className="text-xs text-gray-600 mb-1">Ratio (Buy/Sell)</p>
-                <p className="text-2xl font-bold text-purple-900">
-                  {orders.statistics.buyVsSellRatio.toFixed(2)}
-                </p>
-              </div>
-
-              <div className="bg-yellow-50 p-4 rounded-lg border border-yellow-200">
-                <p className="text-xs text-gray-600 mb-1">Active</p>
-                <p className="text-2xl font-bold text-yellow-900">
-                  {orders.active}
-                </p>
-              </div>
-
-              <div className="bg-orange-50 p-4 rounded-lg border border-orange-200">
-                <p className="text-xs text-gray-600 mb-1">Pending</p>
-                <p className="text-2xl font-bold text-orange-900">
-                  {orders.pending}
-                </p>
-              </div>
-
-              <div className="bg-indigo-50 p-4 rounded-lg border border-indigo-200">
-                <p className="text-xs text-gray-600 mb-1">Completed</p>
-                <p className="text-2xl font-bold text-indigo-900">
-                  {orders.completed}
-                </p>
-              </div>
-
-              <div className="bg-pink-50 p-4 rounded-lg border border-pink-200">
-                <p className="text-xs text-gray-600 mb-1">Disputed</p>
-                <p className="text-2xl font-bold text-pink-900">
-                  {orders.disputed}
-                </p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="bg-gradient-to-br from-emerald-50 to-emerald-100 p-4 rounded-lg border border-emerald-200">
-                <p className="text-sm text-gray-600 mb-2">Success Rate</p>
-                <p className="text-3xl font-bold text-emerald-900">
-                  {orders.successRate.toFixed(1)}%
-                </p>
-                <div className="w-full bg-emerald-200 rounded h-2 mt-2">
-                  <div
-                    className="bg-emerald-600 h-2 rounded"
-                    style={{ width: `${orders.successRate}%` }}
-                  />
+            {ordersLoading ? (
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                  {Array.from({ length: 8 }).map((_, idx) => (
+                    <div
+                      key={idx}
+                      className="h-20 bg-gray-100 animate-pulse rounded-lg"
+                    />
+                  ))}
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  {Array.from({ length: 3 }).map((_, idx) => (
+                    <div
+                      key={idx}
+                      className="h-24 bg-gray-100 animate-pulse rounded-lg"
+                    />
+                  ))}
                 </div>
               </div>
-
-              <div className="bg-gradient-to-br from-cyan-50 to-cyan-100 p-4 rounded-lg border border-cyan-200">
-                <p className="text-sm text-gray-600 mb-2">Average Value</p>
-                <p className="text-2xl font-bold text-cyan-900">
-                  {formatCurrency(orders.averageValue)}
-                </p>
+            ) : ordersError ? (
+              <div className="text-center py-8 text-gray-500">
+                {ordersError}
               </div>
+            ) : (
+              <>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                  <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
+                    <p className="text-xs text-gray-600 mb-1">Total Orders</p>
+                    <p className="text-2xl font-bold text-blue-900">
+                      {displayOrders.total}
+                    </p>
+                  </div>
 
-              <div className="bg-gradient-to-br from-violet-50 to-violet-100 p-4 rounded-lg border border-violet-200">
-                <p className="text-sm text-gray-600 mb-2">Total Value</p>
-                <p className="text-2xl font-bold text-violet-900">
-                  {formatCurrency(orders.totalValue)}
-                </p>
-              </div>
-            </div>
+                  <div className="bg-green-50 p-4 rounded-lg border border-green-200">
+                    <p className="text-xs text-gray-600 mb-1">Buy Orders</p>
+                    <p className="text-2xl font-bold text-green-900">
+                      {displayOrders.buyOrders}
+                    </p>
+                  </div>
+
+                  <div className="bg-red-50 p-4 rounded-lg border border-red-200">
+                    <p className="text-xs text-gray-600 mb-1">Sell Orders</p>
+                    <p className="text-2xl font-bold text-red-900">
+                      {displayOrders.sellOrders}
+                    </p>
+                  </div>
+
+                  <div className="bg-purple-50 p-4 rounded-lg border border-purple-200">
+                    <p className="text-xs text-gray-600 mb-1">Ratio (Buy/Sell)</p>
+                    <p className="text-2xl font-bold text-purple-900">
+                      {displayOrders.statistics.buyVsSellRatio.toFixed(2)}
+                    </p>
+                  </div>
+
+                  <div className="bg-yellow-50 p-4 rounded-lg border border-yellow-200">
+                    <p className="text-xs text-gray-600 mb-1">Active</p>
+                    <p className="text-2xl font-bold text-yellow-900">
+                      {displayOrders.active}
+                    </p>
+                  </div>
+
+                  <div className="bg-orange-50 p-4 rounded-lg border border-orange-200">
+                    <p className="text-xs text-gray-600 mb-1">Pending</p>
+                    <p className="text-2xl font-bold text-orange-900">
+                      {displayOrders.pending}
+                    </p>
+                  </div>
+
+                  <div className="bg-indigo-50 p-4 rounded-lg border border-indigo-200">
+                    <p className="text-xs text-gray-600 mb-1">Completed</p>
+                    <p className="text-2xl font-bold text-indigo-900">
+                      {displayOrders.completed}
+                    </p>
+                  </div>
+
+                  <div className="bg-pink-50 p-4 rounded-lg border border-pink-200">
+                    <p className="text-xs text-gray-600 mb-1">Disputed</p>
+                    <p className="text-2xl font-bold text-pink-900">
+                      {displayOrders.disputed}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="bg-gradient-to-br from-emerald-50 to-emerald-100 p-4 rounded-lg border border-emerald-200">
+                    <p className="text-sm text-gray-600 mb-2">Success Rate</p>
+                    <p className="text-3xl font-bold text-emerald-900">
+                      {displayOrders.successRate.toFixed(1)}%
+                    </p>
+                  </div>
+
+                  <div className="bg-gradient-to-br from-cyan-50 to-cyan-100 p-4 rounded-lg border border-cyan-200">
+                    <p className="text-sm text-gray-600 mb-2">Average Value</p>
+                    <p className="text-2xl font-bold text-cyan-900">
+                      {formatCurrency(displayOrders.averageValue)}
+                    </p>
+                  </div>
+
+                  <div className="bg-gradient-to-br from-violet-50 to-violet-100 p-4 rounded-lg border border-violet-200">
+                    <p className="text-sm text-gray-600 mb-2">Total Value</p>
+                    <p className="text-2xl font-bold text-violet-900">
+                      {formatCurrency(displayOrders.totalValue)}
+                    </p>
+                  </div>
+                </div>
+              </>
+            )}
           </TabsContent>
 
           {/* Statistics Tab */}
@@ -348,117 +622,136 @@ export const OrdersSection: React.FC<OrdersSectionComponentProps> = ({
           </TabsContent>
 
           {/* Orders List Tabs */}
-          {["all", "active", "disputes"].map((tabValue) => (
-            <TabsContent key={tabValue} value={tabValue} className="space-y-4">
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b border-gray-200 bg-gray-50">
-                      <th className="text-left py-2 px-4 font-semibold">
-                        Order ID
-                      </th>
-                      <th className="text-left py-2 px-4 font-semibold">
-                        Type
-                      </th>
-                      <th className="text-left py-2 px-4 font-semibold">
-                        Asset
-                      </th>
-                      <th className="text-right py-2 px-4 font-semibold">
-                        Quantity
-                      </th>
-                      <th className="text-right py-2 px-4 font-semibold">
-                        Price
-                      </th>
-                      <th className="text-right py-2 px-4 font-semibold">
-                        Value
-                      </th>
-                      <th className="text-right py-2 px-4 font-semibold">
-                        Fill %
-                      </th>
-                      <th className="text-left py-2 px-4 font-semibold">
-                        Status
-                      </th>
-                      <th className="text-left py-2 px-4 font-semibold">
-                        Placed
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {orders.orders && orders.orders.length > 0 ? (
-                      orders.orders.map((order) => (
-                        <tr
-                          key={order.orderId}
-                          className="border-b border-gray-200 hover:bg-gray-50"
-                        >
-                          <td className="py-3 px-4 font-medium">
-                            {order.orderId}
-                          </td>
-                          <td
-                            className={`py-3 px-4 font-semibold ${getOrderTypeColor(order.orderType)}`}
-                          >
-                            {order.orderType.toUpperCase()}
-                          </td>
-                          <td className="py-3 px-4">
-                            <div>
-                              <p className="font-medium">{order.assetId}</p>
-                              <p className="text-xs text-gray-500">
-                                {order.assetName}
-                              </p>
-                            </div>
-                          </td>
-                          <td className="text-right py-3 px-4">
-                            {order.quantity.toLocaleString()}
-                          </td>
-                          <td className="text-right py-3 px-4 font-medium">
-                            {formatCurrency(order.pricePerUnit)}
-                          </td>
-                          <td className="text-right py-3 px-4 font-semibold">
-                            {formatCurrency(order.totalOrderValue)}
-                          </td>
-                          <td className="text-right py-3 px-4">
-                            <div>
-                              <p className="font-medium">
-                                {order.filledQuantity > 0
-                                  ? Math.round(
-                                      (order.filledQuantity / order.quantity) *
-                                        100,
-                                    )
-                                  : 0}
-                                %
-                              </p>
-                              <p className="text-xs text-gray-500">
-                                {order.filledQuantity.toLocaleString()} /{" "}
-                                {order.quantity.toLocaleString()}
-                              </p>
-                            </div>
-                          </td>
-                          <td className="py-3 px-4">
-                            <StatusBadge
-                              variant={getOrderStatusColor(order.status)}
-                            >
-                              {order.status.replace(/_/g, " ").toUpperCase()}
-                            </StatusBadge>
-                          </td>
-                          <td className="py-3 px-4 text-gray-600 text-xs">
-                            {new Date(order.placedDate).toLocaleDateString()}
-                          </td>
-                        </tr>
-                      ))
-                    ) : (
-                      <tr>
-                        <td
-                          colSpan={9}
-                          className="py-8 text-center text-gray-500"
-                        >
-                          No {tabValue === "all" ? "" : tabValue} orders found
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </TabsContent>
-          ))}
+          {["all", "complete", "incomplete"].map((tabValue) => {
+            const currentTabKey = tabValue as OrderTabKey;
+
+            return (
+              <TabsContent key={tabValue} value={tabValue} className="space-y-4 max-h-96 overflow-y-auto">
+                {loadingByTab[currentTabKey] ? (
+                  <div className="space-y-2">
+                    {Array.from({ length: 8 }).map((_, idx) => (
+                      <div
+                        key={idx}
+                        className="h-10 bg-gray-100 animate-pulse rounded"
+                      />
+                    ))}
+                  </div>
+                ) : errorByTab[currentTabKey] ? (
+                  <div className="text-center py-8 text-gray-500">
+                    {errorByTab[currentTabKey]}
+                  </div>
+                ) : (
+                  <>
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-sm">
+                        <thead>
+                          <tr className="border-b border-gray-200 bg-gray-50">
+                            {/* <th className="text-left py-2 px-4 font-semibold">
+                              Order ID
+                            </th> */}
+                            <th className="text-left py-2 px-4 font-semibold">
+                              Asset
+                            </th>
+                            <th className="text-left py-2 px-4 font-semibold">
+                              Type
+                            </th>
+                            <th className="text-right py-2 px-4 font-semibold">
+                              Quantity
+                            </th>
+                            <th className="text-right py-2 px-4 font-semibold flex text-nowrap">
+                              Total Quantity
+                            </th>
+                            <th className="text-right py-2 px-4 font-semibold">
+                              Price
+                            </th>
+                            <th className="text-right py-2 px-4 font-semibold">
+                              Value
+                            </th>
+                            <th className="text-left py-2 px-4 font-semibold">
+                              Status
+                            </th>
+                            <th className="text-left py-2 px-4 font-semibold">
+                              Placed
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {ordersByTab[currentTabKey].length > 0 ? (
+                            ordersByTab[currentTabKey].map((order) => (
+                              <tr
+                                key={order.order_id}
+                                className="border-b border-gray-200 hover:bg-gray-50"
+                              >
+                                {/* <td className="py-3 px-4 font-medium">
+                                  {order.order_id}
+                                </td> */}
+                                <td className="py-3 px-4">
+                                  <div>
+                                    <p className="font-medium">{order.asset_symbol}</p>
+                                    <p className="text-xs text-gray-500">
+                                      {order.asset_name}
+                                    </p>
+                                  </div>
+                                </td>
+                                <td
+                                  className={`py-3 px-4 font-semibold ${getOrderTypeColor(order.type)}`}
+                                >
+                                  {order.type.toUpperCase()}
+                                </td>
+                                <td className="text-right py-3 px-4">
+                                  {order.quantity}
+                                </td>
+                                <td className="text-right py-3 px-4">
+                                  {order.total_offer_quantity}
+                                </td>
+                                <td className="text-right py-3 px-4 font-medium">
+                                  {formatCurrency(parseFloat(order.price))}
+                                </td>
+                                <td className="text-right py-3 px-4 font-semibold">
+                                  {formatCurrency(parseFloat(order.value))}
+                                </td>
+                                <td className="py-3 px-4">
+                                  <StatusBadge
+                                    variant={getOrderStatusColor(order.status)}
+                                  >
+                                    {order.status.replace(/_/g, " ").toUpperCase()}
+                                  </StatusBadge>
+                                </td>
+                                <td className="py-3 px-4 text-gray-600 text-xs">
+                                  {new Date(order.placed).toLocaleDateString()}
+                                </td>
+                              </tr>
+                            ))
+                          ) : (
+                            <tr>
+                              <td
+                                colSpan={9}
+                                className="py-8 text-center text-gray-500"
+                              >
+                                No {tabValue} orders found
+                              </td>
+                            </tr>
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+
+                    <div className="text-center py-3 text-sm text-gray-600">
+                      {loadingMoreByTab[currentTabKey] ? (
+                        "Fetching more orders..."
+                      ) : hasMoreByTab[currentTabKey] ? (
+                        "Scroll to load more orders..."
+                      ) : (
+                        "All orders fetched for this filter."
+                      )}
+                    </div>
+
+                    <div ref={loadMoreRef} className="h-1" />
+                  </>
+                )}
+              </TabsContent>
+            );
+          })}
         </Tabs>
       </CardContent>
     </Card>
