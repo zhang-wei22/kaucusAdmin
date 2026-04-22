@@ -152,7 +152,7 @@ export default function IssuingHouseDetailPage() {
       }
     };
     fetchData();
-  }, [id, issuingHouseStoreEntity]);
+  }, [id]);
 
   // Fetch offers only when offers tab is active
   useEffect(() => {
