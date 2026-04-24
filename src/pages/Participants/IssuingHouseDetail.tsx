@@ -155,6 +155,7 @@ export default function IssuingHouseDetailPage() {
   }, [id]);
 
   // Fetch offers only when offers tab is active
+  // comment
   useEffect(() => {
     const fetchOffers = async () => {
       if (activeTab !== "offers" || !entity || !("member_id" in entity) || !entity.member_id) {
