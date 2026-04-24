@@ -33,6 +33,9 @@ export default function MarketMakerDetailPage() {
    * Fetch market maker data on component mount and when ID changes
    * Currently uses dummy data, will be replaced with API call
    */
+
+  // console.log("fdfdf");
+
   useEffect(() => {
     const fetchMMData = async () => {
       if (!id) {
